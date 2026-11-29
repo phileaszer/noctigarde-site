@@ -116,6 +116,13 @@
       logout.dataset.discordLogout = 'true';
       logout.textContent = 'Déconnexion';
       host.insertBefore(logout, link.nextSibling);
+      const switchAccount = document.createElement('a');
+      switchAccount.className = logout.className;
+      const loginUrl = new URL('/auth/login', backendOrigin());
+      loginUrl.searchParams.set('return_to', returnUrl());
+      switchAccount.href = loginUrl.toString();
+      switchAccount.textContent = 'Changer de compte';
+      host.insertBefore(switchAccount, logout);
     });
 
     document.querySelectorAll('[data-discord-logout]').forEach((link) => {

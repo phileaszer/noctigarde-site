@@ -723,7 +723,8 @@ function renderUser() {
     ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="">` : ''}
     <span>${escapeHtml(currentUser.globalName || currentUser.username)}</span>
   `;
-  login.hidden = true;
+  login.textContent = 'Changer de compte';
+  login.hidden = false;
   logout.hidden = false;
 }
 

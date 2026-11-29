@@ -1,6 +1,7 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    'Changer de compte': 'Switch accounts',
     'Centre de réparation': 'Repair center',
     'Repère les rôles, salons, panneaux et programmations qui ne correspondent plus à Discord.': 'Detects roles, channels, panels, and schedules that no longer match Discord.',
     'À contrôler': 'Needs a scan',

@@ -3181,6 +3181,18 @@ code {
   border-radius: var(--radius);
 }
 
+.discord-login-choice {
+  width: min(30rem, calc(100% - 2rem));
+  min-height: 100svh;
+  margin: auto;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+}
+.discord-login-choice h1 { font-size: 2rem; }
+.discord-login-choice :is(h1, p) { margin: 0; }
+
 .not-found h1 {
   font-size: 7rem;
 }
