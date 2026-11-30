@@ -344,6 +344,7 @@
     } catch (error) {
       if (error.status === 401) {
         const loginUrl = new URL('/auth/login', window.location.origin);
+        loginUrl.searchParams.set('lang', document.documentElement.lang === 'en' ? 'en' : 'fr');
         loginUrl.searchParams.set('return_to', `${window.location.pathname}${window.location.search}${window.location.hash}`);
         window.location.replace(loginUrl.toString());
         return;

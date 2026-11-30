@@ -4,6 +4,7 @@
   const LANGUAGE_STORAGE_KEY = 'sentinel-site-language';
   const PUBLIC_SITE_BASE_PATH = '/bot-service-discord';
   let csrfToken = null;
+  let showLoginNotice = false;
 
   function backendOrigin() {
     if (
@@ -53,14 +54,19 @@
     return url.toString();
   }
 
+  function loginUrl() {
+    const url = new URL('/auth/login', backendOrigin());
+    url.searchParams.set('return_to', returnUrl());
+    url.searchParams.set('lang', document.documentElement.lang === 'en' ? 'en' : 'fr');
+    return url.toString();
+  }
+
   function decorateLoginLinks() {
     document
       .querySelectorAll('[data-discord-login], a[href*="/auth/login"]')
       .forEach((link) => {
         link.dataset.discordLogin = 'true';
-        const url = new URL('/auth/login', backendOrigin());
-        url.searchParams.set('return_to', returnUrl());
-        link.href = url.toString();
+        link.href = loginUrl();
       });
   }
 
@@ -118,9 +124,7 @@
       host.insertBefore(logout, link.nextSibling);
       const switchAccount = document.createElement('a');
       switchAccount.className = logout.className;
-      const loginUrl = new URL('/auth/login', backendOrigin());
-      loginUrl.searchParams.set('return_to', returnUrl());
-      switchAccount.href = loginUrl.toString();
+      switchAccount.href = loginUrl();
       switchAccount.textContent = 'Changer de compte';
       host.insertBefore(switchAccount, logout);
     });
@@ -139,6 +143,32 @@
     } catch (error) {
       // Storage can be blocked by browser settings.
     }
+  }
+
+  function prepareLoginReturn() {
+    const url = new URL(location.href);
+    const lang = url.searchParams.get('ng_login');
+    if (!isBackendPage() || !['fr', 'en'].includes(lang)) return;
+    url.searchParams.delete('ng_login');
+    history.replaceState(history.state, '', url.href);
+    showLoginNotice = true;
+    try { localStorage.setItem(LANGUAGE_STORAGE_KEY, lang); } catch {}
+    window.NoctigardeI18n?.apply();
+  }
+
+  function confirmLogin(user) {
+    if (!showLoginNotice) return;
+    showLoginNotice = false;
+    const notice = document.createElement('aside');
+    notice.className = 'account-login-notice';
+    notice.setAttribute('role', 'status');
+    notice.innerHTML = `<img width="32" height="32" alt="" src="${escapeHtml(safeAvatarUrl(user.avatar) || 'https://cdn.discordapp.com/embed/avatars/0.png')}">
+      <div><span>Connecté en tant que</span> <strong data-i18n-ignore="true">${escapeHtml(displayName(user))}</strong></div>
+      <a href="${escapeHtml(loginUrl())}">Changer de compte</a>`;
+    const header = document.querySelector('.site-header');
+    if (header) header.after(notice);
+    else document.body.prepend(notice);
+    window.NoctigardeI18n?.apply();
   }
 
   async function saveSettings(patch) {
@@ -200,6 +230,7 @@
       if (payload.user) {
         storeProfile(payload.user);
         renderProfile(payload.user);
+        confirmLogin(payload.user);
         applyStoredLanguage(payload.settings);
         saveSettings({
           siteLanguage: localStorage.getItem(LANGUAGE_STORAGE_KEY) || payload.settings?.siteLanguage || 'fr',
@@ -377,6 +408,7 @@
   }
 
   function init() {
+    prepareLoginReturn();
     const refreshHeaderMenu = initHeaderMenu();
     decorateLoginLinks();
     attachCopyCommands();
@@ -391,6 +423,7 @@
   };
 
   window.addEventListener('sentinel:site-language-change', (event) => {
+    document.querySelectorAll('a[href*="/auth/login"]').forEach(link => { link.href = loginUrl(); });
     saveSettings({ siteLanguage: event.detail?.language || 'fr' });
   });
 
