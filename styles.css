@@ -3188,29 +3188,25 @@ code {
 }
 .discord-login-choice {
   align-self: center;
-  width: min(29rem, calc(100% - 2rem));
+  width: min(42rem, calc(100% - 2.5rem));
   margin: 2rem auto;
-  padding: 2rem;
-  border: 1px solid var(--line);
-  border-top: 2px solid var(--cyan);
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 .discord-login-choice :is(h1, h2, p) { margin: 0; letter-spacing: 0; }
-.discord-login-choice h1 { margin: .55rem 0 .65rem; font-size: 2rem; line-height: 1.12; }
-.discord-login-choice p:not(.eyebrow) { color: var(--muted); font-size: .96rem; line-height: 1.5; }
-.discord-login-choice .login-continue { width: 100%; justify-content: space-between; margin: 1.5rem 0; padding-inline: 1rem; }
-.login-alternate { border-top: 1px solid var(--line); padding-top: 1.2rem; }
-.login-alternate h2 { margin-bottom: .35rem; font-size: 1rem; }
+.discord-login-choice h1 { margin-bottom: 1.25rem; font-size: 1.75rem; font-style: normal; font-weight: 700; line-height: 1.2; }
+.login-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; padding: 1.3rem 0; border-top: 1px solid var(--line); }
+.login-option:last-child { border-bottom: 1px solid var(--line); }
+.login-option h2 { margin-bottom: .25rem; font-size: 1rem; font-weight: 650; }
+.login-option p { color: var(--muted); font-size: .925rem; line-height: 1.5; }
+.login-option .login-continue { width: fit-content; gap: .75rem; }
 .login-switch, .login-site-link, .login-footer a { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
-.login-switch { color: var(--cyan); font-weight: 650; }
+.login-switch { color: var(--text); font-size: .925rem; font-weight: 600; }
 .login-site-link, .login-footer { color: var(--muted); font-size: .88rem; }
 .login-footer { display: flex; justify-content: center; gap: 1.4rem; padding: .7rem 1rem; border-top: 1px solid var(--line); }
 .discord-login-page a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 .discord-login-page :is(.login-switch, .login-site-link, .login-footer a):hover { text-decoration: underline; }
 @media (max-width: 520px) {
-  .discord-login-choice { padding: 1.35rem; }
-  .discord-login-choice h1 { font-size: 1.65rem; }
+  .login-option { grid-template-columns: 1fr; justify-items: start; gap: .65rem; }
+  .discord-login-choice h1 { font-size: 1.5rem; }
 }
 
 .not-found h1 {
