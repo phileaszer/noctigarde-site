@@ -6900,6 +6900,29 @@ code {
   max-width: 100%;
 }
 
+.resolution-assistant.is-ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.resolution-diagnostic {
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
+
+.resolution-diagnostic:is(:hover, :focus-visible) { color: var(--text); }
+
 .resolution-heading {
   display: flex;
   align-items: flex-start;

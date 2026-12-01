@@ -1128,18 +1128,15 @@ function dashboardResolutionItems(state) {
 
 function resolutionAssistant(state) {
   const items = dashboardResolutionItems(state);
+  const diagnostic = state.diagnostics?.checks?.length
+    ? '<button class="resolution-diagnostic" type="button" data-dashboard-tab="moderation" data-open-permissions>Voir le diagnostic</button>'
+    : '';
 
   if (items.length === 0) {
     return `
       <div class="dashboard-alert is-ready resolution-assistant">
-        <div class="resolution-heading">
-          <div>
-            <strong>Tout est prêt</strong>
-            <p>Noctigarde peut gérer ce serveur. Garde le diagnostic sous la main si Discord refuse une action.</p>
-          </div>
-          ${statusBadge('Prêt', true)}
-        </div>
-        <button class="button button-small button-ghost" type="button" data-dashboard-tab="moderation">Voir le diagnostic</button>
+        <strong>Aucune action nécessaire</strong>
+        ${diagnostic}
       </div>
     `;
   }
@@ -1169,6 +1166,7 @@ function resolutionAssistant(state) {
         `).join('')}
       </div>
       ${hiddenCount > 0 ? '<p class="resolution-more">D’autres points sont visibles dans le diagnostic complet.</p>' : ''}
+      ${diagnostic}
     </div>
   `;
 }
@@ -1204,6 +1202,11 @@ function recentActions(state, limit = 5) {
   `;
 }
 
+function countLabel(value, empty, single, multiple) {
+  const count = Number(value) || 0;
+  return count ? `${count} ${count === 1 ? single : multiple}` : empty;
+}
+
 function todayOverviewCards(state) {
   const status = dashboardConfigStatus(state);
   const alerts = dashboardResolutionItems(state);
@@ -1218,26 +1221,23 @@ function todayOverviewCards(state) {
     },
     {
       eyebrow: 'Service',
-      value: state.summary.activeCount,
-      detail: 'agent(s) actuellement en service.',
+      value: countLabel(state.summary.activeCount, 'Aucun agent en service', 'agent en service', 'agents en service'),
       ready: true
     },
     {
       eyebrow: 'Tickets',
-      value: state.dossiers?.openCount || 0,
-      detail: 'dossier(s) ouverts à traiter.',
+      value: countLabel(state.dossiers?.openCount, 'Aucun ticket ouvert', 'ticket ouvert', 'tickets ouverts'),
       ready: true
     },
     {
       eyebrow: 'Salaires',
-      value: payroll.totals?.unpaidCount || 0,
-      detail: 'salaire(s) encore à verser cette semaine.',
+      value: countLabel(payroll.totals?.unpaidCount, 'Aucun salaire à verser', 'salaire à verser', 'salaires à verser'),
+      detail: 'Cette semaine',
       ready: true
     },
     {
       eyebrow: 'Alertes',
-      value: alerts.length,
-      detail: alerts.length ? 'point(s) à corriger.' : 'Aucun blocage visible.',
+      value: countLabel(alerts.length, 'Aucun blocage', 'point à corriger', 'points à corriger'),
       ready: alerts.length === 0
     },
     {
@@ -1254,7 +1254,7 @@ function todayOverviewCards(state) {
         <article class="today-card ${card.ready ? 'is-ready' : 'is-warning'}">
           <span>${escapeHtml(card.eyebrow)}</span>
           <strong>${escapeHtml(card.value)}</strong>
-          <p>${escapeHtml(card.detail)}</p>
+          ${card.detail ? `<p>${escapeHtml(card.detail)}</p>` : ''}
         </article>
       `).join('')}
     </div>
@@ -1304,7 +1304,7 @@ function notificationCenter(state, compact = false) {
       <div class="home-block-heading">
         <div>
           <p class="eyebrow">Centre de notifications</p>
-          <h3>${unread ? `${escapeHtml(unread)} point(s) à consulter` : 'Aucun point urgent'}</h3>
+          <h3>${countLabel(unread, 'Aucune notification non lue', 'point à consulter', 'points à consulter')}</h3>
         </div>
         ${compact ? '<button class="button button-small button-ghost" type="button" data-dashboard-tab="operations">Tout voir</button>' : ''}
       </div>
@@ -3709,19 +3709,17 @@ function permissionDiagnosticsPanel(state) {
     return '';
   }
 
-  const headline = diagnostics.fixes?.length
-    ? `${diagnostics.fixes.length} point(s) à corriger`
-    : 'Tout est prêt';
+  const headline = countLabel(diagnostics.fixes?.length, 'Tout est prêt', 'point à corriger', 'points à corriger');
 
   return `
     <article class="inline-form diagnostics-panel">
       <div class="panel-mini-heading">
         <div>
           <p class="eyebrow">Diagnostic permissions</p>
-          <h3>Ce que Noctigarde peut faire</h3>
+          <h3 tabindex="-1" data-permissions-heading>Ce que Noctigarde peut faire</h3>
           <p class="muted">Si une action est refusée, corrige d’abord la ligne indiquée ici : permission manquante, salon inaccessible ou rôle Noctigarde placé trop bas.</p>
         </div>
-        ${statusBadge(headline, diagnostics.fixes.length === 0)}
+        ${statusBadge(headline, !diagnostics.fixes?.length)}
       </div>
       <div class="diagnostic-grid">
         ${diagnostics.checks.map((check) => `
@@ -4343,7 +4341,6 @@ function renderPremiumModerationPanel(state, channelOptions, premiumBadge, premi
         </div>
         ${premiumBadge}
       </div>
-      ${permissionDiagnosticsPanel(state)}
       <div class="form-grid module-form-grid">
         <form data-action-form="tempban">
           ${labelHelp('Bannissement temporaire', 'Bannit un utilisateur pour une durée précise, puis Noctigarde lève automatiquement le bannissement.', ` ${premiumTag}`)}
@@ -7194,8 +7191,15 @@ document.addEventListener('click', (event) => {
 
     if (!availableDashboardTabs().some((tab) => tab.id === nextTab)) return;
 
+    const openPermissions = nextTab === 'moderation' && tabButton.hasAttribute('data-open-permissions');
+    if (openPermissions) activeDashboardSubtabs.moderation = 'automod';
     activeDashboardTab = nextTab;
     renderDashboard();
+    if (openPermissions) {
+      const heading = $('[data-permissions-heading]');
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
 
     if (nextTab === 'founder' && canViewCreatorOverview && !creatorOverview && !creatorOverviewLoading) {
       loadCreatorOverview(null, { silent: true });

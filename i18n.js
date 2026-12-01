@@ -42,6 +42,11 @@
     if (language === 'fr') return value;
     const exact = en[value] || placeholderEn[value];
     if (exact) return exact;
+    const counted = /^(\d+) (.+)$/.exec(value);
+    if (counted) {
+      const template = en[`{count} ${counted[2]}`];
+      if (template) return template.replace('{count}', counted[1]);
+    }
     const normalized = getNormalizedTranslation(value);
     if (normalized) return normalized;
     const normalizedValue = normalizeTranslationKey(value);
