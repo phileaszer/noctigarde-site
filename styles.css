@@ -6888,6 +6888,16 @@ code {
 
 .resolution-assistant {
   align-content: start;
+  padding: 14px 16px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.resolution-assistant > .button,
+.resolution-item > .button {
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
 }
 
 .resolution-heading {
@@ -6900,6 +6910,12 @@ code {
 .resolution-heading > div {
   display: grid;
   gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.resolution-heading > .status-badge {
+  flex: none;
 }
 
 .resolution-list {
@@ -9629,8 +9645,7 @@ code {
 
   .dashboard-command-bar,
   .command-bar-status,
-  .home-block-heading,
-  .resolution-heading {
+  .home-block-heading {
     align-items: flex-start;
     flex-direction: column;
   }
