@@ -1146,7 +1146,7 @@ img {
   grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
 }
 
-.site-header.has-collapsed-nav .nav-links a {
+.site-header.has-collapsed-nav .nav-links > a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1398,9 +1398,31 @@ img {
   font-size: 0.86rem;
 }
 
-.discord-logout-button {
-  max-width: 128px;
-  padding-inline: 13px;
+.discord-account { position: relative; min-width: 0; color: var(--text); }
+.discord-account summary {
+  display: flex; align-items: center; min-height: 40px; padding: 5px 10px;
+  list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 6px;
+  font-weight: 650;
+}
+.discord-account summary::-webkit-details-marker { display: none; }
+.discord-account summary::after {
+  content: ''; flex: none; width: 6px; height: 6px; margin-inline-start: auto;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
+}
+.discord-account[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.discord-account summary:hover, .discord-account[open] summary { background: var(--surface); }
+.discord-account :is(summary, a):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.discord-account-links {
+  position: absolute; z-index: 3; inset-block-start: calc(100% + 6px); inset-inline-end: 0;
+  width: max-content; min-width: 100%; padding: 4px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 20px #0004;
+}
+.discord-account-links a { display: block; padding: 9px 12px; font-size: .9rem; }
+.discord-account-links a:hover { background: var(--line); }
+.mobile-menu-actions .discord-account { grid-column: 1 / -1; }
+.mobile-menu-actions .discord-account summary { max-width: none; }
+.mobile-menu-actions .discord-account-links {
+  position: static; width: 100%; margin-top: 4px; display: grid; gap: 4px; box-shadow: none;
 }
 
 .discord-profile-button img,
@@ -3202,12 +3224,11 @@ code {
 }
 .discord-login-choice .login-notice { margin-bottom: 1rem; }
 .account-login-notice {
-  width: min(1120px, calc(100% - 2rem)); margin: .75rem auto;
-  display: flex; align-items: center; flex-wrap: wrap; gap: .6rem;
+  position: fixed; z-index: 20; inset-inline-end: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom));
+  max-width: calc(100% - 2rem); margin: 0; border-radius: 4px; pointer-events: none;
+  box-shadow: 0 4px 16px #0003;
   color: var(--text); font-size: .925rem; overflow-wrap: anywhere;
 }
-.account-login-notice img { border-radius: 50%; }
-.account-login-notice a { margin-inline-start: auto; color: var(--cyan); text-decoration: underline; }
 .login-option h2 { margin-bottom: .25rem; font-size: 1rem; font-weight: 650; }
 .login-option p { color: var(--muted); font-size: .925rem; line-height: 1.5; }
 .login-option .login-continue { width: fit-content; gap: .75rem; }

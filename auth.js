@@ -65,6 +65,7 @@
     document
       .querySelectorAll('[data-discord-login], a[href*="/auth/login"]')
       .forEach((link) => {
+        if (link.closest('.discord-account')) return;
         link.dataset.discordLogin = 'true';
         link.href = loginUrl();
       });
@@ -111,22 +112,44 @@
         <span>${safeName}</span>
       `;
 
-      const host = link.closest('.header-actions');
-      if (!host || host.querySelector('[data-discord-logout]')) {
-        return;
+      const host = link.closest('.header-actions, .mobile-menu-actions');
+      if (!host) return;
+      const account = document.createElement('details');
+      account.className = 'discord-account';
+      account.dataset.i18nIgnore = 'true';
+      const summary = document.createElement('summary');
+      summary.className = 'discord-profile-button';
+      summary.append(...link.childNodes);
+      const panel = document.createElement('div');
+      panel.className = 'discord-account-links';
+      const links = [
+        ['Changer de compte', loginUrl()],
+        ['Déconnexion', logoutUrl()]
+      ];
+      if (!host.querySelector('a[href$="/dashboard"]:not([data-discord-login])')) {
+        links.unshift(['Voir le dashboard', link.href]);
       }
-
-      const logout = document.createElement('a');
-      logout.className = 'button button-ghost button-small discord-logout-button';
-      logout.href = logoutUrl();
-      logout.dataset.discordLogout = 'true';
-      logout.textContent = 'Déconnexion';
-      host.insertBefore(logout, link.nextSibling);
-      const switchAccount = document.createElement('a');
-      switchAccount.className = logout.className;
-      switchAccount.href = loginUrl();
-      switchAccount.textContent = 'Changer de compte';
-      host.insertBefore(switchAccount, logout);
+      for (const [label, href] of links) {
+        const action = document.createElement('a');
+        action.href = href;
+        action.dataset.accountLabel = label;
+        action.textContent = window.NoctigardeI18n?.translate(label) || label;
+        panel.append(action);
+      }
+      account.append(summary, panel);
+      link.replaceWith(account);
+      document.addEventListener('click', event => {
+        if (!account.contains(event.target)) account.open = false;
+      });
+      account.addEventListener('focusout', event => {
+        if (event.relatedTarget && !account.contains(event.relatedTarget)) account.open = false;
+      });
+      account.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !account.open) return;
+        event.stopPropagation();
+        account.open = false;
+        summary.focus();
+      });
     });
 
     document.querySelectorAll('[data-discord-logout]').forEach((link) => {
@@ -162,13 +185,10 @@
     const notice = document.createElement('aside');
     notice.className = 'account-login-notice';
     notice.setAttribute('role', 'status');
-    notice.innerHTML = `<img width="32" height="32" alt="" src="${escapeHtml(safeAvatarUrl(user.avatar) || 'https://cdn.discordapp.com/embed/avatars/0.png')}">
-      <div><span>Connecté en tant que</span> <strong data-i18n-ignore="true">${escapeHtml(displayName(user))}</strong></div>
-      <a href="${escapeHtml(loginUrl())}">Changer de compte</a>`;
-    const header = document.querySelector('.site-header');
-    if (header) header.after(notice);
-    else document.body.prepend(notice);
+    notice.innerHTML = `<span>Connecté en tant que</span> <strong data-i18n-ignore="true">${escapeHtml(displayName(user))}</strong>`;
+    document.body.append(notice);
     window.NoctigardeI18n?.apply();
+    window.setTimeout(() => notice.remove(), 5000);
   }
 
   async function saveSettings(patch) {
@@ -423,6 +443,9 @@
   };
 
   window.addEventListener('sentinel:site-language-change', (event) => {
+    document.querySelectorAll('[data-account-label]').forEach(link => {
+      link.textContent = window.NoctigardeI18n.translate(link.dataset.accountLabel);
+    });
     document.querySelectorAll('a[href*="/auth/login"]').forEach(link => { link.href = loginUrl(); });
     saveSettings({ siteLanguage: event.detail?.language || 'fr' });
   });
