@@ -40,6 +40,8 @@ const PROFILE_STORAGE_KEY = 'sentinel-discord-profile';
 const CUSTOM_EMBED_UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
 const CUSTOM_EMBED_UPLOAD_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
 const {
+    countLabel,
+    DASHBOARD_NAV_GROUPS,
     SERVER_PRESETS,
     DIAGNOSTIC_LABELS,
     DIAGNOSTIC_FIXES,
@@ -1202,11 +1204,6 @@ function recentActions(state, limit = 5) {
   `;
 }
 
-function countLabel(value, empty, single, multiple) {
-  const count = Number(value) || 0;
-  return count ? `${count} ${count === 1 ? single : multiple}` : empty;
-}
-
 function todayOverviewCards(state) {
   const status = dashboardConfigStatus(state);
   const alerts = dashboardResolutionItems(state);
@@ -1221,23 +1218,23 @@ function todayOverviewCards(state) {
     },
     {
       eyebrow: 'Service',
-      value: countLabel(state.summary.activeCount, 'Aucun agent en service', 'agent en service', 'agents en service'),
+      value: countLabel(state.summary.activeCount, 'service'),
       ready: true
     },
     {
       eyebrow: 'Tickets',
-      value: countLabel(state.dossiers?.openCount, 'Aucun ticket ouvert', 'ticket ouvert', 'tickets ouverts'),
+      value: countLabel(state.dossiers?.openCount, 'tickets'),
       ready: true
     },
     {
       eyebrow: 'Salaires',
-      value: countLabel(payroll.totals?.unpaidCount, 'Aucun salaire à verser', 'salaire à verser', 'salaires à verser'),
+      value: countLabel(payroll.totals?.unpaidCount, 'salaries'),
       detail: 'Cette semaine',
       ready: true
     },
     {
       eyebrow: 'Alertes',
-      value: countLabel(alerts.length, 'Aucun blocage', 'point à corriger', 'points à corriger'),
+      value: countLabel(alerts.length, 'issues'),
       ready: alerts.length === 0
     },
     {
@@ -1304,7 +1301,7 @@ function notificationCenter(state, compact = false) {
       <div class="home-block-heading">
         <div>
           <p class="eyebrow">Centre de notifications</p>
-          <h3>${countLabel(unread, 'Aucune notification non lue', 'point à consulter', 'points à consulter')}</h3>
+          <h3>${countLabel(unread, 'unread')}</h3>
         </div>
         ${compact ? '<button class="button button-small button-ghost" type="button" data-dashboard-tab="operations">Tout voir</button>' : ''}
       </div>
@@ -3709,7 +3706,7 @@ function permissionDiagnosticsPanel(state) {
     return '';
   }
 
-  const headline = countLabel(diagnostics.fixes?.length, 'Tout est prêt', 'point à corriger', 'points à corriger');
+  const headline = diagnostics.fixes?.length ? countLabel(diagnostics.fixes.length, 'issues') : 'Tout est prêt';
 
   return `
     <article class="inline-form diagnostics-panel">
@@ -5748,14 +5745,6 @@ function siteAccessLabel(access = currentSiteAccess) {
 function availableDashboardTabs(state = currentState) {
   return DASHBOARD_TABS.filter((tab) => tab.id !== 'founder' || canShowFounderTab(state));
 }
-
-const DASHBOARD_NAV_GROUPS = [
-  { id: 'start', label: 'Démarrer', tabs: ['overview', 'setup', 'configuration'] },
-  { id: 'manage', label: 'Gestion', tabs: ['service', 'dossiers', 'community'] },
-  { id: 'security', label: 'Sécurité', tabs: ['moderation', 'embeds'] },
-  { id: 'control', label: 'Pilotage', tabs: ['audit', 'operations'] },
-  { id: 'founder', label: 'Régie', tabs: ['founder'] }
-];
 
 function renderDashboardNavItem(tab) {
   return `

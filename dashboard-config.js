@@ -385,7 +385,31 @@ const DASHBOARD_SUBTABS = {
   ]
 };
 
+const DASHBOARD_NAV_GROUPS = [
+  { id: 'start', label: 'Démarrer', tabs: ['overview', 'setup', 'configuration'] },
+  { id: 'manage', label: 'Gestion', tabs: ['service', 'dossiers', 'community'] },
+  { id: 'security', label: 'Sécurité', tabs: ['moderation', 'embeds'] },
+  { id: 'control', label: 'Pilotage', tabs: ['audit', 'operations'] },
+  { id: 'founder', label: 'Régie', tabs: ['founder'] }
+];
+
+const overviewCounts = {
+  service: ['Aucun agent en service', 'agent en service', 'agents en service'],
+  tickets: ['Aucun ticket ouvert', 'ticket ouvert', 'tickets ouverts'],
+  salaries: ['Aucun salaire à verser', 'salaire à verser', 'salaires à verser'],
+  issues: ['Aucun blocage', 'point à corriger', 'points à corriger'],
+  unread: ['Aucune notification non lue', 'point à consulter', 'points à consulter']
+};
+
+function countLabel(value, kind) {
+  const count = Number(value) || 0;
+  const [empty, single, multiple] = overviewCounts[kind];
+  return count ? `${count} ${count === 1 ? single : multiple}` : empty;
+}
+
 window.NoctigardeDashboardConfig = Object.freeze({
+    countLabel,
+    DASHBOARD_NAV_GROUPS,
     SERVER_PRESETS,
     DIAGNOSTIC_LABELS,
     DIAGNOSTIC_FIXES,

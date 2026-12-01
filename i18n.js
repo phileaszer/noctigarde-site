@@ -44,8 +44,8 @@
     if (exact) return exact;
     const counted = /^(\d+) (.+)$/.exec(value);
     if (counted) {
-      const template = en[`{count} ${counted[2]}`];
-      if (template) return template.replace('{count}', counted[1]);
+      const suffix = en[counted[2]];
+      if (typeof suffix === 'string') return `${counted[1]} ${suffix}`;
     }
     const normalized = getNormalizedTranslation(value);
     if (normalized) return normalized;
