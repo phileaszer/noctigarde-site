@@ -1303,7 +1303,7 @@ function notificationCenter(state, compact = false) {
           <p class="eyebrow">Centre de notifications</p>
           <h3>${countLabel(unread, 'unread')}</h3>
         </div>
-        ${compact ? '<button class="button button-small button-ghost" type="button" data-dashboard-tab="operations">Tout voir</button>' : ''}
+        ${compact ? '<button class="button button-small button-ghost" type="button" data-dashboard-tab="operations" data-open-subtab="alerts">Tout voir</button>' : ''}
       </div>
       ${items.length ? `
         <div class="notification-list">
@@ -1506,7 +1506,7 @@ function renderSetupAssistant(state, roleOptions, commandRoleOptions, channelOpt
       <div class="onboarding-verification${onboarding.steps.length === 0 ? ' is-compact' : ''}">
         <div class="onboarding-progress-track" aria-label="Progression de l’installation"><span style="width:${Math.round((onboarding.completed / Math.max(onboarding.total, 1)) * 100)}%"></span></div>
         <div class="onboarding-checks">${onboarding.steps.map(step => `<article class="${step.complete ? 'is-ready' : 'is-missing'}"><span aria-hidden="true">${step.complete ? '✓' : '!'}</span><div><strong>${escapeHtml(step.label)}</strong><small>${escapeHtml(step.detail)}</small></div></article>`).join('')}</div>
-        <form data-action-form="run-validation"><button class="button button-small button-ghost" type="submit">Vérifier aussi les permissions Discord</button></form>
+        <button class="button button-small button-ghost" type="button" data-dashboard-tab="operations" data-open-subtab="testing" data-open-validation>Ouvrir le contrôle</button>
       </div>
       <div class="setup-steps">
         ${setupStep({
@@ -1728,7 +1728,7 @@ function privacyCenterPanel(state) {
     </div>`;
 }
 
-function renderConfigurationHub(state, channelOptions, statusChannelOptions, updatesChannelOptions, updatesRoleOptions) {
+function renderConfigurationHub(state, channelOptions, statusChannelOptions, updatesRoleOptions) {
   const status = dashboardConfigStatus(state);
   const statusChannelLabel = status.statusChannel ? `#${status.statusChannel.name}` : 'Aucun salon statut choisi';
   const updatesChannelLabel = status.updatesChannel ? `#${status.updatesChannel.name}` : 'Aucun salon des nouveautés choisi';
@@ -1772,15 +1772,12 @@ function renderConfigurationHub(state, channelOptions, statusChannelOptions, upd
             <button class="button button-ghost" type="submit" ${state.config.statusChannelId ? '' : 'disabled'}>Retirer le panneau technique</button>
           </form>
         </article>
+      </div>
         <article class="config-hub-card config-updates-card">
           <h3>Annonces officielles</h3>
           <p>Ce salon reçoit uniquement les nouveautés publiques de Noctigarde. Il reste indépendant du panneau technique.</p>
           <p class="muted">Actuel : ${escapeHtml(updatesChannelLabel)}. Diffusion : ${escapeHtml(statusUpdatesLabel)}.</p>
-          <form data-action-form="set-updates-channel">
-            ${labelHelp('Salon des nouveautés', 'Noctigarde y publie les annonces destinées à tous les serveurs abonnés.')}
-            <select name="channelId">${updatesChannelOptions}</select>
-            <button class="button" type="submit">Choisir ce salon</button>
-          </form>
+          <button class="button button-ghost" type="button" data-dashboard-tab="setup" data-open-subtab="channels" data-setup-field="set-updates-channel">Choisir le salon des nouveautés</button>
           <form data-action-form="set-updates-role">
             ${labelHelp('Rôle à prévenir', 'Optionnel : ce rôle sera mentionné pour chaque nouvelle annonce officielle.')}
             <select name="roleId">${updatesRoleOptions}</select>
@@ -1801,7 +1798,6 @@ function renderConfigurationHub(state, channelOptions, statusChannelOptions, upd
             </form>
           </div>
         </article>
-      </div>
       <div class="command-roles official-update-history">
         <h3>Suivi des annonces ${helpTip('Chaque envoi affiche son état, le nombre d’essais et son dernier résultat.')}</h3>
         ${officialUpdateHistory(state)}
@@ -1809,13 +1805,10 @@ function renderConfigurationHub(state, channelOptions, statusChannelOptions, upd
       <div class="command-roles staff-permissions-panel">
         <h3>Permissions staff ${helpTip('Liste des rôles qui peuvent gérer Noctigarde. Pour ajouter un rôle, utilise l’étape 4 de l’assistant.')}</h3>
         <div class="role-chip-row">${commandRoleList(state)}</div>
-        <button class="button button-small" type="button" data-dashboard-tab="setup">Gérer dans l’assistant</button>
+        <button class="button button-small" type="button" data-dashboard-tab="setup" data-open-subtab="channels" data-setup-field="add-command-role">Gérer dans l’assistant</button>
       </div>
       ${repairCenterPanel(state)}
       ${privacyCenterPanel(state)}
-      ${status.ready
-        ? '<div class="dashboard-alert is-ready"><strong>Configuration prête</strong><p>Tu peux publier le panneau ou continuer avec les autres onglets.</p></div>'
-        : '<div class="dashboard-alert is-warning"><strong>Configuration incomplète</strong><p>Termine l’assistant avant de publier le panneau pour éviter un bouton inutilisable.</p><button class="button button-small" type="button" data-dashboard-tab="setup">Ouvrir l’assistant</button></div>'}
     </section>
   `;
 }
@@ -1981,28 +1974,6 @@ function personalHistory(state) {
               </li>
             `).join('')}
           </ul>`}
-    </div>
-  `;
-}
-
-function premiumServiceRoadmap(state, premiumTag) {
-  const disabled = state.advanced ? '' : ' aria-disabled="true"';
-  const items = [
-    ['Top mois', 'Classement mensuel pour suivre les agents les plus actifs sur une période longue.'],
-    ['Top année', 'Vision annuelle utile pour les grandes communautés et les bilans staff.'],
-    ['Exports CSV/PDF', 'Export des heures, sessions et classements pour archivage ou partage externe.'],
-    ['Rapports automatiques', 'Résumés hebdomadaires ou mensuels publiés automatiquement dans un salon choisi.']
-  ];
-
-  return `
-    <div class="service-roadmap">
-      ${items.map(([title, text]) => `
-        <article${disabled}>
-          <span>${premiumTag}</span>
-          <h3>${escapeHtml(title)}</h3>
-          <p>${escapeHtml(text)}</p>
-        </article>
-      `).join('')}
     </div>
   `;
 }
@@ -2674,37 +2645,18 @@ function renderFreeServicePanel(state) {
           <input name="userId" placeholder="ID, même si la personne est partie" required>
           <button class="button" type="submit">Réinitialiser</button>
         </form>
-      </div>
-    </section>
-  `;
-}
-
-function renderPremiumServicePanel(state, premiumBadge, premiumTag) {
-  return `
-    <section class="dashboard-panel inline-premium-panel premium-view-panel" id="service">
-      <div class="panel-heading row-heading">
-        <div>
-          <p class="eyebrow">Intendance</p>
-          <h2>Registre complet</h2>
-          <p class="muted">Synchronisation, bilans et outils d’export pour toute l’équipe.</p>
-        </div>
-        ${premiumBadge}
-      </div>
-      <div class="form-grid premium-service-actions">
         <form data-action-form="sync-service">
-          ${labelHelp('Synchronisation du registre', 'Répare les écarts entre agents en service, grades et registre de service.', ` ${premiumTag}`)}
-          <button class="button" type="submit">Synchroniser</button>
+          ${labelHelp('Synchronisation du registre', 'Répare les écarts entre agents en service, grades et registre de service.')}
+          <button class="button button-ghost" type="submit">Synchroniser</button>
         </form>
       </div>
-      ${premiumServiceRoadmap(state, premiumTag)}
+      <button class="button button-small button-ghost" type="button" data-dashboard-tab="operations" data-open-subtab="reports">Exports et rapports</button>
     </section>
-
-    ${renderPremiumPayrollPanel(state, premiumBadge, premiumTag)}
   `;
 }
 
 function renderServicePanel(state, premiumBadge, premiumTag) {
-  return `${renderFreeServicePanel(state)}${renderPremiumServicePanel(state, premiumBadge, premiumTag)}`;
+  return `${renderFreeServicePanel(state)}${renderPremiumPayrollPanel(state, premiumBadge, premiumTag)}`;
 }
 
 function customEmbedQuota(state) {
@@ -4764,7 +4716,9 @@ function validationHistory(state) {
 
 function renderOperationsPanel(state, channelOptions, premiumBadge, premiumTag) {
   const planningSheet = state?.community?.planning?.googleSheet || {};
-  const planningSheetAction = planningSheet.linked && planningSheet.url
+  const planningSheetAction = state.viewerAccess?.canManageGuild || state.siteAccess?.canViewSitePanel
+    ? '<button class="button button-small button-ghost report-sheets-button" type="button" data-open-workspace-tools="planning">Planning Google Sheets</button>'
+    : planningSheet.linked && planningSheet.url
     ? `<a class="button button-small button-ghost report-sheets-button" href="${escapeHtml(planningSheet.url)}" target="_blank" rel="noopener noreferrer">Ouvrir la feuille liée</a><button class="button button-small button-ghost" type="button" data-report-planning-sync>Synchroniser</button>`
     : (planningSheet.configured
       ? '<button class="button button-small button-ghost report-sheets-button" type="button" data-report-planning-connect>Lier Google Sheets</button>'
@@ -5094,7 +5048,7 @@ function founderStoragePanel(overview) {
   if (!storage) return '';
 
   if (storage.error) {
-    return `<section class="founder-storage-panel" aria-label="Stockage Noctigarde"><div class="founder-console-note"><strong>Stockage Noctigarde</strong><span>Le relevé est momentanément indisponible.</span></div></section>`;
+    return `<section class="founder-storage-panel" data-founder-section="storage" aria-label="Stockage Noctigarde"><div class="founder-console-note"><strong>Stockage Noctigarde</strong><span>Le relevé est momentanément indisponible.</span></div></section>`;
   }
 
   const canManage = canManageFounderPanel();
@@ -5115,7 +5069,7 @@ function founderStoragePanel(overview) {
   const usagePercent = Math.max(Math.min(Number(volume.usagePercent) || 0, 100), 0);
 
   return `
-    <section class="founder-storage-panel" aria-label="Centre de maintenance Noctigarde">
+    <section class="founder-storage-panel" data-founder-section="storage" aria-label="Centre de maintenance Noctigarde">
       <div class="panel-heading row-heading">
         <div>
           <p class="eyebrow">Conservation</p>
@@ -5216,7 +5170,7 @@ function founderSecurityPanel(overview) {
   if (!overview?.access?.isFounder) return '';
   const status = overview.founderMfa || {};
   return `
-    <section class="founder-storage-panel" aria-label="Double sécurité fondatrice">
+    <section class="founder-storage-panel" data-founder-section="security" aria-label="Double sécurité fondatrice">
       <div class="panel-heading row-heading">
         <div><p class="eyebrow">Identité renforcée</p><h3>Double sécurité fondatrice</h3><p class="muted">Les restaurations, accès staff et interrupteurs d’urgence exigent cette vérification.</p></div>
         ${statusBadge(status.enabled ? 'Active' : 'À configurer', Boolean(status.enabled))}
@@ -5264,7 +5218,7 @@ function founderRuntimePanel(overview) {
     .map(([key, value]) => `<span><strong>${escapeHtml(key)}</strong><code>${escapeHtml(typeof value === 'object' ? JSON.stringify(value) : value)}</code></span>`)
     .join('');
   return `
-    <section class="founder-storage-panel" aria-label="Surveillance Noctigarde">
+    <section class="founder-storage-panel" data-founder-section="health" aria-label="Surveillance Noctigarde">
       <div class="panel-heading row-heading"><div><p class="eyebrow">Surveillance</p><h3>Incidents et tâches automatiques</h3><p class="muted">Chaque erreur technique reçoit un identifiant stable. Les tâches persistantes indiquent leur dernier passage et évitent les doublons entre instances.</p></div>${statusBadge(incidents.length ? `${incidents.length} incident(s)` : 'Aucun incident ouvert', !incidents.length)}</div>
       ${componentEntries.length ? `<div class="dashboard-metrics dashboard-kpis founder-premium-kpis">${componentEntries.map(([key, item]) => `<article class="dashboard-kpi"><span>${escapeHtml(componentLabels[key] || key)}</span><strong>${escapeHtml(item.state === 'operational' ? 'Opérationnel' : item.state === 'not_configured' ? 'À configurer' : 'À vérifier')}</strong><small>${item.latencyMs === null || item.latencyMs === undefined ? (item.required === false ? 'service complémentaire' : 'contrôle actif') : `${escapeHtml(item.latencyMs)} ms`}</small></article>`).join('')}</div>` : ''}
       <div class="maintenance-grid">
@@ -5278,7 +5232,7 @@ function founderFeatureFlagsPanel(overview) {
   if (!overview?.access?.isFounder) return '';
   const flags = overview.featureFlags || [];
   return `
-    <section class="founder-storage-panel" aria-label="Interrupteurs d’urgence Noctigarde">
+    <section class="founder-storage-panel" data-founder-section="security" aria-label="Interrupteurs d’urgence Noctigarde">
       <div class="panel-heading row-heading"><div><p class="eyebrow">Contrôle immédiat</p><h3>Interrupteurs d’urgence</h3><p class="muted">Suspends uniquement la fonction en difficulté. Le reste de Noctigarde continue normalement.</p></div>${statusBadge(flags.some(item => !item.enabled) ? `${flags.filter(item => !item.enabled).length} suspendue(s)` : 'Tout est actif', flags.every(item => item.enabled))}</div>
       <div class="feature-flag-grid">
         ${flags.map(item => `<form class="feature-flag-row ${item.enabled ? 'is-enabled' : 'is-disabled'}" data-feature-flag-form><input type="hidden" name="featureKey" value="${escapeHtml(item.key)}"><div><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.description)}</small>${item.updatedAt ? `<small>Dernière modification : ${escapeHtml(formatAuditDate(item.updatedAt))}</small>` : ''}</div><label><span>État</span><select name="enabled"><option value="true" ${item.enabled ? 'selected' : ''}>Active</option><option value="false" ${!item.enabled ? 'selected' : ''}>Suspendue</option></select></label><label><span>Motif</span><input name="reason" maxlength="500" value="${escapeHtml(item.reason || '')}" placeholder="Visible par les responsables"></label><button class="button button-small ${item.enabled ? 'button-ghost' : ''}" type="submit">Enregistrer</button></form>`).join('')}
@@ -5298,7 +5252,7 @@ function founderDatabasePortabilityPanel(overview) {
     && report.migrationStatus?.postgresqlRuntimeValidated);
   const topFindings = (report.findings || []).slice(0, 8);
   return `
-    <section class="founder-storage-panel" aria-label="${postgresqlActive ? 'PostgreSQL en production' : 'Préparation PostgreSQL'}">
+    <section class="founder-storage-panel" data-founder-section="storage" aria-label="${postgresqlActive ? 'PostgreSQL en production' : 'Préparation PostgreSQL'}">
       <div class="panel-heading row-heading"><div><p class="eyebrow">Montée en charge</p><h3>${postgresqlActive ? 'PostgreSQL en production' : 'Préparation PostgreSQL'}</h3><p class="muted">${postgresqlActive ? 'Noctigarde utilise désormais PostgreSQL en production. Ce relevé conserve les preuves de la migration et du retour arrière.' : 'Noctigarde utilise SQLite dans cet environnement. Ce relevé suit les validations nécessaires avant une future bascule.'}</p></div>${postgresqlActive ? statusBadge(migrationValidated ? 'Migration validée' : 'PostgreSQL actif', migrationValidated) : statusBadge(report.readyForAutomaticSwitch ? 'Prête' : (report.findingCount > 0 ? `${report.findingCount} adaptation(s)` : 'Code prêt pour les essais'), report.readyForAutomaticSwitch)}</div>
       <div class="maintenance-file-list">${topFindings.map(item => `<div class="maintenance-file-row"><span><strong>${escapeHtml(item.file)} · ${escapeHtml(item.key)}</strong><small>${escapeHtml(item.count)} occurrence(s) · ${escapeHtml(item.detail)}</small></span></div>`).join('') || '<p class="muted">Aucune syntaxe spécifique à SQLite détectée.</p>'}</div>
       ${report.migrationStatus ? `<div class="dashboard-metrics dashboard-kpis founder-premium-kpis"><article class="dashboard-kpi"><span>${postgresqlActive ? 'Schéma actif' : 'Copie isolée'}</span><strong>${escapeHtml(report.migrationStatus.schema || 'Non vérifiée')}</strong><small>${escapeHtml(report.migrationStatus.tableCount)} tables</small></article><article class="dashboard-kpi"><span>Données comparées</span><strong>${escapeHtml(report.migrationStatus.rowCount)} lignes</strong><small>${report.migrationStatus.independentSnapshotVerification ? 'Vérification indépendante réussie' : 'Vérification à confirmer'}</small></article>${postgresqlActive ? `<article class="dashboard-kpi"><span>Retour arrière</span><strong>${report.migrationStatus.rollbackBackupVerified ? 'Vérifié' : 'À vérifier'}</strong><small>Sauvegarde SQLite conservée</small></article>` : ''}</div>` : ''}
@@ -5312,7 +5266,7 @@ function founderStagingPanel(overview) {
   const identitiesReady = Boolean(staging.moderationMemberConfigured && staging.banTargetConfigured);
   const ready = Boolean(staging.ready && staging.required && staging.realActions);
   return `
-    <section class="founder-storage-panel" aria-label="Préproduction Discord">
+    <section class="founder-storage-panel" data-founder-section="health" aria-label="Préproduction Discord">
       <div class="panel-heading row-heading">
         <div><p class="eyebrow">Validation avant déploiement</p><h3>Préproduction Discord</h3><p class="muted">Les essais doivent être exécutés sur un serveur privé avec deux comptes dédiés. Aucun identifiant sensible n’est affiché ici.</p></div>
         ${statusBadge(ready ? 'Protection complète' : 'Configuration incomplète', ready)}
@@ -5334,7 +5288,7 @@ function founderPrivacyPanel(overview) {
   if (!overview?.access?.isFounder) return '';
   const requests = overview.privacyRequests || [];
   return `
-    <section class="founder-storage-panel" aria-label="Demandes de confidentialité">
+    <section class="founder-storage-panel" data-founder-section="storage" aria-label="Demandes de confidentialité">
       <div class="panel-heading row-heading"><div><p class="eyebrow">Confidentialité</p><h3>Demandes de données</h3><p class="muted">Une demande n’efface jamais automatiquement la base. Elle doit être contrôlée avec les sauvegardes et les obligations de conservation avant exécution.</p></div>${statusBadge(requests.length ? `${requests.length} en attente` : 'Aucune demande', !requests.length)}</div>
       <div class="operation-list">${requests.length ? requests.map(item => `<div class="operation-row"><div><strong>${escapeHtml(item.requestKey)} · ${escapeHtml(item.requestType === 'guild_delete' ? 'Serveur' : 'Membre')}</strong><small>${escapeHtml(item.guildId || item.subjectUserId || 'sans cible')} · demandé par ${escapeHtml(item.requestedByUserId)} · ${escapeHtml(formatAuditDate(item.createdAt))}</small>${item.reason ? `<small>${escapeHtml(item.reason)}</small>` : ''}</div></div>`).join('') : '<p class="muted">Aucune demande de suppression en attente.</p>'}</div>
     </section>`;
@@ -5351,7 +5305,7 @@ function criticalActionsPanel(overview) {
     'reset-guild': 'Remise à zéro'
   };
   return `
-    <section class="founder-storage-panel" aria-label="Validations critiques">
+    <section class="founder-storage-panel" data-founder-section="security" aria-label="Validations critiques">
       <div class="panel-heading row-heading"><div><p class="eyebrow">Double validation</p><h3>Actions critiques</h3><p class="muted">Le demandeur ne peut jamais valider sa propre action.</p></div></div>
       <div class="maintenance-file-list">
         ${actions.slice(0, 30).map(item => `
@@ -5368,7 +5322,7 @@ function criticalActionsPanel(overview) {
 function founderOfficialUpdatePanel(overview) {
   if (!overview?.access?.isFounder) return '';
   return `
-    <section class="founder-storage-panel" aria-label="Annonce globale Noctigarde">
+    <section class="founder-storage-panel" data-founder-section="publishing" aria-label="Annonce globale Noctigarde">
       <div class="panel-heading"><p class="eyebrow">Publication directe</p><h3>Annonce globale</h3><p class="muted">Tes annonces sont publiées directement avec ta connexion fondatrice. Aucun code Authenticator n’est demandé. La double validation reste obligatoire pour les autres personnes.</p></div>
       <form data-founder-official-update class="operation-form-grid">
         <input name="titleFr" maxlength="256" placeholder="Titre français" required>
@@ -5385,7 +5339,7 @@ function founderOfficialUpdatePanel(overview) {
 
 function creatorStaffManagePanel(overview) {
   return `
-    <section class="founder-storage-panel" aria-label="Accès staff Noctigarde">
+    <section class="founder-storage-panel" data-founder-section="staff" aria-label="Accès staff Noctigarde">
       <div class="founder-console-note">
         <strong>Accès de régie</strong>
         <span>L’accès exige les deux validations : ajout par le fondateur dans la Régie et rôle staff sur le Discord Noctigarde. Seul le fondateur peut modifier ces accès.</span>
@@ -5411,7 +5365,7 @@ function founderGuildInventoryPanel() {
     .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
 
   return `
-    <section class="founder-storage-panel founder-guilds-panel" aria-label="Serveurs Noctigarde">
+    <section class="founder-storage-panel founder-guilds-panel" data-founder-section="servers" aria-label="Serveurs Noctigarde">
       <div class="panel-heading row-heading">
         <div>
           <p class="eyebrow">Parc Noctigarde</p>
@@ -5863,7 +5817,7 @@ function renderDashboard() {
 
       ${tabPanel('setup', () => renderSetupAssistant(state, getRoleOptions(), getCommandRoleOptions(), getChannelOptions(), getUpdatesChannelOptions()))}
 
-      ${tabPanel('configuration', () => renderConfigurationHub(state, getChannelOptions(), getStatusChannelOptions(), getUpdatesChannelOptions(), getUpdatesRoleOptions()))}
+      ${tabPanel('configuration', () => renderConfigurationHub(state, getChannelOptions(), getStatusChannelOptions(), getUpdatesRoleOptions()))}
 
       ${tabPanel('service', () => renderServicePanel(state, premiumBadge, premiumTag))}
 
@@ -7181,9 +7135,17 @@ document.addEventListener('click', (event) => {
     if (!availableDashboardTabs().some((tab) => tab.id === nextTab)) return;
 
     const openPermissions = nextTab === 'moderation' && tabButton.hasAttribute('data-open-permissions');
+    const subtab = tabButton.dataset.openSubtab;
+    if (subtab && dashboardSubtabDefinitions(nextTab).some(item => item.id === subtab)) activeDashboardSubtabs[nextTab] = subtab;
     if (openPermissions) activeDashboardSubtabs.moderation = 'automod';
     activeDashboardTab = nextTab;
     renderDashboard();
+    if (tabButton.dataset.setupField && nextTab === 'setup') {
+      $(`[data-action-form="${CSS.escape(tabButton.dataset.setupField)}"] select`)?.focus();
+    }
+    if (nextTab === 'operations' && tabButton.hasAttribute('data-open-validation')) {
+      $('[data-operation-action="run-validation"]')?.focus();
+    }
     if (openPermissions) {
       const heading = $('[data-permissions-heading]');
       heading?.focus({ preventScroll: true });

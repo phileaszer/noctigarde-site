@@ -309,7 +309,7 @@ const DASHBOARD_TABS = [
 
 const COMMUNITY_HELP_ITEMS = [
   ['Installation', 'Configurer Noctigarde', 'Choisis le profil, le rôle de service, le salon des registres, les responsables et le salon des nouveautés.'],
-  ['Service', 'Publier le panneau', 'Ouvre Configuration ou Service, choisis le salon puis publie le panneau de prise de service.'],
+  ['Service', 'Publier le panneau', 'Dans Configuration, ouvre Général puis choisis le salon du bureau de service.'],
   ['Tickets', 'Recevoir les demandes', 'Configure les responsables par type, puis publie le bureau d’accueil dans un salon public.'],
   ['Modération', 'Protéger le serveur', 'Vérifie d’abord le diagnostic des permissions, puis active seulement les règles utiles.'],
   ['Recrutement', 'Ouvrir une campagne', 'Crée un formulaire ici. Les membres répondront depuis leur espace personnel.'],
@@ -325,20 +325,20 @@ const DASHBOARD_SUBTABS = {
     { id: 'details', label: 'Détails', description: 'Configuration, alertes et actions', selectors: ['.server-home-grid'] }
   ],
   setup: [
-    { id: 'base', label: 'Base', description: 'Langue et rôle de service', selectors: ['.setup-steps > .setup-step:nth-child(1)', '.setup-steps > .setup-step:nth-child(2)'] },
+    { id: 'base', label: 'Base', description: 'Langue et rôle de service', selectors: ['.onboarding-verification', '.setup-steps > .setup-step:nth-child(1)', '.setup-steps > .setup-step:nth-child(2)'] },
     { id: 'channels', label: 'Salons et accès', description: 'Logs, staff et nouveautés', selectors: ['.setup-steps > .setup-step:nth-child(3)', '.setup-steps > .setup-step:nth-child(4)', '.setup-steps > .setup-step:nth-child(5)'] },
     { id: 'profile', label: 'Profil', description: 'Conseils adaptés au serveur', selectors: ['.server-preset-panel', '.setup-footer'] }
   ],
   configuration: [
     { id: 'general', label: 'Général', description: 'Réglages et panneaux Discord', selectors: ['.config-hub-grid'] },
-    { id: 'updates', label: 'Nouveautés', description: 'Livraison des annonces officielles', selectors: ['.official-update-history'] },
+    { id: 'updates', label: 'Nouveautés', description: 'Livraison des annonces officielles', selectors: ['.config-updates-card', '.official-update-history'] },
     { id: 'access', label: 'Accès et réparation', description: 'Rôles staff et références Discord', selectors: ['.staff-permissions-panel', '.repair-center-panel'] },
     { id: 'privacy', label: 'Données', description: 'Conservation, export et suppression', selectors: ['.privacy-center-panel'] }
   ],
   service: [
     { id: 'attendance', label: 'Présences', description: 'Agents actifs et registres', selectors: ['.service-overview-panel'] },
     { id: 'payroll', label: 'Salaires', description: 'Semaine, versements et archives', selectors: ['.payroll-panel'] },
-    { id: 'actions', label: 'Actions', description: 'Ouverture, clôture et synchronisation', selectors: ['.service-actions-panel', '.inline-premium-panel'] }
+    { id: 'actions', label: 'Actions', description: 'Ouverture, clôture et synchronisation', selectors: ['.service-actions-panel'] }
   ],
   dossiers: [
     { id: 'desk', label: 'Bureau', description: 'Publication et état des panneaux', selectors: ['.dossier-permission-alert', '.dossier-quota-alert', '[data-action-form="publish-dossier-panel"]', '.dossier-repair-form'] },
@@ -376,12 +376,12 @@ const DASHBOARD_SUBTABS = {
     { id: 'help', label: 'Aide', description: 'Recherche adaptée au serveur', selectors: ['.community-help'] }
   ],
   founder: [
-    { id: 'servers', label: 'Serveurs', description: 'Parc équipé de Noctigarde', selectors: ['[aria-label="Serveurs Noctigarde"]'] },
-    { id: 'security', label: 'Sécurité', description: 'Double protection et validations', selectors: ['[aria-label="Double sécurité fondatrice"]', '[aria-label="Validations critiques"]'] },
-    { id: 'publishing', label: 'Publication', description: 'Annonce globale protégée', selectors: ['[aria-label="Annonce globale Noctigarde"]'] },
-    { id: 'health', label: 'Surveillance', description: 'Incidents, tâches et préproduction', selectors: ['[aria-label="Surveillance Noctigarde"]', '[aria-label="Préproduction Discord"]'] },
-    { id: 'storage', label: 'Données', description: 'Confidentialité, stockage et sauvegardes', selectors: ['[aria-label="Demandes de confidentialité"]', '[aria-label="Centre de maintenance Noctigarde"]', '[aria-label="Stockage Noctigarde"]'] },
-    { id: 'staff', label: 'Équipe', description: 'Accès de la régie', selectors: ['[aria-label="Accès staff Noctigarde"]'] }
+    { id: 'servers', label: 'Serveurs', description: 'Parc équipé de Noctigarde', selectors: ['[data-founder-section="servers"]'] },
+    { id: 'security', label: 'Sécurité', description: 'Double protection et validations', selectors: ['[data-founder-section="security"]'] },
+    { id: 'publishing', label: 'Publication', description: 'Annonce globale protégée', selectors: ['[data-founder-section="publishing"]'] },
+    { id: 'health', label: 'Surveillance', description: 'Incidents, tâches et préproduction', selectors: ['[data-founder-section="health"]'] },
+    { id: 'storage', label: 'Données', description: 'Confidentialité, stockage et sauvegardes', selectors: ['[data-founder-section="storage"]'] },
+    { id: 'staff', label: 'Équipe', description: 'Accès de la régie', selectors: ['[data-founder-section="staff"]'] }
   ]
 };
 

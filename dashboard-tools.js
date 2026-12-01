@@ -138,7 +138,7 @@
   }
 
   function renderGeneratedLink(kind, url) {
-    const host = document.querySelector('[data-workspace-generated-link]');
+    const host = document.querySelector(`[data-workspace-generated-link="${kind}"]`);
     if (!host) return;
     const label = kind === 'calendar' ? 'Lien du planning partagé' : 'Lien du diagnostic support';
     const isCalendar = kind === 'calendar';
@@ -234,14 +234,17 @@
                   </form><div data-permission-result></div>
                 </section>
               </div>
+              <div class="workspace-action-list">
+                <article><div><strong>Diagnostic support</strong><small>Un état technique sans message privé ni donnée sensible.</small></div><button class="button button-small button-ghost" type="button" data-support-report>Créer le diagnostic</button></article>
+              </div>
+              <div class="workspace-generated-link" data-workspace-generated-link="support" hidden></div>
             </div>
             <div class="workspace-view-panel" data-workspace-view-panel="planning" hidden>
               <div class="workspace-action-list">
                 <article><div><strong>Planning Google Sheets</strong><small>${googleSheet.linked ? (googleSheet.lastError ? 'La dernière synchronisation a échoué. Tu peux la relancer.' : 'Une seule feuille liée à ce serveur, mise à jour après chaque changement.') : (planningShifts.length ? `${planningShifts.length} créneau(x) prêt(s) à synchroniser dans une feuille unique.` : 'Lie une feuille maintenant : elle restera prête pour les prochains créneaux.')}</small></div>${planningAction}</article>
               <article><div><strong>Planning partagé</strong><small>Un lien simple à ouvrir, toujours à jour et sans fichier à télécharger.</small></div><button class="button button-small button-ghost" type="button" data-calendar-link>Créer le planning</button></article>
-                <article><div><strong>Diagnostic support</strong><small>Un état technique sans message privé ni donnée sensible.</small></div><button class="button button-small button-ghost" type="button" data-support-report>Créer le diagnostic</button></article>
               </div>
-              <div class="workspace-generated-link" data-workspace-generated-link hidden></div>
+              <div class="workspace-generated-link" data-workspace-generated-link="calendar" hidden></div>
             </div>
             <div class="workspace-view-panel" data-workspace-view-panel="security" hidden>
               <div data-security-content>${renderSecurity()}</div>
@@ -292,14 +295,6 @@
       }, 250);
     });
     root.addEventListener('click', async event => {
-      const openTools = event.target.closest('[data-open-workspace-tools]');
-      if (openTools) {
-        const dialog = root.querySelector('[data-workspace-dialog]');
-        selectWorkspaceView(root, 'configuration');
-        if (typeof dialog?.showModal === 'function') dialog.showModal();
-        else dialog?.setAttribute('open', '');
-        return;
-      }
       if (event.target.closest('[data-close-workspace-tools]')) {
         const dialog = root.querySelector('[data-workspace-dialog]');
         if (typeof dialog?.close === 'function') dialog.close();
@@ -408,7 +403,7 @@
       }
       const copyGenerated = event.target.closest('[data-copy-generated]');
       if (copyGenerated) {
-        const field = root.querySelector('[data-generated-link]');
+        const field = copyGenerated.closest('[data-workspace-generated-link]').querySelector('[data-generated-link]');
         const copied = field ? await copyText(field.value) : false;
         toast(copied ? 'Lien copié.' : 'Sélectionne le lien pour le copier.', copied ? 'success' : 'error');
         field?.select();
@@ -441,6 +436,16 @@
     renderTools();
   }
 
+  document.addEventListener('click', event => {
+    const opener = event.target.closest('[data-open-workspace-tools]');
+    if (!opener) return;
+    const root = document.querySelector('[data-workspace-tools]');
+    const dialog = root?.querySelector('[data-workspace-dialog]');
+    if (!dialog) return;
+    selectWorkspaceView(root, opener.dataset.openWorkspaceTools === 'planning' ? 'planning' : 'configuration');
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  });
   document.addEventListener('noctigarde:dashboard-rendered', event => receiveDashboardContext(event.detail));
   if (window.NoctigardeDashboardContext) receiveDashboardContext(window.NoctigardeDashboardContext);
 })();

@@ -1,6 +1,9 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    'Exports et rapports': 'Exports and reports',
+    'Ouvrir le contrôle': 'Open validation',
+    'Dans Configuration, ouvre Général puis choisis le salon du bureau de service.': 'In Configuration, open General and select the channel for the duty panel.',
     'Aucune action nécessaire': 'No action needed',
     'Aucun ticket ouvert': 'No open tickets',
     'Aucun salaire à verser': 'No salaries due',
