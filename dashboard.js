@@ -829,16 +829,6 @@ function dashboardConfigStatus(state) {
     alerts.push('Le salon de logs configuré n’existe plus ou n’est plus textuel.');
   }
 
-  if (!state.config.updatesChannelId) {
-    alerts.push('Choisis le salon qui recevra les nouveautés officielles de Noctigarde.');
-  } else if (!updatesChannel) {
-    alerts.push('Le salon des nouveautés configuré n’existe plus ou n’est plus textuel.');
-  }
-
-  if (updatesChannel && !state.config.statusUpdatesEnabled) {
-    alerts.push('Active les nouveautés officielles pour terminer l’installation.');
-  }
-
   if (allowedRoles.length === 0) {
     alerts.push('Ajoute au moins un rôle autorisé pour déléguer la gestion de Noctigarde au staff.');
   }
@@ -856,8 +846,7 @@ function dashboardConfigStatus(state) {
       Boolean(state.config.language),
       Boolean(serviceRole),
       Boolean(logChannel),
-      allowedRoles.length > 0,
-      Boolean(updatesChannel && state.config.statusUpdatesEnabled)
+      allowedRoles.length > 0
     ].filter(Boolean).length
   };
 }
@@ -906,8 +895,8 @@ function configStatusCards(state) {
     },
     {
       label: 'Salon des nouveautés',
-      value: status.updatesChannel ? `#${status.updatesChannel.name}` : 'Non configuré',
-      ready: Boolean(status.updatesChannel && state.config.statusUpdatesEnabled)
+      value: status.updatesChannel ? `#${status.updatesChannel.name}` : (state.config.statusUpdatesEnabled ? 'Non configuré' : 'Facultatif'),
+      ready: !state.config.statusUpdatesEnabled || Boolean(status.updatesChannel)
     },
     {
       label: 'Rôles autorisés',
@@ -923,7 +912,7 @@ function configStatusCards(state) {
     },
     {
       label: 'État global',
-      value: status.ready ? 'Configuration prête' : `${status.completedSteps}/5 étapes prêtes`,
+      value: status.ready ? 'Configuration prête' : `${status.completedSteps}/4 étapes prêtes`,
       ready: status.ready
     }
   ];
@@ -969,12 +958,12 @@ function dossierPermissionAlert(state) {
 
   return `
     <div class="dashboard-alert is-warning dossier-permission-alert">
-      <strong>Dossiers Noctigarde à vérifier</strong>
+      <strong>Tickets Noctigarde à vérifier</strong>
       <p>Noctigarde n’a pas encore tous les droits nécessaires pour ouvrir les salons privés ou envoyer les comptes rendus.</p>
       <ul>
         ${missingDossierChecks.map((check) => `<li>${escapeHtml(check.fix || check.label)}</li>`).join('')}
       </ul>
-      <p>Si Noctigarde a été invité avant l’ajout des dossiers, réinvite-le avec le lien officiel ou ajoute ces permissions au rôle Noctigarde.</p>
+      <p>Si Noctigarde a été invité avant l’ajout des tickets, réinvite-le avec le lien officiel ou ajoute ces permissions au rôle Noctigarde.</p>
       <a class="button button-small" href="${escapeHtml(getPublicInviteUrl())}" target="_blank" rel="noopener">Réinviter Noctigarde</a>
     </div>
   `;
@@ -1082,7 +1071,9 @@ function dashboardResolutionItems(state) {
     });
   }
 
-  if (!state.config.updatesChannelId) {
+  if (!state.config.statusUpdatesEnabled) {
+    coveredChecks.add('updatesChannel');
+  } else if (!state.config.updatesChannelId) {
     coveredChecks.add('updatesChannel');
     addResolutionItem(items, {
       area: 'Actualités',
@@ -1096,13 +1087,6 @@ function dashboardResolutionItems(state) {
       area: 'Actualités',
       title: 'Remplacer le salon des nouveautés',
       detail: 'Le salon enregistré n’est plus accessible. Choisis un salon textuel valide.',
-      tab: 'setup'
-    });
-  } else if (!state.config.statusUpdatesEnabled) {
-    addResolutionItem(items, {
-      area: 'Actualités',
-      title: 'Réactiver les nouveautés Noctigarde',
-      detail: 'Valide à nouveau le salon dans l’assistant pour recevoir les annonces officielles.',
       tab: 'setup'
     });
   }
@@ -1212,7 +1196,7 @@ function todayOverviewCards(state) {
   const cards = [
     {
       eyebrow: 'Configuration',
-      value: status.ready ? 'Prête' : `${status.completedSteps}/5`,
+      value: status.ready ? 'Prête' : `${status.completedSteps}/4`,
       detail: status.ready ? 'Les bases sont en place.' : 'L’assistant indique ce qui manque.',
       ready: status.ready
     },
@@ -1320,7 +1304,7 @@ function notificationCenter(state, compact = false) {
             </div>
           `).join('')}
         </div>
-      ` : '<p class="muted">Les dossiers en attente, incidents, sauvegardes et échecs d’envoi apparaîtront ici.</p>'}
+      ` : '<p class="muted">Les tickets en attente, incidents, sauvegardes et échecs d’envoi apparaîtront ici.</p>'}
     </article>
   `;
 }
@@ -1336,7 +1320,7 @@ function renderServerHome(state, premiumBadge) {
           <h2>${escapeHtml(state.guild.name)}</h2>
         </div>
         <div class="command-bar-status">
-          ${statusBadge(status.ready ? 'Opérationnel' : `${status.completedSteps}/5 à finaliser`, status.ready)}
+          ${statusBadge(status.ready ? 'Opérationnel' : `${status.completedSteps}/4 étapes prêtes`, status.ready)}
           ${premiumBadge}
         </div>
       </div>
@@ -1376,8 +1360,8 @@ function dashboardPath(state) {
       step: '01',
       title: status.ready ? 'Configuration prête' : 'Finaliser les bases',
       detail: status.ready
-        ? 'Langue, service, logs, accès staff et salon des nouveautés sont en place.'
-        : 'Commence par l’assistant pour régler la langue, le rôle de service, les logs, les accès staff et le salon des nouveautés.',
+        ? 'Langue, service, logs et accès staff sont en place.'
+        : 'Commence par l’assistant pour régler la langue, le rôle de service, les logs et les accès staff.',
       tab: status.ready ? 'configuration' : 'setup',
       label: status.ready ? 'Relire' : 'Commencer'
     },
@@ -1427,9 +1411,9 @@ function dashboardPath(state) {
   `;
 }
 
-function setupStep({ index, title, description, done, current, content }) {
+function setupStep({ index, title, description, done, current, content, optional = false }) {
   return `
-    <article class="setup-step ${done ? 'is-done' : 'is-pending'}">
+    <article class="setup-step ${done ? 'is-done' : optional ? 'is-optional' : 'is-pending'}">
       <div class="setup-step-heading">
         <span class="setup-index">${index}</span>
         <div>
@@ -1437,7 +1421,7 @@ function setupStep({ index, title, description, done, current, content }) {
           <p>${escapeHtml(description)}</p>
           <small>${escapeHtml(current)}</small>
         </div>
-        <strong>${done ? 'Prêt' : 'À configurer'}</strong>
+        <strong>${optional ? (done ? 'Activé' : 'Facultatif') : done ? 'Prêt' : 'À configurer'}</strong>
       </div>
       ${content}
     </article>
@@ -1484,7 +1468,7 @@ function serverPresetSelector(state) {
 
 function renderSetupAssistant(state, roleOptions, commandRoleOptions, channelOptions, updatesChannelOptions) {
   const status = dashboardConfigStatus(state);
-  const onboarding = state.community?.onboarding || { completed: status.completedSteps, total: 5, ready: status.ready, steps: [] };
+  const onboarding = state.community?.onboarding || { completed: status.completedSteps, total: 4, ready: status.ready, steps: [] };
   const languageLabel = state.config.language === 'en' ? 'English' : 'Français';
   const serviceRoleLabel = status.serviceRole ? `@${status.serviceRole.name}` : 'Aucun rôle choisi';
   const logChannelLabel = status.logChannel ? `#${status.logChannel.name}` : 'Aucun salon choisi';
@@ -1498,7 +1482,7 @@ function renderSetupAssistant(state, roleOptions, commandRoleOptions, channelOpt
       <div class="panel-heading row-heading">
         <div>
           <p class="eyebrow">Assistant</p>
-          <h2>Configurer Noctigarde en 5 étapes</h2>
+          <h2>Configurer Noctigarde en 4 étapes</h2>
           <p class="muted">Suis ces étapes dans l’ordre. Chaque validation met directement à jour ce serveur Discord.</p>
         </div>
         <span class="setup-progress">${escapeHtml(onboarding.completed)}/${escapeHtml(onboarding.total)}</span>
@@ -1565,15 +1549,16 @@ function renderSetupAssistant(state, roleOptions, commandRoleOptions, channelOpt
           `
         })}
         ${setupStep({
-          index: '05',
+          index: '+',
+          optional: true,
           title: 'Choisir le salon des nouveautés',
-          description: 'Étape obligatoire : Noctigarde y publie les annonces importantes du bot.',
+          description: 'Choisis un salon uniquement si tu souhaites recevoir les annonces officielles.',
           done: Boolean(status.updatesChannel && state.config.statusUpdatesEnabled),
           current: `Actuel : ${updatesChannelLabel}`,
           content: `
             <form data-action-form="set-updates-channel">
               <select name="channelId">${updatesChannelOptions}</select>
-              <button class="button" type="submit">Valider ce salon</button>
+              <button class="button" type="submit">Recevoir les nouveautés ici</button>
             </form>
           `
         })}
@@ -1582,7 +1567,7 @@ function renderSetupAssistant(state, roleOptions, commandRoleOptions, channelOpt
       <div class="setup-footer">
         ${status.ready
           ? '<p>Configuration complète. Tu peux publier le panneau de service ou gérer le serveur depuis les autres onglets.</p>'
-          : '<p>Quand les 5 étapes sont prêtes, Noctigarde peut être utilisé proprement par le staff et les membres.</p>'}
+          : '<p>Quand les 4 étapes sont prêtes, Noctigarde peut être utilisé proprement par le staff et les membres.</p>'}
         <button class="button button-ghost" type="button" data-dashboard-tab="configuration">Voir les réglages avancés</button>
       </div>
     </section>
@@ -1621,13 +1606,13 @@ function configSummaryList(state) {
     },
     {
       label: 'Salon des nouveautés',
-      value: status.updatesChannel ? `#${status.updatesChannel.name}` : 'Obligatoire',
-      ready: Boolean(status.updatesChannel)
+      value: status.updatesChannel ? `#${status.updatesChannel.name}` : (state.config.statusUpdatesEnabled ? 'Non configuré' : 'Facultatif'),
+      ready: !state.config.statusUpdatesEnabled || Boolean(status.updatesChannel)
     },
     {
       label: 'Nouveautés',
       value: state.config.statusUpdatesEnabled ? 'Activées' : 'Désactivées',
-      ready: Boolean(state.config.statusUpdatesEnabled && status.updatesChannel)
+      ready: !state.config.statusUpdatesEnabled || Boolean(status.updatesChannel)
     },
     {
       label: 'Rôles staff',
@@ -1717,7 +1702,7 @@ function privacyCenterPanel(state) {
         <label><span>Journaux d’auto-modération</span><input name="automodDays" type="number" min="30" max="3650" value="${escapeHtml(retention.automodDays || 365)}"><small>jours</small></label>
         <label><span>Historique des actions</span><input name="auditDays" type="number" min="30" max="3650" value="${escapeHtml(retention.auditDays || 365)}"><small>jours</small></label>
         <label><span>Archives de nettoyage</span><input name="purgeArchiveDays" type="number" min="30" max="3650" value="${escapeHtml(retention.purgeArchiveDays || 365)}"><small>jours</small></label>
-        <label><span>Archives de dossiers</span><input name="dossierArchiveDays" type="number" min="30" max="3650" value="${escapeHtml(retention.dossierArchiveDays || 730)}"><small>jours</small></label>
+        <label><span>Archives de tickets</span><input name="dossierArchiveDays" type="number" min="30" max="3650" value="${escapeHtml(retention.dossierArchiveDays || 730)}"><small>jours</small></label>
         <button class="button button-small" type="submit">Enregistrer les durées</button>
       </form>
       <div class="split-actions">
@@ -2815,7 +2800,7 @@ function dossierQuotaText(state) {
 
   return language === 'en'
     ? `${quota.used}/${quota.limit} published panel. ${quota.remaining} remaining. Visible history: ${state.dossiers?.historyLimit || 10} tickets.`
-    : `${quota.used}/${quota.limit} panneau publié. ${quota.remaining} restant. Historique visible : ${state.dossiers?.historyLimit || 10} dossiers.`;
+    : `${quota.used}/${quota.limit} panneau publié. ${quota.remaining} restant. Historique visible : ${state.dossiers?.historyLimit || 10} tickets.`;
 }
 
 function categoryOptionList(categories = [], selectedId = null) {
@@ -2854,7 +2839,7 @@ function dossierTypeRolesSettings(state) {
             <span class="dossier-access-rule-number">1</span>
             <div>
               <strong>Aucun rôle choisi dans une catégorie</strong>
-              <p>Tous les responsables Noctigarde peuvent voir et traiter ses dossiers.</p>
+              <p>Tous les responsables Noctigarde peuvent voir et traiter ses tickets.</p>
             </div>
           </div>
           <div class="dossier-access-rule is-restricted">
@@ -2866,7 +2851,7 @@ function dossierTypeRolesSettings(state) {
           </div>
         </div>
         <p class="dossier-access-constant"><strong>Toujours autorisés :</strong> le demandeur, les personnes invitées et les administrateurs Discord.</p>
-        <p class="dossier-access-example"><strong>Exemple :</strong> ajoute le rôle Recruteur dans “Recrutement”. Les autres responsables ne verront plus les dossiers de recrutement.</p>
+        <p class="dossier-access-example"><strong>Exemple :</strong> ajoute le rôle Recruteur dans “Recrutement”. Les autres responsables ne verront plus les tickets de recrutement.</p>
       </div>
       <div class="dossier-category-grid dossier-access-grid">
         ${types.map(([type, label]) => {
@@ -2926,7 +2911,7 @@ function dossierPremiumSettings(state, premiumTag) {
 
   return `
     <article class="inline-form dossier-premium-settings">
-      ${labelHelp('Catégories par type', 'Envoie chaque type de dossier dans une catégorie Discord différente, par exemple recrutement dans une catégorie staff dédiée.')}
+      ${labelHelp('Catégories par type', 'Envoie chaque type de ticket dans une catégorie Discord différente, par exemple recrutement dans une catégorie staff dédiée.')}
       <div class="dossier-category-grid">
         ${types.map(([type, label]) => {
           const setting = dossierSettingForType(state, type);
@@ -2962,7 +2947,7 @@ function dossierPremiumSettings(state, premiumTag) {
 function dossierTemplatesPanel(state, premiumTag) {
   const templates = state.dossiers?.templates || [];
   const typeOptions = [
-    ['', 'Tous les dossiers'],
+    ['', 'Tous les tickets'],
     ['support', 'Support'],
     ['report', 'Signalement'],
     ['recruitment', 'Recrutement'],
@@ -2972,7 +2957,7 @@ function dossierTemplatesPanel(state, premiumTag) {
 
   return `
     <article class="inline-form dossier-templates-panel">
-      ${labelHelp('Réponses préparées', 'Crée des réponses réutilisables, puis envoie-les en un clic depuis un dossier.', ` ${premiumTag}`)}
+      ${labelHelp('Réponses préparées', 'Crée des réponses réutilisables, puis envoie-les en un clic depuis un ticket.', ` ${premiumTag}`)}
       <form data-action-form="create-dossier-template" class="dossier-template-create">
         <input name="templateName" maxlength="80" placeholder="Nom de la réponse" required>
         <select name="dossierType">${typeOptions}</select>
@@ -2981,13 +2966,13 @@ function dossierTemplatesPanel(state, premiumTag) {
           <option value="request_info">Demande de complément</option>
           <option value="close">Message de clôture</option>
         </select>
-        <textarea name="templateContent" rows="4" maxlength="1900" placeholder="Texte envoyé dans le dossier" required></textarea>
+        <textarea name="templateContent" rows="4" maxlength="1900" placeholder="Texte envoyé dans le ticket" required></textarea>
         <button class="button" type="submit">Créer la réponse</button>
       </form>
       <div class="dossier-template-list">
         ${templates.length ? templates.map(template => `
           <div>
-            <span><strong>${escapeHtml(template.name)}</strong><small>${escapeHtml(template.type ? dossierTypeLabel(template.type) : 'Tous les dossiers')}</small></span>
+            <span><strong>${escapeHtml(template.name)}</strong><small>${escapeHtml(template.type ? dossierTypeLabel(template.type) : 'Tous les tickets')}</small></span>
             <form data-action-form="delete-dossier-template">
               <input type="hidden" name="templateId" value="${escapeHtml(template.id)}">
               <button class="button button-small button-ghost" type="submit">Retirer</button>
@@ -3018,7 +3003,7 @@ function dossierStatsPanel(state, premiumTag) {
 
   return `
     <article class="inline-form dossier-stats-panel">
-      ${labelHelp('Registre de l’équipe', 'Mesure la prise en charge et la résolution des dossiers.', ` ${premiumTag}`)}
+      ${labelHelp('Registre de l’équipe', 'Mesure la prise en charge et la résolution des tickets.', ` ${premiumTag}`)}
       <div class="dossier-stat-grid">
         <div><span>Ouverts</span><strong>${escapeHtml(stats.open)}</strong></div>
         <div><span>Sans référent</span><strong>${escapeHtml(stats.unassigned)}</strong></div>
@@ -3032,7 +3017,7 @@ function dossierStatsPanel(state, premiumTag) {
         </div>
         <div>
           <strong>Charge par référent</strong>
-          ${teamLoad.length ? `<ul>${teamLoad.map(([userId, count]) => `<li><code>${escapeHtml(userId)}</code><strong>${escapeHtml(count)}</strong></li>`).join('')}</ul>` : '<p class="muted">Aucun dossier attribué.</p>'}
+          ${teamLoad.length ? `<ul>${teamLoad.map(([userId, count]) => `<li><code>${escapeHtml(userId)}</code><strong>${escapeHtml(count)}</strong></li>`).join('')}</ul>` : '<p class="muted">Aucun ticket attribué.</p>'}
         </div>
       </div>
     </article>
@@ -3140,19 +3125,19 @@ function dossierFiltersPanel(state) {
   return `
     <form class="audit-filters dossier-filters" data-dossier-filter>
       <div class="audit-field">
-        ${labelHelp('Recherche', premium ? 'Recherche le sujet, un membre et le contenu des archives.' : 'Recherche le sujet ou un membre dans les dossiers visibles.')}
+        ${labelHelp('Recherche', premium ? 'Recherche le sujet, un membre et le contenu des archives.' : 'Recherche le sujet ou un membre dans les tickets visibles.')}
         <input name="query" placeholder="Sujet, membre, contenu" value="${escapeHtml(dossierFilters.query || '')}">
       </div>
       <div class="audit-field">
-        ${labelHelp('Demandeur', 'Filtre les dossiers ouverts par un ID Discord précis.')}
+        ${labelHelp('Demandeur', 'Filtre les tickets ouverts par un ID Discord précis.')}
         <input name="userId" placeholder="ID Discord" value="${escapeHtml(dossierFilters.userId || '')}">
       </div>
       <div class="audit-field">
-        ${labelHelp('Référent', 'Filtre les dossiers pris en charge par un membre du staff.')}
+        ${labelHelp('Référent', 'Filtre les tickets pris en charge par un membre du staff.')}
         <input name="referentId" placeholder="ID Discord référent" value="${escapeHtml(dossierFilters.referentId || '')}">
       </div>
       <div class="audit-field">
-        ${labelHelp('Statut', 'Affiche seulement les dossiers ouverts, en cours, en attente, résolus ou fermés.')}
+        ${labelHelp('Statut', 'Affiche seulement les tickets ouverts, en cours, en attente, résolus ou fermés.')}
         <select name="status">${dossierStatusOptions(dossierFilters.status || '')}</select>
       </div>
       <div class="audit-field">
@@ -3185,7 +3170,7 @@ function dossierFiltersPanel(state) {
         <div class="audit-field"><label>Jusqu’au</label><input type="date" name="dateTo" value="${escapeHtml(dossierFilters.dateTo || '')}"></div>
       ` : ''}
       <div class="audit-actions">
-        <button class="button" type="submit">Filtrer les dossiers</button>
+        <button class="button" type="submit">Filtrer les tickets</button>
         <button class="button button-ghost" type="button" data-dossier-reset>Réinitialiser</button>
       </div>
     </form>
@@ -3230,7 +3215,7 @@ function dossierDetailRow(state, item) {
       <td colspan="7">
         <div class="case-detail-card">
           <div>
-            <span>Dossier</span>
+            <span>Ticket</span>
             <strong>#${escapeHtml(item.id)}</strong>
           </div>
           <div>
@@ -3301,7 +3286,7 @@ function dossierDetailRow(state, item) {
           ` : canReopen ? `
             <form data-action-form="dossier-reopen">
               <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-              <button class="button button-small" type="submit">Réouvrir le dossier</button>
+              <button class="button button-small" type="submit">Réouvrir le ticket</button>
             </form>
           ` : ''}
         </div>
@@ -3379,7 +3364,7 @@ function dossierBoard(state, items) {
                           ${canReopen ? `
                             <form data-action-form="dossier-reopen">
                               <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-                              <button class="button button-small" type="submit">Réouvrir le dossier</button>
+                              <button class="button button-small" type="submit">Réouvrir le ticket</button>
                             </form>
                           ` : ''}
                         `}
@@ -3387,13 +3372,13 @@ function dossierBoard(state, items) {
                     ` : ''}
                   </article>
                 `;
-              }).join('') : '<p class="muted">Aucun dossier</p>'}
+              }).join('') : '<p class="muted">Aucun ticket</p>'}
             </div>
           </section>
         `;
       }).join('')}
     </div>
-    <p class="muted case-limit-note">Affichage limité aux ${escapeHtml(state.dossiers?.historyLimit || 10)} derniers dossiers visibles pour ce serveur.</p>
+    <p class="muted case-limit-note">Affichage limité aux ${escapeHtml(state.dossiers?.historyLimit || 10)} derniers tickets visibles pour ce serveur.</p>
   `;
 }
 
@@ -3401,7 +3386,7 @@ function dossierList(state) {
   const items = (state.dossiers?.items || []).filter(dossierMatchesFilters);
 
   if (items.length === 0) {
-    return '<p class="muted">Aucun dossier Noctigarde trouvé avec ces filtres.</p>';
+    return '<p class="muted">Aucun ticket Noctigarde trouvé avec ces filtres.</p>';
   }
 
   if (dossierViewMode === 'board') {
@@ -3413,7 +3398,7 @@ function dossierList(state) {
       <table class="dashboard-table dossier-table">
         <thead>
           <tr>
-            <th>Dossier</th>
+            <th>Ticket</th>
             <th>Type</th>
             <th>Demandeur</th>
             <th>Référent</th>
@@ -3467,7 +3452,7 @@ function dossierList(state) {
         </tbody>
       </table>
     </div>
-    <p class="muted case-limit-note">Affichage limité aux ${escapeHtml(state.dossiers?.historyLimit || 10)} derniers dossiers visibles pour ce serveur.</p>
+    <p class="muted case-limit-note">Affichage limité aux ${escapeHtml(state.dossiers?.historyLimit || 10)} derniers tickets visibles pour ce serveur.</p>
   `;
 }
 
@@ -3476,7 +3461,7 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
     <section class="dashboard-panel module-panel dossiers-panel" id="dossiers">
       <div class="panel-heading row-heading">
         <div>
-          <p class="eyebrow">Dossiers Noctigarde</p>
+          <p class="eyebrow">Tickets Noctigarde</p>
           <h2>Bureau d’accueil et suivi complet</h2>
           <p class="muted">Un membre ouvre une demande privée, puis l’équipe autorisée la suit, la route et l’archive depuis son salon réservé.</p>
         </div>
@@ -3501,12 +3486,12 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
           <button class="button button-ghost" type="submit">Réparer le registre des panneaux</button>
         </form>
         <article class="inline-form dossier-explain-card">
-          ${labelHelp('À quoi ça sert ?', 'Un dossier Noctigarde est une demande privée pour le support, un signalement, un recrutement, un partenariat ou un autre sujet.')}
-          <p>Les responsables peuvent répondre, ajouter des intervenants, prendre le dossier en charge, corriger son statut, générer un compte rendu et le clôturer.</p>
+          ${labelHelp('À quoi ça sert ?', 'Un ticket Noctigarde est une demande privée pour le support, un signalement, un recrutement, un partenariat ou un autre sujet.')}
+          <p>Les responsables peuvent répondre, ajouter des intervenants, prendre le ticket en charge, corriger son statut, générer un compte rendu et le clôturer.</p>
         </article>
         <article class="inline-form dossier-explain-card">
-          ${labelHelp('Accès général aux dossiers', 'Ces rôles voient toutes les catégories, sauf celles que tu limites à des rôles précis plus bas.')}
-          <p class="form-hint">Les rôles ajoutés ici voient tous les dossiers qui ne possèdent pas de restriction particulière.</p>
+          ${labelHelp('Accès général aux tickets', 'Ces rôles voient toutes les catégories, sauf celles que tu limites à des rôles précis plus bas.')}
+          <p class="form-hint">Les rôles ajoutés ici voient tous les tickets qui ne possèdent pas de restriction particulière.</p>
           <form data-action-form="add-dossier-role">
             <select name="roleId">${dossierRoleOptions}</select>
             <button class="button" type="submit">Ajouter à l’accès général</button>
@@ -3518,8 +3503,8 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
         ${dossierPremiumSettings(state, '')}
         ${dossierTemplatesPanel(state, '')}
         <article class="inline-form dossier-list-card">
-          ${labelHelp('Historique des dossiers', 'Retrouve tout l’historique visible et affine la liste avec les filtres complets.')}
-          <div class="dossier-view-switch" role="group" aria-label="Affichage des dossiers">
+          ${labelHelp('Historique des tickets', 'Retrouve tout l’historique visible et affine la liste avec les filtres complets.')}
+          <div class="dossier-view-switch" role="group" aria-label="Affichage des tickets">
             <button class="button button-small${dossierViewMode === 'board' ? '' : ' button-ghost'}" type="button" data-dossier-view="board">Colonnes</button>
             <button class="button button-small${dossierViewMode === 'table' ? '' : ' button-ghost'}" type="button" data-dossier-view="table">Tableau</button>
           </div>
@@ -3933,7 +3918,7 @@ function automodSecurityOverview(state, settings, words) {
   return `
     <div class="automod-security-grid">
       <article class="automod-security-card">
-        <span>Garde</span>
+        <span>Auto-modération</span>
         <strong>${settings.enabled ? 'En service' : 'En pause'}</strong>
         <small>${settings.enabled ? 'Les règles actives surveillent les salons autorisés.' : 'Aucune règle automatique ne se déclenche.'}</small>
       </article>
@@ -3955,7 +3940,7 @@ function automodSecurityOverview(state, settings, words) {
       <article class="automod-security-card">
         <span>Accès</span>
         <strong>Noctigarde</strong>
-        <small>Garde essentielle disponible.</small>
+        <small>Règles de base disponibles.</small>
       </article>
     </div>
   `;
@@ -3978,15 +3963,15 @@ function automodFreePanel(state) {
       <div class="panel-mini-heading">
         <div>
           <p class="eyebrow">Centre de sécurité</p>
-          <h3>Garde automatique</h3>
-          <p class="muted">Lexique surveillé, invitations et rythme de messages.</p>
+          <h3>Auto-modération</h3>
         </div>
         ${statusBadge(settings.enabled ? 'En service' : 'Pause', settings.enabled)}
       </div>
       ${automodSecurityOverview(state, settings, words)}
+      <h4>Règles de base</h4>
       <form class="automod-settings-form" data-action-form="set-automod-settings">
         <div class="automod-toggle-grid">
-          ${automodToggle('enabled', settings.enabled, 'Mettre la garde en service', 'Allume ou met en pause toutes les règles automatiques du serveur.')}
+          ${automodToggle('enabled', settings.enabled, 'Activer l’auto-modération', 'Allume ou met en pause toutes les règles automatiques du serveur.')}
           ${automodToggle('forbiddenWordsEnabled', settings.forbiddenWordsEnabled, 'Lexique interdit', 'Détecte les mots ajoutés dans le registre du serveur.')}
           ${automodToggle('inviteFilterEnabled', settings.inviteFilterEnabled, 'Invitations externes', 'Repère les liens discord.gg et les liens d’invitation.')}
           ${automodToggle('spamFilterEnabled', settings.spamFilterEnabled, 'Rafales de messages', 'Détecte les messages envoyés trop vite par la même personne.')}
@@ -4017,8 +4002,9 @@ function automodFreePanel(state) {
             <input name="spamTimeoutSeconds" type="number" min="30" max="2419200" value="${escapeHtml(Number(settings.spamTimeoutSeconds) || 600)}">
           </div>
         </div>
-        <button class="button" type="submit">Enregistrer la garde</button>
+        <button class="button" type="submit">Enregistrer les règles de base</button>
       </form>
+      ${automodPremiumPanel(state, '')}
     </article>
     <article class="inline-form automod-card">
       <div class="panel-mini-heading">
@@ -4044,14 +4030,9 @@ function automodPremiumPanel(state, premiumTag) {
   const settings = automodSettings(state);
 
   return `
-    <article class="inline-form automod-card automod-card-wide premium-roadmap">
-      <div class="panel-mini-heading">
-        <div>
-          <p class="eyebrow">Garde renforcée</p>
-          <h3>Veille automatique</h3>
-          <p class="muted">Majuscules abusives, mentions massives, récidives et arrivée groupée.</p>
-        </div>
-      </div>
+    <details class="automod-advanced">
+      <summary>Règles avancées</summary>
+      <p class="muted">Majuscules abusives, mentions massives, récidives et arrivée groupée.</p>
       <form class="automod-settings-form" data-action-form="set-automod-settings">
         <div class="automod-toggle-grid">
           ${automodToggle('premiumCapsEnabled', settings.premiumCapsEnabled, 'Surveillance majuscules', 'Repère les messages presque entièrement en majuscules.')}
@@ -4097,17 +4078,17 @@ function automodPremiumPanel(state, premiumTag) {
             <input name="premiumRaidWindowSeconds" type="number" min="10" max="300" value="${escapeHtml(settings.premiumRaidWindowSeconds)}">
           </div>
           <div>
-            ${labelHelp('Grades ignorés', 'IDs de grades ignorés par la garde automatique, séparés par des espaces.', ` ${premiumTag}`)}
+            ${labelHelp('Grades ignorés', 'IDs de grades ignorés par l’auto-modération, séparés par des espaces.', ` ${premiumTag}`)}
             <input name="premiumIgnoredRoleIds" value="${escapeHtml((settings.premiumIgnoredRoleIds || []).join(' '))}" placeholder="ID rôle ID rôle">
           </div>
           <div>
-            ${labelHelp('Salons ignorés', 'IDs de salons ou catégories ignorés par la garde automatique, séparés par des espaces.', ` ${premiumTag}`)}
+            ${labelHelp('Salons ignorés', 'IDs de salons ou catégories ignorés par l’auto-modération, séparés par des espaces.', ` ${premiumTag}`)}
             <input name="premiumIgnoredChannelIds" value="${escapeHtml((settings.premiumIgnoredChannelIds || []).join(' '))}" placeholder="ID salon ID catégorie">
           </div>
         </div>
-        <button class="button" type="submit" ${state.advanced ? '' : 'disabled'}>Enregistrer la veille</button>
+        <button class="button" type="submit" ${state.advanced ? '' : 'disabled'}>Enregistrer les règles avancées</button>
       </form>
-    </article>
+    </details>
   `;
 }
 
@@ -4152,7 +4133,7 @@ function renderFreeModerationPanel(state, channelOptions, autoRoleOptions) {
         <div>
           <p class="eyebrow">Sécurité Noctigarde</p>
           <h2>Centre de sécurité</h2>
-          <p class="muted">Sanctions essentielles, garde automatique et registre récent du serveur.</p>
+          <p class="muted">Sanctions essentielles, auto-modération et registre récent du serveur.</p>
         </div>
         <span class="status-badge">Noctigarde</span>
       </div>
@@ -4341,7 +4322,6 @@ function renderPremiumModerationPanel(state, channelOptions, premiumBadge, premi
           <input name="reason" placeholder="Raison">
           <button class="button" type="submit">Annuler</button>
         </form>
-        ${automodPremiumPanel(state, premiumTag)}
         ${warningEscalationPanel(state, premiumTag)}
         <form data-action-form="reset-guild">
           ${labelHelp('Remise à zéro générale', 'Prépare la remise à zéro de toutes les heures. Un autre responsable devra la valider.', ` ${premiumTag}`)}
@@ -4611,7 +4591,7 @@ function scheduledAnnouncementList(state) {
 }
 
 function reportScheduleList(state) {
-  const labels = { service: 'Services', payroll: 'Salaires', dossiers: 'Dossiers', moderation: 'Modération', planning: 'Planning' };
+  const labels = { service: 'Services', payroll: 'Salaires', dossiers: 'Tickets', moderation: 'Modération', planning: 'Planning' };
   const items = state.reportSchedules || [];
   if (!items.length) return '<p class="muted">Aucun rapport automatique configuré.</p>';
 
@@ -4638,7 +4618,7 @@ function simulationHistory(state) {
 
   const labels = {
     automod: 'Auto-modération',
-    dossier: 'Dossier',
+    dossier: 'Ticket',
     payroll: 'Salaires',
     announcement: 'Annonce'
   };
@@ -4783,7 +4763,7 @@ function renderOperationsPanel(state, channelOptions, premiumBadge, premiumTag) 
         </article>
 
         <article class="inline-form operation-card operation-card-wide" data-operation-section="testing">
-          <div class="panel-mini-heading row-heading"><div><h3>Simulations sans action ${premiumTag}</h3><p class="muted">Vérifie les réglages du serveur sans sanctionner, publier, créer de dossier ni enregistrer de salaire.</p></div><span class="status-badge is-ready">Aucun effet sur Discord</span></div>
+          <div class="panel-mini-heading row-heading"><div><h3>Simulations sans action ${premiumTag}</h3><p class="muted">Vérifie les réglages du serveur sans sanctionner, publier, créer de ticket ni enregistrer de salaire.</p></div><span class="status-badge is-ready">Aucun effet sur Discord</span></div>
           <div class="simulation-grid">
             <form class="simulation-test" data-action-form="run-simulation">
               <input type="hidden" name="kind" value="automod">
@@ -4793,9 +4773,9 @@ function renderOperationsPanel(state, channelOptions, premiumBadge, premiumTag) 
             </form>
             <form class="simulation-test" data-action-form="run-simulation">
               <input type="hidden" name="kind" value="dossier">
-              <div class="simulation-test-heading"><span>02</span><div><h4>Dossier privé</h4><p>Affiche la catégorie, les responsables et le formulaire prévus.</p></div></div>
-              <label><span>Nature du dossier</span><select name="type"><option value="support">Support</option><option value="report">Signalement</option><option value="recruitment">Recrutement</option><option value="partnership">Partenariat</option><option value="other">Autre</option></select></label>
-              <button class="button" type="submit">Vérifier le dossier</button>
+              <div class="simulation-test-heading"><span>02</span><div><h4>Ticket privé</h4><p>Affiche la catégorie, les responsables et le formulaire prévus.</p></div></div>
+              <label><span>Nature du ticket</span><select name="type"><option value="support">Support</option><option value="report">Signalement</option><option value="recruitment">Recrutement</option><option value="partnership">Partenariat</option><option value="other">Autre</option></select></label>
+              <button class="button" type="submit">Vérifier le ticket</button>
             </form>
             <form class="simulation-test" data-action-form="run-simulation">
               <input type="hidden" name="kind" value="payroll">
@@ -5074,7 +5054,7 @@ function founderStoragePanel(overview) {
         <div>
           <p class="eyebrow">Conservation</p>
           <h3>Centre de maintenance</h3>
-          <p class="muted">Les dossiers, services, sanctions et archives des salaires restent dans le registre actif. Les anciens journaux techniques sont conservés sous forme compressée.</p>
+          <p class="muted">Les tickets, services, sanctions et archives des salaires restent dans le registre actif. Les anciens journaux techniques sont conservés sous forme compressée.</p>
         </div>
         ${statusBadge(alerts.length ? `${alerts.length} alerte(s)` : (allCompressed ? 'Sous contrôle' : 'Entretien en cours'), !alerts.length)}
       </div>

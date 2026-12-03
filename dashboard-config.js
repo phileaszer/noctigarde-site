@@ -144,18 +144,18 @@ const AUDIT_ACTION_LABELS = {
   'archive-payroll': 'Archive des salaires',
   'toggle-payroll-paid': 'Salaire',
   'publish-dossier-panel': 'Bureau d’accueil',
-  'configure-dossier-roles': 'Rôles dossiers',
-  'dossier-close': 'Dossier clôturé',
-  'dossier-status': 'Statut dossier',
-  'dossier-priority': 'Priorité dossier',
-  'dossier-claim': 'Dossier pris en charge',
-  'dossier-reopen': 'Dossier réouvert',
+  'configure-dossier-roles': 'Rôles des tickets',
+  'dossier-close': 'Ticket clôturé',
+  'dossier-status': 'Statut du ticket',
+  'dossier-priority': 'Priorité du ticket',
+  'dossier-claim': 'Ticket pris en charge',
+  'dossier-reopen': 'Ticket réouvert',
   'repair-dossier-panels': 'Bureaux vérifiés',
-  'add-dossier-type-role': 'Responsable par dossier',
+  'add-dossier-type-role': 'Responsable par ticket',
   'remove-dossier-type-role': 'Responsable retiré',
-  'set-dossier-category': 'Catégorie dossier',
-  'set-dossier-questions': 'Formulaire dossier',
-  'set-dossier-sla': 'Délais dossier',
+  'set-dossier-category': 'Catégorie du ticket',
+  'set-dossier-questions': 'Formulaire du ticket',
+  'set-dossier-sla': 'Délais du ticket',
   'create-dossier-template': 'Réponse préparée créée',
   'delete-dossier-template': 'Réponse préparée retirée',
   'send-dossier-template': 'Réponse préparée envoyée',
@@ -163,7 +163,7 @@ const AUDIT_ACTION_LABELS = {
   'remove-dossier-role': 'Rôle ticket retiré',
   'dossier-add': 'Intervenant ajouté',
   'dossier-remove': 'Intervenant retiré',
-  'dossier-transcript': 'Compte rendu dossier',
+  'dossier-transcript': 'Compte rendu du ticket',
   'add-command-role': 'Rôle autorisé ajouté',
   'remove-command-role': 'Rôle autorisé retiré',
   'set-automod-settings': 'Garde réglée',
@@ -202,10 +202,10 @@ const AUDIT_ACTION_LABELS = {
   lock: 'Salon verrouillé',
   unlock: 'Salon rouvert',
   slowmode: 'Salon ralenti',
-  case_edit: 'Dossier corrigé',
-  case_delete: 'Dossier retiré',
-  'edit-case': 'Dossier corrigé',
-  'delete-case': 'Dossier retiré',
+  case_edit: 'Dossier disciplinaire corrigé',
+  case_delete: 'Dossier disciplinaire retiré',
+  'edit-case': 'Dossier disciplinaire corrigé',
+  'delete-case': 'Dossier disciplinaire retiré',
   unwarn: 'Avertissement retiré'
 };
 
@@ -260,7 +260,7 @@ const DASHBOARD_TABS = [
     id: 'dossiers',
     label: 'Tickets',
     eyebrow: 'Support',
-    title: 'Tickets et dossiers',
+    title: 'Tickets',
     description: 'Demandes privées et suivi staff'
   },
   {
@@ -308,7 +308,7 @@ const DASHBOARD_TABS = [
 ];
 
 const COMMUNITY_HELP_ITEMS = [
-  ['Installation', 'Configurer Noctigarde', 'Choisis le profil, le rôle de service, le salon des registres, les responsables et le salon des nouveautés.'],
+  ['Installation', 'Configurer Noctigarde', 'Choisis la langue, le rôle de service, le salon des registres et les rôles staff.'],
   ['Service', 'Publier le panneau', 'Dans Configuration, ouvre Général puis choisis le salon du bureau de service.'],
   ['Tickets', 'Recevoir les demandes', 'Configure les responsables par type, puis publie le bureau d’accueil dans un salon public.'],
   ['Modération', 'Protéger le serveur', 'Vérifie d’abord le diagnostic des permissions, puis active seulement les règles utiles.'],
@@ -347,7 +347,7 @@ const DASHBOARD_SUBTABS = {
     { id: 'registry', label: 'Registre', description: 'File d’attente et historique', selectors: ['.dossier-list-card'] }
   ],
   moderation: [
-    { id: 'automod', label: 'Protection', description: 'Permissions, arrivée et garde automatique', selectors: ['.diagnostics-panel', '.moderation-note', '.automod-card'] },
+    { id: 'automod', label: 'Protection', description: 'Permissions, arrivée et auto-modération', selectors: ['.diagnostics-panel', '.moderation-note', '.automod-card'] },
     { id: 'sanctions', label: 'Sanctions', description: 'Mesures et registre disciplinaire', selectors: ['[data-action-form="warn"]', '[data-action-form="timeout"]', '[data-action-form="untimeout"]', '[data-action-form="kick"]', '[data-action-form="ban"]', '[data-action-form="tempban"]', '[data-action-form="unban"]', '[data-action-form="edit-case"]', '[data-action-form="delete-case"]', '[data-action-form="unwarn"]', '.moderation-cases-note'] },
     { id: 'channels', label: 'Salons', description: 'Nettoyage, verrouillage et archives', selectors: ['[data-action-form="purge"]', '[data-action-form="lock"]', '[data-action-form="unlock"]', '[data-action-form="slowmode"]', '.purge-archive-history'] },
     { id: 'critical', label: 'Actions critiques', description: 'Remise à zéro et validations', selectors: ['[data-action-form="reset-guild"]', '#moderation-tools > .maintenance-file-list'] }

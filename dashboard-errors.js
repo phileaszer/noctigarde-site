@@ -151,7 +151,7 @@ function dashboardErrorMessage(input, currentState) {
     'This user is not on duty.': 'Cette personne n’est pas en service.',
     'Invalid server profile.': 'Profil serveur invalide.',
     'Case not found.': 'Aucun cas trouvé avec cet ID.',
-    'Missing dossier type.': 'Type de dossier manquant.',
+    'Missing dossier type.': 'Type de ticket manquant.',
     'Category not found.': 'Catégorie Discord introuvable.',
     'Noctigarde cannot send this embed in the selected channel.': 'Noctigarde ne peut pas envoyer cet embed dans le salon choisi.',
     'Noctigarde cannot use the selected channel.': 'Noctigarde ne peut pas utiliser le salon choisi.',
@@ -164,7 +164,7 @@ function dashboardErrorMessage(input, currentState) {
     'Noctigarde embed not found.': 'Aucun embed Noctigarde n’a été trouvé avec cet ID dans le salon choisi.',
     'Unknown moderation action.': 'Action de modération inconnue.',
     'Automod word is invalid.': 'Indique un mot interdit d’au moins 2 caractères.',
-    'This channel is not a Noctigarde dossier.': 'Ce salon n’est pas un dossier Noctigarde.'
+    'This channel is not a Noctigarde dossier.': 'Ce salon n’est pas un ticket Noctigarde.'
   };
 
   const base = translated[message] || message || 'Action impossible pour le moment.';

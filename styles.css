@@ -6893,6 +6893,10 @@ code {
   min-width: 0;
 }
 
+.automod-advanced { border-top: 1px solid var(--line); padding-block-start: 12px; }
+.automod-advanced > summary { cursor: pointer; color: var(--text); font-weight: 650; }
+.automod-advanced[open] > summary { margin-block-end: 8px; }
+
 .resolution-assistant > .button,
 .resolution-item > .button {
   justify-self: start;

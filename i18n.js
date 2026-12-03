@@ -72,8 +72,8 @@
     match = /^Actuel : (.+)$/.exec(normalizedValue);
     if (match) return `Current: ${translateValue(match[1], language)}`;
 
-    match = /^Affichage limite aux (\d+) derniers dossiers(?: visibles)? (?:pour|sur) ce serveur\.$/.exec(normalizedValue);
-    if (match) return `Display limited to the latest ${match[1]} tickets for this server.`;
+    match = /^Affichage limite aux (\d+) derniers (tickets|dossiers)(?: visibles)? (?:pour|sur) ce serveur\.$/.exec(normalizedValue);
+    if (match) return `Display limited to the latest ${match[1]} ${match[2] === 'tickets' ? 'tickets' : 'disciplinary cases'} for this server.`;
 
     match = /^(\d+) copie\(s\)$/.exec(normalizedValue);
     if (match) return `${match[1]} cop${match[1] === '1' ? 'y' : 'ies'}`;
@@ -171,8 +171,8 @@
     match = /^Validee par (.+) le (.+)$/.exec(normalizedValue);
     if (match) return `Approved by ${match[1]} on ${match[2]}`;
 
-    match = /^(\d+)\/5 etapes pretes$/.exec(normalizedValue);
-    if (match) return `${match[1]}/5 steps ready`;
+    match = /^(\d+)\/(\d+) etapes pretes$/.exec(normalizedValue);
+    if (match) return `${match[1]}/${match[2]} steps ready`;
 
     match = /^(\d+)\/5 a finaliser$/.exec(normalizedValue);
     if (match) return `${match[1]}/5 to finish`;
