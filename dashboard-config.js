@@ -89,21 +89,6 @@ const DIAGNOSTIC_FIXES = {
   logs: 'Autorise Noctigarde à voir et écrire dans le salon de logs.'
 };
 
-const DIAGNOSTIC_TAB_TARGETS = {
-  ban: 'moderation',
-  timeout: 'moderation',
-  kick: 'moderation',
-  purge: 'moderation',
-  manageChannels: 'dossiers',
-  attachFiles: 'dossiers',
-  manageRoles: 'configuration',
-  autoRole: 'moderation',
-  serviceRole: 'setup',
-  roleOrder: 'configuration',
-  autoRoleOrder: 'moderation',
-  logs: 'setup'
-};
-
 const DIAGNOSTIC_AREAS = {
   ban: 'Permissions',
   timeout: 'Permissions',
@@ -413,7 +398,6 @@ window.NoctigardeDashboardConfig = Object.freeze({
     SERVER_PRESETS,
     DIAGNOSTIC_LABELS,
     DIAGNOSTIC_FIXES,
-    DIAGNOSTIC_TAB_TARGETS,
     DIAGNOSTIC_AREAS,
     AUDIT_ACTION_LABELS,
     AUTOMOD_ACTION_LABELS,

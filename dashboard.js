@@ -45,7 +45,6 @@ const {
     SERVER_PRESETS,
     DIAGNOSTIC_LABELS,
     DIAGNOSTIC_FIXES,
-    DIAGNOSTIC_TAB_TARGETS,
     DIAGNOSTIC_AREAS,
     AUDIT_ACTION_LABELS,
     AUTOMOD_ACTION_LABELS,
@@ -252,10 +251,6 @@ function getRestorableGuildIds() {
   return candidates.filter((guildId) => (
     guilds.some((guild) => guild.id === guildId && guild.installed)
   ));
-}
-
-function getRestorableGuildId() {
-  return getRestorableGuildIds()[0] || null;
 }
 
 function renderDashboardLoadingState(preview = selectedGuildPreview) {
@@ -994,7 +989,7 @@ function addResolutionItem(items, item) {
     area: item.area || 'Configuration',
     title: item.title,
     detail: item.detail,
-    tab: item.tab || 'configuration'
+    tab: item.tab || 'configuration', field: item.field, check: item.check
   });
 }
 
@@ -1020,6 +1015,7 @@ function dashboardResolutionItems(state) {
     addResolutionItem(items, {
       area: 'Configuration',
       title: 'Choisir la langue',
+      field: 'set-language',
       detail: 'Ouvre l’assistant et valide la langue utilisée par ce serveur.',
       tab: 'setup'
     });
@@ -1030,6 +1026,7 @@ function dashboardResolutionItems(state) {
     addResolutionItem(items, {
       area: 'Service',
       title: 'Configurer le rôle de service',
+      field: 'set-service-role',
       detail: 'Choisis le rôle ajouté quand un membre prend son service.',
       tab: 'setup'
     });
@@ -1038,6 +1035,7 @@ function dashboardResolutionItems(state) {
     addResolutionItem(items, {
       area: 'Service',
       title: 'Remplacer le rôle de service',
+      field: 'set-service-role',
       detail: 'Le rôle enregistré n’existe plus sur Discord. Choisis un rôle valide.',
       tab: 'setup'
     });
@@ -1048,6 +1046,7 @@ function dashboardResolutionItems(state) {
     addResolutionItem(items, {
       area: 'Modération',
       title: 'Corriger l’auto-rôle',
+      field: 'set-auto-role',
       detail: 'Le rôle automatique d’arrivée enregistré n’existe plus. Choisis un rôle valide ou désactive l’option.',
       tab: 'moderation'
     });
@@ -1058,6 +1057,7 @@ function dashboardResolutionItems(state) {
     addResolutionItem(items, {
       area: 'Configuration',
       title: 'Configurer le salon de logs',
+      field: 'set-log-channel',
       detail: 'Choisis le salon où Noctigarde publie les services, sanctions et actions importantes.',
       tab: 'setup'
     });
@@ -1066,6 +1066,7 @@ function dashboardResolutionItems(state) {
     addResolutionItem(items, {
       area: 'Configuration',
       title: 'Remplacer le salon de logs',
+      field: 'set-log-channel',
       detail: 'Le salon enregistré n’est plus accessible. Choisis un salon textuel valide.',
       tab: 'setup'
     });
@@ -1078,6 +1079,7 @@ function dashboardResolutionItems(state) {
     addResolutionItem(items, {
       area: 'Actualités',
       title: 'Choisir le salon des nouveautés',
+      field: 'set-updates-channel',
       detail: 'Cette étape permet à ton serveur de recevoir les annonces officielles de Noctigarde.',
       tab: 'setup'
     });
@@ -1086,6 +1088,7 @@ function dashboardResolutionItems(state) {
     addResolutionItem(items, {
       area: 'Actualités',
       title: 'Remplacer le salon des nouveautés',
+      field: 'set-updates-channel',
       detail: 'Le salon enregistré n’est plus accessible. Choisis un salon textuel valide.',
       tab: 'setup'
     });
@@ -1095,6 +1098,7 @@ function dashboardResolutionItems(state) {
     addResolutionItem(items, {
       area: 'Configuration',
       title: 'Ajouter les rôles autorisés',
+      field: 'add-command-role',
       detail: 'Ajoute les rôles staff qui peuvent gérer Noctigarde sans passer par toi.',
       tab: 'setup'
     });
@@ -1106,7 +1110,7 @@ function dashboardResolutionItems(state) {
       area: DIAGNOSTIC_AREAS[check.id] || 'Permissions',
       title: diagnosticLabelText(check),
       detail: diagnosticFixText(check),
-      tab: DIAGNOSTIC_TAB_TARGETS[check.id] || 'moderation'
+      tab: 'moderation', check: check.id
     }));
 
   return dedupeResolutionItems(items);
@@ -1147,7 +1151,7 @@ function resolutionAssistant(state) {
               <strong>${escapeHtml(item.title)}</strong>
               <p>${escapeHtml(item.detail)}</p>
             </div>
-            <button class="button button-small button-ghost" type="button" data-dashboard-tab="${escapeHtml(item.tab)}">Corriger</button>
+            <button class="button button-small button-ghost" type="button" data-dashboard-tab="${escapeHtml(item.tab)}" data-open-subtab="${item.tab === 'moderation' ? 'automod' : ['set-language', 'set-service-role'].includes(item.field) ? 'base' : 'channels'}" ${item.check ? `data-check-target="${escapeHtml(item.check)}"` : `data-setup-field="${escapeHtml(item.field)}"`}>${item.check ? 'Voir le diagnostic' : 'Corriger'}</button>
           </div>
         `).join('')}
       </div>
@@ -3657,7 +3661,7 @@ function permissionDiagnosticsPanel(state) {
       </div>
       <div class="diagnostic-grid">
         ${diagnostics.checks.map((check) => `
-          <div class="diagnostic-check ${check.ok ? 'is-ready' : 'is-warning'}">
+          <div class="diagnostic-check ${check.ok ? 'is-ready' : 'is-warning'}" tabindex="-1" data-check-id="${escapeHtml(check.id)}">
             <span>${escapeHtml(diagnosticLabelText(check))}</span>
             <strong>${escapeHtml(check.value)}</strong>
             ${check.ok ? '' : `<small>${escapeHtml(diagnosticFixText(check))}</small>`}
@@ -5854,8 +5858,10 @@ function renderDashboard() {
 }
 
 async function refreshGuildState() {
-  if (!selectedGuildId) return;
-  const payload = await api(`/api/guilds/${selectedGuildId}/state`);
+  const id = selectedGuildId;
+  if (!id) return;
+  const payload = await api(`/api/guilds/${id}/state`);
+  if (selectedGuildId !== id) return;
   currentState = payload.state;
   currentSiteAccess = currentState.siteAccess || currentSiteAccess;
   canViewCreatorOverview = Boolean(canViewCreatorOverview || currentState.creator?.canViewCreatorOverview || currentState.creator?.canViewPremiumOverview);
@@ -7008,10 +7014,17 @@ async function selectGuild(guildId, { restored = false } = {}) {
 
   try {
     await refreshGuildState();
+    if (selectedGuildId !== guildId) return false;
     storeLastGuildId(guildId);
     return true;
   } catch (error) {
-    if (restored) {
+    if (selectedGuildId !== guildId) return false;
+    dashboardHydrating = false;
+    if (error.status === 401) {
+      showDisconnectedDashboard();
+      return false;
+    }
+    if (['GUILD_ACCESS_DENIED', 'BOT_NOT_INSTALLED'].includes(error.payload?.code)) {
       forgetLastGuildId(guildId);
       removeCachedGuildPreview(currentUser?.id, guildId);
       selectedGuildId = null;
@@ -7020,24 +7033,24 @@ async function selectGuild(guildId, { restored = false } = {}) {
       dashboardHydrating = false;
       renderGuilds();
       renderDashboard();
-      return false;
-    }
-
-    dashboardHydrating = false;
-
-    if (error.payload?.inviteUrl) {
-      const inviteUrl = safeExternalUrl(error.payload.inviteUrl, ['discord.com']);
-      toast('Noctigarde doit être autorisé sur ce serveur.', 'error');
-      if (inviteUrl) {
-        window.open(inviteUrl, '_blank', 'noopener');
+      if (!restored) {
+        toast(dashboardErrorMessage(error.message), 'error');
+        const url = safeExternalUrl(error.payload?.inviteUrl, ['discord.com']);
+        if (url) window.open(url, '_blank', 'noopener');
       }
-      renderDashboard();
-      return false;
+    } else {
+      showLoadRetry(() => selectGuild(guildId));
     }
-    toast(error.message, 'error');
-    renderDashboard();
     return false;
   }
+}
+
+function showLoadRetry(retry) {
+  const main = $('[data-dashboard-main]');
+  main.innerHTML = `<div class="empty-state" role="status"><h2>Chargement interrompu</h2><p>Noctigarde ne peut pas charger ces informations pour le moment.</p><button class="button" type="button">Réessayer</button></div>`;
+  const button = $('button', main);
+  button.onclick = () => { button.disabled = true; retry(); };
+  button.focus();
 }
 
 async function bootstrap() {
@@ -7053,25 +7066,21 @@ async function bootstrap() {
   showCachedDashboardPreview();
 
   try {
-    const [session, guildPayload] = await Promise.all([
-      api('/api/session'),
-      api('/api/guilds')
-    ]);
+    const session = await api('/api/session');
     currentUser = session.user;
     csrfToken = session.csrfToken || csrfToken;
     currentSettings = session.settings || null;
     currentSecurity = session.security || currentSecurity;
     currentSiteAccess = session.siteAccess || currentSiteAccess;
     canViewCreatorOverview = Boolean(session.creator?.canViewCreatorOverview || session.creator?.canViewPremiumOverview);
-    guilds = guildPayload.guilds || [];
-    selectedGuildPreview = guilds.find((guild) => guild.id === selectedGuildId) || selectedGuildPreview;
     renderUser();
-    renderGuilds();
+    await loadGuilds();
 
     let restoredGuild = false;
 
     for (const guildId of getRestorableGuildIds()) {
       restoredGuild = await selectGuild(guildId, { restored: true });
+      if (!currentUser || (!restoredGuild && selectedGuildId)) return;
 
       if (restoredGuild) {
         break;
@@ -7086,24 +7095,34 @@ async function bootstrap() {
     }
 
   } catch (error) {
-    currentUser = null;
-    csrfToken = null;
-    guilds = [];
-    currentSettings = null;
-    currentSecurity = { passkeys: [], sessions: [], passkeyVerified: false };
-    selectedGuildId = null;
-    currentState = null;
-    selectedUserProfile = null;
-    selectedGuildPreview = null;
-    creatorOverview = null;
-    creatorOverviewLoading = false;
-    canViewCreatorOverview = false;
-    currentSiteAccess = { role: 'user', isFounder: false, isStaff: false, canViewSitePanel: false, canManageSystem: false, canManageSiteStaff: false };
-    dashboardHydrating = false;
-    renderUser();
-    renderGuilds();
-    showPublicDashboardGuide();
+    if (error.status !== 401) {
+      dashboardHydrating = false;
+      $('[data-guild-list]').textContent = 'Liste des serveurs indisponible pour le moment.';
+      showLoadRetry(bootstrap);
+      return;
+    }
+    showDisconnectedDashboard();
   }
+}
+
+function showDisconnectedDashboard() {
+  currentUser = null;
+  csrfToken = null;
+  guilds = [];
+  currentSettings = null;
+  currentSecurity = { passkeys: [], sessions: [], passkeyVerified: false };
+  selectedGuildId = null;
+  currentState = null;
+  selectedUserProfile = null;
+  selectedGuildPreview = null;
+  creatorOverview = null;
+  creatorOverviewLoading = false;
+  canViewCreatorOverview = false;
+  currentSiteAccess = { role: 'user', isFounder: false, isStaff: false, canViewSitePanel: false, canManageSystem: false, canManageSiteStaff: false };
+  dashboardHydrating = false;
+  renderUser();
+  renderGuilds();
+  showPublicDashboardGuide();
 }
 
 document.addEventListener('click', (event) => {
@@ -7120,7 +7139,10 @@ document.addEventListener('click', (event) => {
     if (openPermissions) activeDashboardSubtabs.moderation = 'automod';
     activeDashboardTab = nextTab;
     renderDashboard();
-    if (tabButton.dataset.setupField && nextTab === 'setup') {
+    if (tabButton.dataset.checkTarget) {
+      $(`[data-check-id="${CSS.escape(tabButton.dataset.checkTarget)}"]`)?.focus();
+    }
+    if (tabButton.dataset.setupField) {
       $(`[data-action-form="${CSS.escape(tabButton.dataset.setupField)}"] select`)?.focus();
     }
     if (nextTab === 'operations' && tabButton.hasAttribute('data-open-validation')) {

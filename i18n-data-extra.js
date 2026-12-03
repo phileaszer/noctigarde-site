@@ -1,6 +1,9 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    "Liste des serveurs indisponible pour le moment.": "The server list is temporarily unavailable.",
+    "Chargement interrompu": "Loading interrupted",
+    "Noctigarde ne peut pas charger ces informations pour le moment.": "Noctigarde can’t load this information right now.",
     'Noctigarde | Bot Discord de service et de modération': 'Noctigarde | Discord duty and moderation bot',
     'Fonctionnalités | Noctigarde': 'Features | Noctigarde',
     'Sécurité | Noctigarde': 'Security | Noctigarde',
