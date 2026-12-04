@@ -4,6 +4,7 @@ const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selec
 let currentUser = null;
 let guilds = [];
 let selectedGuildId = null;
+let guildSelectionVersion = 0;
 let currentState = null;
 let currentSettings = null;
 let currentSecurity = { passkeys: [], sessions: [], passkeyVerified: false };
@@ -59,46 +60,18 @@ const SERVER_PRESET_MAP = new Map(SERVER_PRESETS.map((preset) => [preset.id, pre
 const publicDashboardHost = window.location.pathname.endsWith('/dashboard.html')
   || window.location.hostname.endsWith('github.io');
 
-function lastGuildStorageKeys() {
-  const keys = [];
-
-  if (currentUser?.id) {
-    keys.push(`${LAST_GUILD_STORAGE_KEY}:${currentUser.id}`);
-  }
-
-  keys.push(LAST_GUILD_STORAGE_KEY);
-  return keys;
-}
-
-function readStoredProfileUser() {
-  try {
-    const payload = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || 'null');
-    const user = payload?.user;
-
-    if (!user || !/^\d{17,20}$/.test(String(user.id || ''))) {
-      return null;
-    }
-
-    return user;
-  } catch (error) {
-    return null;
-  }
+function lastGuildStorageKey() {
+  return `${LAST_GUILD_STORAGE_KEY}:${currentUser.id}`;
 }
 
 function readStoredLastGuildId() {
+  if (!currentUser?.id) return null;
   try {
-    for (const key of lastGuildStorageKeys()) {
-      const value = localStorage.getItem(key);
-
-      if (/^\d{17,20}$/.test(String(value || ''))) {
-        return value;
-      }
-    }
+    const value = localStorage.getItem(lastGuildStorageKey());
+    return /^\d{17,20}$/.test(value || '') ? value : null;
   } catch (error) {
     return null;
   }
-
-  return null;
 }
 
 function guildPreviewCacheKey(userId, guildId) {
@@ -176,13 +149,6 @@ function removeCachedGuildPreview(userId, guildId) {
 }
 
 function showCachedDashboardPreview() {
-  const storedUser = readStoredProfileUser();
-
-  if (storedUser && !currentUser) {
-    currentUser = storedUser;
-    renderUser();
-  }
-
   const guildId = readStoredLastGuildId();
 
   if (!currentUser?.id || !guildId) {
@@ -198,7 +164,7 @@ function showCachedDashboardPreview() {
 }
 
 function storeLastGuildId(guildId) {
-  if (!/^\d{17,20}$/.test(String(guildId || ''))) {
+  if (!currentUser?.id || !/^\d{17,20}$/.test(String(guildId || ''))) {
     return;
   }
 
@@ -208,9 +174,7 @@ function storeLastGuildId(guildId) {
   };
 
   try {
-    for (const key of lastGuildStorageKeys()) {
-      localStorage.setItem(key, guildId);
-    }
+    localStorage.setItem(lastGuildStorageKey(), guildId);
   } catch (error) {
     // Some browsers block local storage; the backend setting remains the source of truth.
   }
@@ -219,13 +183,12 @@ function storeLastGuildId(guildId) {
 }
 
 function forgetLastGuildId(guildId = null) {
+  if (!currentUser?.id) return;
   const storedGuildId = readStoredLastGuildId();
 
   if (!guildId || guildId === storedGuildId) {
     try {
-      for (const key of lastGuildStorageKeys()) {
-        localStorage.removeItem(key);
-      }
+      localStorage.removeItem(lastGuildStorageKey());
     } catch (error) {
       // Storage can be blocked by browser settings.
     }
@@ -274,6 +237,16 @@ function renderDashboardLoadingState(preview = selectedGuildPreview) {
 }
 
 async function api(path, options = {}) {
+  const version = guildSelectionVersion;
+  const viewer = currentUser?.id;
+  const guild = /^\/api\/guilds\/([^/?]+)/.exec(path)?.[1];
+  const scoped = guild || path.startsWith('/api/audit/global');
+  const checkContext = () => {
+    if (viewer !== currentUser?.id || (guild && guild !== selectedGuildId) || (scoped && version !== guildSelectionVersion)) {
+      throw Object.assign(new Error(''), { stale: true });
+    }
+  };
+  checkContext();
   const method = (options.method || 'GET').toUpperCase();
   const timeoutMs = Number(options.timeoutMs) || (method === 'GET' ? 15000 : 45000);
   const controller = new AbortController();
@@ -300,6 +273,7 @@ async function api(path, options = {}) {
       signal: controller.signal
     });
   } catch (error) {
+    checkContext();
     if (error?.name === 'AbortError') {
       throw new Error('Noctigarde met trop de temps à répondre. Réessaie dans quelques instants.');
     }
@@ -310,6 +284,7 @@ async function api(path, options = {}) {
   }
 
   const payload = await response.json().catch(() => ({}));
+  checkContext();
 
   if (payload.csrfToken) {
     csrfToken = payload.csrfToken;
@@ -328,6 +303,7 @@ async function api(path, options = {}) {
         headers: { Accept: 'application/json' }
       });
       const sessionPayload = await sessionResponse.json().catch(() => ({}));
+      checkContext();
       if (sessionResponse.ok && sessionPayload.csrfToken) {
         csrfToken = sessionPayload.csrfToken;
       }
@@ -355,9 +331,11 @@ async function api(path, options = {}) {
 }
 
 function dashboardErrorMessage(input) {
+  if (input?.stale) return '';
   return window.NoctigardeDashboardErrorMessage(input, currentState);
 }
 function toast(message, type = 'success') {
+  if (!message) return;
   const stack = $('[data-toasts]');
   const item = document.createElement('div');
   item.className = `toast toast-${type}`;
@@ -6075,6 +6053,7 @@ async function downloadMaintenanceFile(kind, fileName, button = null) {
 }
 
 async function downloadReportFile(kind, format, button = null) {
+  const version = guildSelectionVersion;
   if (!selectedGuildId || !['service', 'payroll', 'dossiers', 'moderation', 'planning'].includes(kind) || !['pdf', 'xlsx'].includes(format)) return;
   setLoading(button, true);
   const url = new URL(`/api/guilds/${encodeURIComponent(selectedGuildId)}/reports/${encodeURIComponent(kind)}`, window.location.origin);
@@ -6098,6 +6077,7 @@ async function downloadReportFile(kind, format, button = null) {
       ? decodeURIComponent(encodedName)
       : (quotedName || `noctigarde-${kind}-${new Date().toISOString().slice(0, 10)}.${format}`);
     const blob = await response.blob();
+    if (version !== guildSelectionVersion) return;
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = objectUrl;
@@ -6320,6 +6300,7 @@ function showGoogleSheetsReadyDialog(richFormatting = false) {
 }
 
 async function prepareReportForGoogleSheets(kind, button = null) {
+  const version = guildSelectionVersion;
   if (!selectedGuildId || !['service', 'payroll', 'dossiers', 'moderation', 'planning'].includes(kind)) return;
   setLoading(button, true);
 
@@ -6347,8 +6328,10 @@ async function prepareReportForGoogleSheets(kind, button = null) {
       const payload = await response.json().catch(() => ({}));
       throw new Error(payload.error || `Erreur ${response.status}`);
     }
-    const richFormatting = await copyReportForSpreadsheet(kind, await response.text());
-    showGoogleSheetsReadyDialog(richFormatting);
+    const text = await response.text();
+    if (version !== guildSelectionVersion) return;
+    const richFormatting = await copyReportForSpreadsheet(kind, text);
+    if (version === guildSelectionVersion) showGoogleSheetsReadyDialog(richFormatting);
     toast(richFormatting ? 'Tableau mis en forme et prêt pour Google Sheets.' : 'Tableau copié et prêt pour Google Sheets.');
   } catch (error) {
     toast(dashboardErrorMessage(error), 'error');
@@ -6517,6 +6500,7 @@ async function loadDossierArchiveSearch(filters, button = null) {
         }
       }
     } catch (error) {
+      if (error.stale) return;
       toast(dashboardErrorMessage(error), 'error');
     } finally {
       setLoading(button, false);
@@ -6819,7 +6803,9 @@ function attachDashboardHandlers() {
       }
 
       try {
-        runAction(action, await actionFormData(form, action), button);
+        const version = guildSelectionVersion;
+        const data = await actionFormData(form, action);
+        if (version === guildSelectionVersion && form.isConnected) runAction(action, data, button);
       } catch (error) {
         toast(error.message || 'Image impossible à préparer.', 'error');
       }
@@ -6973,6 +6959,7 @@ async function loadGuilds() {
 }
 
 async function selectGuild(guildId, { restored = false } = {}) {
+  const version = ++guildSelectionVersion;
   const guild = guilds.find((item) => item.id === guildId);
 
   if (!guild || !guild.installed) {
@@ -7014,11 +7001,11 @@ async function selectGuild(guildId, { restored = false } = {}) {
 
   try {
     await refreshGuildState();
-    if (selectedGuildId !== guildId) return false;
+    if (version !== guildSelectionVersion) return false;
     storeLastGuildId(guildId);
     return true;
   } catch (error) {
-    if (selectedGuildId !== guildId) return false;
+    if (version !== guildSelectionVersion || error.stale) return false;
     dashboardHydrating = false;
     if (error.status === 401) {
       showDisconnectedDashboard();
@@ -7063,11 +7050,11 @@ async function bootstrap() {
   $('[data-public-dashboard]')?.setAttribute('hidden', '');
   $('[data-login]')?.removeAttribute('hidden');
   $('[data-public-invite]')?.setAttribute('hidden', '');
-  showCachedDashboardPreview();
 
   try {
     const session = await api('/api/session');
     currentUser = session.user;
+    showCachedDashboardPreview();
     csrfToken = session.csrfToken || csrfToken;
     currentSettings = session.settings || null;
     currentSecurity = session.security || currentSecurity;
@@ -7106,6 +7093,7 @@ async function bootstrap() {
 }
 
 function showDisconnectedDashboard() {
+  ++guildSelectionVersion;
   currentUser = null;
   csrfToken = null;
   guilds = [];
@@ -7246,38 +7234,28 @@ document.addEventListener('scroll', () => {
   }
 }, true);
 
-$('[data-logout]')?.addEventListener('click', async () => {
-  const guildKeysToClear = lastGuildStorageKeys();
-  const cachedUserId = currentUser?.id;
-  const cachedGuildId = selectedGuildId || readStoredLastGuildId();
-
-  await api('/api/logout', { method: 'POST', body: '{}' }).catch(() => {});
-  currentUser = null;
-  guilds = [];
-  selectedGuildId = null;
-  currentState = null;
-  currentSettings = null;
-  selectedGuildPreview = null;
-  creatorOverview = null;
-  creatorOverviewLoading = false;
-  canViewCreatorOverview = false;
-  currentSiteAccess = { role: 'user', isFounder: false, isStaff: false, canViewSitePanel: false, canManageSystem: false, canManageSiteStaff: false };
-  csrfToken = null;
-  dashboardHydrating = false;
-  dossierFilters = {};
-  dossierArchiveMatches = [];
-  dossierArchiveItemIds = [];
-  expandedDossierId = null;
-  localStorage.removeItem('sentinel-discord-profile');
-  removeCachedGuildPreview(cachedUserId, cachedGuildId);
+$('[data-logout]')?.addEventListener('click', async ({ currentTarget: button }) => {
+  if (button.disabled) return;
+  button.disabled = true;
+  $('[data-logout-retry]')?.remove();
   try {
-    guildKeysToClear.forEach((key) => localStorage.removeItem(key));
-  } catch (error) {
-    // Storage can be blocked by browser settings.
+    const result = await api('/api/logout', { method: 'POST', body: '{}' });
+    if (result.ok !== true) throw new Error();
+  } catch {
+    button.disabled = false;
+    const alert = document.createElement('div');
+    alert.className = 'toast toast-error';
+    alert.dataset.logoutRetry = '';
+    alert.setAttribute('role', 'alert');
+    alert.innerHTML = `<span>Déconnexion non confirmée.</span> <button class="button button-small" type="button">Réessayer</button>`;
+    $('button', alert).onclick = () => button.click();
+    $('[data-toasts]').append(alert);
+    return;
   }
-  renderUser();
-  renderGuilds();
-  renderDashboard();
+  removeCachedGuildPreview(currentUser?.id, selectedGuildId);
+  try { localStorage.removeItem(PROFILE_STORAGE_KEY); } catch {}
+  showDisconnectedDashboard();
+  window.location.replace('/dashboard');
 });
 
 bootstrap();

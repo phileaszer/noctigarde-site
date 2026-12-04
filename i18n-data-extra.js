@@ -1,6 +1,7 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    "Déconnexion non confirmée.": "Sign-out could not be confirmed.",
     "Liste des serveurs indisponible pour le moment.": "The server list is temporarily unavailable.",
     "Chargement interrompu": "Loading interrupted",
     "Noctigarde ne peut pas charger ces informations pour le moment.": "Noctigarde can’t load this information right now.",

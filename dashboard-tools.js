@@ -46,6 +46,7 @@
   });
 
   function toast(message, type = 'success') {
+    if (!message) return;
     const stack = document.querySelector('[data-toasts]');
     if (!stack) return;
     const item = document.createElement('div');
@@ -290,6 +291,7 @@
       const query = event.target.value.trim();
       if (query.length < 2) { const host = root.querySelector('[data-workspace-search-results]'); if (host) host.hidden = true; return; }
       searchTimer = window.setTimeout(async () => {
+        if (!root.isConnected) return;
         try { renderSearchResults((await request(`/api/guilds/${context.guildId}/search?q=${encodeURIComponent(query)}`)).results || []); }
         catch (error) { toast(error.message, 'error'); }
       }, 250);
