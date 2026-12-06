@@ -1,0 +1,85 @@
+'use strict';
+
+const pendingEmbedForms = new Set();
+let dashboardSearchSelection = 0;
+
+function bindGuildActionForm(form) {
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const action = form.dataset.actionForm;
+    const button = $('button[type="submit"]', form);
+    const key = /^custom-embed-(create|edit)$/.test(action) ? selectedGuildId + ':' + action : null;
+    if (form.dataset.pending || (key && pendingEmbedForms.has(key))) return;
+    if (form.dataset.confirmMessage && !window.confirm(window.NoctigardeI18n?.translate?.(form.dataset.confirmMessage) || form.dataset.confirmMessage)) return;
+    if (form.dataset.payrollArchiveWeek) expandedPayrollArchiveWeek = form.dataset.payrollArchiveWeek;
+    const version = guildSelectionVersion;
+    form.dataset.pending = 'true';
+    if (key) pendingEmbedForms.add(key);
+    setLoading(button, true);
+    try {
+      const data = await actionFormData(form, action);
+      if (version === guildSelectionVersion && form.isConnected) await runAction(action, data, button);
+    } catch (error) {
+      if (version === guildSelectionVersion) toast(error.message || 'Image impossible à préparer.', 'error');
+    } finally {
+      delete form.dataset.pending;
+      if (key) pendingEmbedForms.delete(key);
+      setLoading(button, false);
+    }
+  });
+}
+
+async function openDashboardSearchResult(type, id) {
+  const selection = ++dashboardSearchSelection;
+  const views = {
+    member: ['audit', 'member'], ticket: ['dossiers', 'registry'], sanction: ['moderation', 'sanctions'],
+    language: ['setup', 'base'], roles: ['configuration', 'access'], automod: ['moderation', 'automod'],
+    planning: ['community', 'planning'], reports: ['operations', 'reports']
+  };
+  if (type === 'setting' && id === 'security') {
+    $('[data-open-workspace-tools]')?.click();
+    $('[data-workspace-view="security"]')?.click();
+    return;
+  }
+  const target = views[type === 'setting' ? id : type];
+  if (!target || !currentState || !availableDashboardTabs().some(t => t.id === target[0])) return;
+  const [tab, subtab] = target;
+  const version = guildSelectionVersion;
+  const stillHere = () => selection === dashboardSearchSelection && version === guildSelectionVersion && activeDashboardTab === tab && activeDashboardSubtabs[tab] === subtab;
+  activeDashboardTab = tab;
+  activeDashboardSubtabs[tab] = subtab;
+  if (type === 'member') selectedUserProfile = null;
+  renderDashboard();
+  if (type === 'setting') return;
+  let node;
+  if (type === 'member') {
+    const payload = await api(`/api/guilds/${selectedGuildId}/users/${encodeURIComponent(id)}`);
+    if (!stillHere()) return;
+    selectedUserProfile = payload.profile;
+    renderDashboard();
+    node = $('.user-profile-card');
+  } else if (type === 'ticket') {
+    const exists = () => currentState?.dossiers?.items?.some(item => String(item.id) === id);
+    if (!exists()) await refreshGuildState();
+    if (!stillHere()) return;
+    if (exists()) {
+      dossierFilters = {};
+      expandedDossierId = id;
+      dossierViewMode = 'table';
+      renderDashboard();
+      node = $(`[data-dossier-detail="${CSS.escape(id)}"]`);
+    }
+  } else if (type === 'sanction') {
+    const payload = await api(`/api/guilds/${selectedGuildId}/moderation-cases?caseId=${encodeURIComponent(id)}`);
+    if (!stillHere()) return;
+    moderationFilters = { caseId: id };
+    currentState.moderationCases = payload.moderationCases;
+    expandedModerationCaseId = id;
+    renderDashboard();
+    node = $(`[data-case-detail="${CSS.escape(id)}"]`);
+  }
+  if (!node) return toast('Ce résultat n’est plus disponible.', 'error');
+  if (!node.matches('button')) node.tabIndex = -1;
+  node.focus();
+  node.scrollIntoView({ block: 'center' });
+}

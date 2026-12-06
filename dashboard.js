@@ -5820,6 +5820,7 @@ function renderDashboard() {
   attachDashboardHandlers();
   applyDeferredStyles(main);
   window.NoctigardeDashboardBridge = {
+    openSearchResult: openDashboardSearchResult,
     request: api,
     refresh: refreshGuildState,
     guildId: selectedGuildId,
@@ -6787,30 +6788,7 @@ function attachDashboardHandlers() {
     input.addEventListener('change', () => updateFileUploadName(input));
   });
 
-  $$('[data-action-form]').forEach((form) => {
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const action = form.dataset.actionForm;
-      const button = $('button[type="submit"]', form);
-
-      if (form.dataset.payrollArchiveWeek) {
-        expandedPayrollArchiveWeek = form.dataset.payrollArchiveWeek;
-      }
-
-      if (form.dataset.confirmMessage) {
-        const message = window.NoctigardeI18n?.translate?.(form.dataset.confirmMessage) || form.dataset.confirmMessage;
-        if (!window.confirm(message)) return;
-      }
-
-      try {
-        const version = guildSelectionVersion;
-        const data = await actionFormData(form, action);
-        if (version === guildSelectionVersion && form.isConnected) runAction(action, data, button);
-      } catch (error) {
-        toast(error.message || 'Image impossible à préparer.', 'error');
-      }
-    });
-  });
+  $$('[data-action-form]').forEach(bindGuildActionForm);
 
   $$('[data-payroll-history-filter]').forEach((form) => {
     form.addEventListener('submit', (event) => {

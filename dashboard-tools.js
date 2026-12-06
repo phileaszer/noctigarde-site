@@ -89,12 +89,12 @@
     return [browser ? `${browser[0]}${browserMatch?.[1] ? ` ${browserMatch[1]}` : ''}` : 'Navigateur', os?.[0] || 'Appareil'].join(' · ');
   }
 
-  function renderSearchResults(results) {
-    const host = document.querySelector('[data-workspace-search-results]');
+  function renderSearchResults(root, results) {
+    const host = root.querySelector('[data-workspace-search-results]');
     if (!host) return;
     host.hidden = false;
     host.innerHTML = results.length ? results.map(item => `
-      <button type="button" data-workspace-search-target="${escapeHtml(item.tab)}">
+      <button type="button" data-workspace-search-type="${escapeHtml(item.type)}" data-workspace-search-id="${escapeHtml(item.id)}">
         <span>${escapeHtml(item.type)}</span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.detail)}</small>
       </button>
     `).join('') : '<p>Aucun résultat dans ce serveur.</p>';
@@ -286,14 +286,22 @@
   function bindTools(root) {
     if (!root || root.dataset.bound === 'true') return;
     root.dataset.bound = 'true';
+    let searchRevision = 0;
     root.querySelector('[data-workspace-search]')?.addEventListener('input', event => {
+      const revision = ++searchRevision;
+      const current = () => revision === searchRevision && root.isConnected;
       window.clearTimeout(searchTimer);
       const query = event.target.value.trim();
-      if (query.length < 2) { const host = root.querySelector('[data-workspace-search-results]'); if (host) host.hidden = true; return; }
+      const host = root.querySelector('[data-workspace-search-results]');
+      host.hidden = true;
+      host.replaceChildren();
+      if (query.length < 2) return;
       searchTimer = window.setTimeout(async () => {
-        if (!root.isConnected) return;
-        try { renderSearchResults((await request(`/api/guilds/${context.guildId}/search?q=${encodeURIComponent(query)}`)).results || []); }
-        catch (error) { toast(error.message, 'error'); }
+        if (!current()) return;
+        try {
+          const payload = await request(`/api/guilds/${context.guildId}/search?q=${encodeURIComponent(query)}`);
+          if (current()) renderSearchResults(root, payload.results || []);
+        } catch (error) { if (current()) toast(error.message, 'error'); }
       }, 250);
     });
     root.addEventListener('click', async event => {
@@ -364,8 +372,19 @@
         }
         return;
       }
-      const targetButton = event.target.closest('[data-workspace-search-target]');
-      if (targetButton) { document.querySelector(`[data-dashboard-tab="${CSS.escape(targetButton.dataset.workspaceSearchTarget)}"]`)?.click(); return; }
+      const result = event.target.closest('[data-workspace-search-type]');
+      if (result) {
+        const { workspaceSearchType: type, workspaceSearchId: id } = result.dataset;
+        if (type === 'channel') window.open('https://discord.com/channels/' + encodeURIComponent(context.guildId) + '/' + encodeURIComponent(id), '_blank', 'noopener,noreferrer');
+        else if (type === 'role') {
+          const detail = result.querySelector('small');
+          detail.textContent = 'ID Discord : ' + id;
+        } else {
+          try { await bridge().openSearchResult(type, id); }
+          catch (error) { toast(error.message, 'error'); }
+        }
+        return;
+      }
       const templateButton = event.target.closest('[data-apply-template]');
       if (templateButton) {
         const template = context.state.workspaceTools.templates.find(item => item.id === templateButton.dataset.applyTemplate);

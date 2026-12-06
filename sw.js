@@ -42,7 +42,7 @@ self.addEventListener('fetch', event => {
     }).catch(() => caches.match(request).then(hit => hit || caches.match('./index.html'))));
     return;
   }
-  if (url.origin === self.location.origin && /\/(?:dashboard|dashboard-tools)\.js$/.test(url.pathname)) {
+  if (url.origin === self.location.origin && /\/dashboard(?:-tools|-interactions)?\.js$/.test(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       const copy = response.clone();
       caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
