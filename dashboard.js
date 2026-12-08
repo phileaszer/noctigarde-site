@@ -22,7 +22,7 @@ let expandedPayrollArchiveWeek = null;
 let selectedUserProfile = null;
 let dossierFilters = {};
 let expandedDossierId = null;
-let dossierViewMode = 'board';
+let ticketInbox = 'new';
 let dossierArchiveMatches = [];
 let dossierArchiveItemIds = [];
 let creatorOverview = null;
@@ -3194,7 +3194,7 @@ function dossierDetailRow(state, item) {
 
   return `
     <tr class="case-detail-row dossier-detail-row">
-      <td colspan="7">
+      <td colspan="2">
         <div class="case-detail-card">
           <div>
             <span>Ticket</span>
@@ -3258,13 +3258,8 @@ function dossierDetailRow(state, item) {
               <button class="button button-small" type="submit">Envoyer la réponse</button>
             </form>
           ` : ''}
-          ${isOpen ? `
-            <form data-action-form="dossier-close" class="dossier-close-form">
-              <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-              <input name="closeReason" maxlength="500" placeholder="Motif de clôture" required>
-              <textarea name="resolutionSummary" rows="3" maxlength="1500" placeholder="Résumé de la résolution" required></textarea>
-              <button class="button button-small" type="submit">Archiver et clôturer</button>
-            </form>
+          ${isOpen ? `<form data-action-form="dossier-priority"><input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}"><select aria-label="Priorité" name="priority">${['normal','important','urgent'].map(key => `<option value="${key}" ${item.priority === key ? 'selected' : ''}>${escapeHtml(dossierPriorityLabel(key))}</option>`).join('')}</select><button class="button button-small button-ghost" type="submit">Priorité</button></form>
+            <form data-action-form="dossier-status"><input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}"><select aria-label="Statut" name="dossierStatus">${dossierStatusActionOptions(item.status)}</select><button class="button button-small button-ghost" type="submit">Statut</button></form>
           ` : canReopen ? `
             <form data-action-form="dossier-reopen">
               <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
@@ -3277,165 +3272,27 @@ function dossierDetailRow(state, item) {
   `;
 }
 
-function dossierBoard(state, items) {
-  const columns = [
-    ['unassigned', 'Sans référent'],
-    ['waiting_staff', 'Attend l’équipe'],
-    ['waiting_requester', 'Attend le demandeur'],
-    ['overdue', 'Sans réponse depuis 24 h'],
-    ['closed', 'Clos']
-  ];
-
-  return `
-    <div class="dossier-board">
-      ${columns.map(([queue, label]) => {
-        const columnItems = items.filter(item => item.queue === queue);
-        return `
-          <section class="dossier-board-column">
-            <header><strong>${escapeHtml(label)}</strong><span>${columnItems.length}</span></header>
-            <div>
-              ${columnItems.length ? columnItems.map(item => {
-                const discordUrl = `https://discord.com/channels/${state.guild.id}/${item.channelId}`;
-                const templateOptions = dossierTemplateOptions(state, item);
-                const canReopen = state.advanced && item.reopenUntil && new Date(item.reopenUntil).getTime() > Date.now();
-                const archiveExcerpt = dossierArchiveExcerpt(item);
-                return `
-                  <article class="dossier-board-item">
-                    <div class="dossier-board-item-head">
-                      <span>#${escapeHtml(item.id)} · ${escapeHtml(dossierTypeLabel(item.type))}</span>
-                      <strong>${escapeHtml(dossierPriorityLabel(item.priority))}</strong>
-                    </div>
-                    <h4>${escapeHtml(item.subject || 'Sans sujet')}</h4>
-                    <p>${escapeHtml(item.description || 'Aucune description')}</p>
-                    <div class="dossier-board-item-actions">
-                      <a href="${escapeHtml(discordUrl)}" target="_blank" rel="noopener">Ouvrir Discord</a>
-                      <button class="button button-small button-ghost" type="button" data-dossier-detail="${escapeHtml(item.id)}">${String(expandedDossierId) === String(item.id) ? 'Réduire' : 'Détails'}</button>
-                    </div>
-                    ${String(expandedDossierId) === String(item.id) ? `
-                      <div class="dossier-board-expanded">
-                        <p><strong>Demandeur</strong><code>${escapeHtml(item.ownerUserId)}</code></p>
-                        <p><strong>Référent</strong>${item.referentUserId ? `<code>${escapeHtml(item.referentUserId)}</code>` : '<span>Aucun</span>'}</p>
-                        ${archiveExcerpt ? `<p class="dossier-archive-excerpt"><strong>Archive</strong><span>${escapeHtml(archiveExcerpt)}</span></p>` : ''}
-                        ${item.status !== 'closed' ? `
-                          ${state.advanced && templateOptions ? `
-                            <form data-action-form="send-dossier-template">
-                              <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-                              <select name="templateId">${templateOptions}</select>
-                              <button class="button button-small" type="submit">Envoyer la réponse</button>
-                            </form>
-                          ` : ''}
-                          <form data-action-form="dossier-claim">
-                            <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-                            <button class="button button-small" type="submit">Prendre en charge</button>
-                          </form>
-                          <form data-action-form="dossier-priority">
-                            <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-                            <select name="priority">
-                              ${['normal', 'important', 'urgent'].map(priority => `<option value="${priority}"${item.priority === priority ? ' selected' : ''}>${escapeHtml(dossierPriorityLabel(priority))}</option>`).join('')}
-                            </select>
-                            <button class="button button-small button-ghost" type="submit">Modifier la priorité</button>
-                          </form>
-                          <form data-action-form="dossier-close" class="dossier-close-form">
-                            <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-                            <input name="closeReason" maxlength="500" placeholder="Motif de clôture" required>
-                            <textarea name="resolutionSummary" rows="3" maxlength="1500" placeholder="Résumé de la résolution" required></textarea>
-                            <button class="button button-small" type="submit">Archiver et clôturer</button>
-                          </form>
-                        ` : `
-                          ${item.archivedAt ? `<a class="button button-small button-ghost" href="/api/guilds/${encodeURIComponent(state.guild.id)}/dossiers/${encodeURIComponent(item.id)}/archive">Télécharger l’archive</a>` : ''}
-                          ${canReopen ? `
-                            <form data-action-form="dossier-reopen">
-                              <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-                              <button class="button button-small" type="submit">Réouvrir le ticket</button>
-                            </form>
-                          ` : ''}
-                        `}
-                      </div>
-                    ` : ''}
-                  </article>
-                `;
-              }).join('') : '<p class="muted">Aucun ticket</p>'}
-            </div>
-          </section>
-        `;
-      }).join('')}
-    </div>
-    <p class="muted case-limit-note">Affichage limité aux ${escapeHtml(state.dossiers?.historyLimit || 10)} derniers tickets visibles pour ce serveur.</p>
-  `;
+function ticketInboxGroup(item) {
+  if (item.status === 'closed') return 'closed';
+  return item.status === 'open' && !item.referentUserId ? 'new' : 'active';
 }
 
 function dossierList(state) {
   const items = (state.dossiers?.items || []).filter(dossierMatchesFilters);
-
-  if (items.length === 0) {
-    return '<p class="muted">Aucun ticket Noctigarde trouvé avec ces filtres.</p>';
-  }
-
-  if (dossierViewMode === 'board') {
-    return dossierBoard(state, items);
-  }
-
-  return `
-    <div class="table-shell dossier-table-shell">
-      <table class="dashboard-table dossier-table">
-        <thead>
-          <tr>
-            <th>Ticket</th>
-            <th>Type</th>
-            <th>Demandeur</th>
-            <th>Référent</th>
-            <th>Statut</th>
-            <th>Détail</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${items.map((item) => {
-            const channel = resolveChannel(state, item.channelId);
-            const isOpen = item.status !== 'closed';
-            const discordUrl = `https://discord.com/channels/${state.guild.id}/${item.channelId}`;
-
-            return `
-              <tr>
-                <td>
-                  <strong>#${escapeHtml(item.id)}</strong>
-                  ${item.subject ? `<small>${escapeHtml(item.subject)}</small>` : ''}
-                  <small><a href="${escapeHtml(discordUrl)}" target="_blank" rel="noopener">${channel ? `#${escapeHtml(channel.name)}` : escapeHtml(item.channelId)}</a></small>
-                </td>
-                <td>${escapeHtml(dossierTypeLabel(item.type))}</td>
-                <td><code>${escapeHtml(item.ownerUserId)}</code></td>
-                <td>${item.referentUserId ? `<code>${escapeHtml(item.referentUserId)}</code>` : '<span class="muted">Aucun</span>'}</td>
-                <td>${statusBadge(dossierStatusLabel(item.status), isOpen)}</td>
-                <td><button class="button button-small button-ghost" type="button" data-dossier-detail="${escapeHtml(item.id)}">Voir</button></td>
-                <td>
-                  ${isOpen ? `
-                    <form class="table-action-form dossier-table-actions" data-action-form="dossier-status">
-                      <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-                      <select name="dossierStatus">${dossierStatusActionOptions(item.status)}</select>
-                      <button class="button button-small button-ghost" type="submit">Statut</button>
-                    </form>
-                    <form class="table-action-form dossier-table-actions" data-action-form="dossier-priority">
-                      <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-                      <select name="priority">
-                        ${['normal', 'important', 'urgent'].map(priority => `<option value="${priority}"${item.priority === priority ? ' selected' : ''}>${escapeHtml(dossierPriorityLabel(priority))}</option>`).join('')}
-                      </select>
-                      <button class="button button-small button-ghost" type="submit">Priorité</button>
-                    </form>
-                    <form class="table-action-form dossier-table-actions" data-action-form="dossier-claim">
-                      <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
-                      <button class="button button-small button-ghost" type="submit">Prendre</button>
-                    </form>
-                  ` : '<span class="muted">Archivé</span>'}
-                </td>
-              </tr>
-              ${dossierDetailRow(state, item)}
-            `;
-          }).join('')}
-        </tbody>
-      </table>
-    </div>
-    <p class="muted case-limit-note">Affichage limité aux ${escapeHtml(state.dossiers?.historyLimit || 10)} derniers tickets visibles pour ce serveur.</p>
-  `;
+  const groups = [['new', 'À traiter'], ['active', 'En cours'], ['closed', 'Fermés']];
+  const rows = items.filter(item => ticketInboxGroup(item) === ticketInbox);
+  return `<div class="dossier-view-switch ticket-inbox-switch" role="group" aria-label="Tickets">
+    ${groups.map(([key, title]) => `<button type="button" class="button button-small ${key === ticketInbox ? '' : 'button-ghost'}" data-ticket-inbox="${key}" aria-pressed="${key === ticketInbox}"><span>${title}</span> <small>${items.filter(item => ticketInboxGroup(item) === key).length}</small></button>`).join('')}
+  </div>
+  ${rows.length ? `<div class="table-shell"><table class="dashboard-table ticket-inbox-table"><thead><tr><th>Ticket</th><th>Actions</th></tr></thead><tbody>
+    ${rows.map(item => `<tr><td><button type="button" class="button button-small button-ghost" data-dossier-detail="${escapeHtml(item.id)}" aria-expanded="${String(expandedDossierId) === String(item.id)}">#${escapeHtml(item.id)} · ${escapeHtml(item.subject || dossierTypeLabel(item.type))}</button></td>
+      <td><div class="ticket-row-actions">
+      ${item.status !== 'closed' && !item.referentUserId ? `<form data-action-form="dossier-claim"><input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}"><button class="button button-small" type="submit">Prendre en charge</button></form>` : ''}
+      ${resolveChannel(state, item.channelId) || item.status !== 'closed' ? `<a class="button button-small button-ghost" href="https://discord.com/channels/${encodeURIComponent(state.guild.id)}/${encodeURIComponent(item.channelId)}" target="_blank" rel="noopener">Ouvrir sur Discord</a>` : ''}
+      ${item.status !== 'closed' ? `<details><summary>Fermer</summary><form data-action-form="dossier-close"><input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}"><label>Note au membre (facultative)<textarea name="resolutionSummary" rows="2" maxlength="1500"></textarea></label><button class="button button-small" type="submit">Fermer le ticket</button></form></details>` : ''}
+      </div></td></tr>${dossierDetailRow(state, item)}`).join('')}
+    </tbody></table></div>` : '<p class="muted">Aucun ticket dans cette vue.</p>'}
+  <details class="ticket-filters" ${Object.values(dossierFilters).some(Boolean) ? 'open' : ''}><summary>Recherche et filtres</summary>${dossierFiltersPanel(state)}</details>`;
 }
 
 function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumBadge, premiumTag) {
@@ -3444,33 +3301,21 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
       <div class="panel-heading row-heading">
         <div>
           <p class="eyebrow">Tickets Noctigarde</p>
-          <h2>Bureau d’accueil et suivi complet</h2>
-          <p class="muted">Un membre ouvre une demande privée, puis l’équipe autorisée la suit, la route et l’archive depuis son salon réservé.</p>
+          <h2>Tickets</h2>
         </div>
         <span class="status-badge">${escapeHtml(state.dossiers?.openCount || 0)} ouvert(s)</span>
       </div>
       ${dossierPermissionAlert(state)}
-      <div class="dashboard-alert is-ready dossier-quota-alert">
-        <strong>Capacité du serveur</strong>
-        <p>${escapeHtml(dossierQuotaText(state))}</p>
-      </div>
       <div class="form-grid module-form-grid">
         <form data-action-form="publish-dossier-panel">
           ${labelHelp(
-            'Publier le bureau d’accueil',
-            'Publie un nouveau panneau de demandes privées.'
+            'Panneau Discord',
+            'Choisis le salon où les membres pourront ouvrir un ticket.'
           )}
           <select name="channelId">${channelOptions}</select>
-          <button class="button" type="submit">Publier le bureau</button>
+          <label>Format du panneau<select name="panelMode"><option value="">Conserver le format actuel (simple si nouveau)</option><option value="simple">Demande d’aide uniquement</option><option value="report">Aide et signalements</option><option value="detailed">Toutes les catégories et formulaires</option></select></label>
+          <button class="button" type="submit">Publier le panneau</button>
         </form>
-        <form data-action-form="repair-dossier-panels" class="inline-form dossier-repair-form">
-          ${labelHelp('Vérifier les bureaux', 'Contrôle les panneaux Discord et libère automatiquement les références qui ont été supprimées.')}
-          <button class="button button-ghost" type="submit">Réparer le registre des panneaux</button>
-        </form>
-        <article class="inline-form dossier-explain-card">
-          ${labelHelp('À quoi ça sert ?', 'Un ticket Noctigarde est une demande privée pour le support, un signalement, un recrutement, un partenariat ou un autre sujet.')}
-          <p>Les responsables peuvent répondre, ajouter des intervenants, prendre le ticket en charge, corriger son statut, générer un compte rendu et le clôturer.</p>
-        </article>
         <article class="inline-form dossier-explain-card">
           ${labelHelp('Accès général aux tickets', 'Ces rôles voient toutes les catégories, sauf celles que tu limites à des rôles précis plus bas.')}
           <p class="form-hint">Les rôles ajoutés ici voient tous les tickets qui ne possèdent pas de restriction particulière.</p>
@@ -3480,17 +3325,15 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
           </form>
           ${dossierRoleList(state)}
         </article>
+        <details class="dossier-advanced"><summary>Options avancées</summary>
+        <p class="muted">${escapeHtml(dossierQuotaText(state))}</p>
+        <form data-action-form="repair-dossier-panels"><button class="button button-small button-ghost" type="submit">Réparer le registre des panneaux</button></form>
         ${dossierTypeRolesSettings(state)}
         ${dossierStatsPanel(state, '')}
         ${dossierPremiumSettings(state, '')}
         ${dossierTemplatesPanel(state, '')}
+        </details>
         <article class="inline-form dossier-list-card">
-          ${labelHelp('Historique des tickets', 'Retrouve tout l’historique visible et affine la liste avec les filtres complets.')}
-          <div class="dossier-view-switch" role="group" aria-label="Affichage des tickets">
-            <button class="button button-small${dossierViewMode === 'board' ? '' : ' button-ghost'}" type="button" data-dossier-view="board">Colonnes</button>
-            <button class="button button-small${dossierViewMode === 'table' ? '' : ' button-ghost'}" type="button" data-dossier-view="table">Tableau</button>
-          </div>
-          ${dossierFiltersPanel(state)}
           ${dossierList(state)}
         </article>
       </div>
@@ -6893,9 +6736,9 @@ function attachDashboardHandlers() {
     });
   });
 
-  $$('[data-dossier-view]').forEach((button) => {
+  $$('[data-ticket-inbox]').forEach((button) => {
     button.addEventListener('click', () => {
-      dossierViewMode = button.dataset.dossierView === 'table' ? 'table' : 'board';
+      ticketInbox = button.dataset.ticketInbox;
       expandedDossierId = null;
       renderDashboard();
     });
@@ -6968,6 +6811,7 @@ async function selectGuild(guildId, { restored = false } = {}) {
   expandedPayrollArchiveWeek = null;
   selectedUserProfile = null;
   dossierFilters = {};
+  ticketInbox = 'new';
   dossierArchiveMatches = [];
   dossierArchiveItemIds = [];
   expandedDossierId = null;

@@ -1,6 +1,23 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    "Boîte de réception": "Inbox",
+    "Tickets de l’équipe": "Team tickets",
+    "Panneau et accès": "Panel and access",
+    "À traiter": "Needs attention",
+    "Fermés": "Closed",
+    "Aide et signalements": "Help and reports",
+    "Aucun ticket dans cette vue.": "No tickets in this view.",
+    "Choisis le salon où les membres pourront ouvrir un ticket.": "Choose the channel where members can open a ticket.",
+    "Conserver le format actuel (simple si nouveau)": "Keep current format (simple for new panels)",
+    "Demande d’aide uniquement": "Help requests only",
+    "Fermer le ticket": "Close ticket",
+    "Format du panneau": "Panel format",
+    "Options avancées": "Advanced options",
+    "Ouvrir sur Discord": "Open in Discord",
+    "Recherche et filtres": "Search and filters",
+    "Toutes les catégories et formulaires": "All categories and forms",
+    "Note au membre (facultative)": "Note to the member (optional)",
     "Ce résultat n’est plus disponible.": "This result is no longer available.",
     "Déconnexion non confirmée.": "Sign-out could not be confirmed.",
     "Liste des serveurs indisponible pour le moment.": "The server list is temporarily unavailable.",

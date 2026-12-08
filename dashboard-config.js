@@ -326,10 +326,8 @@ const DASHBOARD_SUBTABS = {
     { id: 'actions', label: 'Actions', description: 'Ouverture, clôture et synchronisation', selectors: ['.service-actions-panel'] }
   ],
   dossiers: [
-    { id: 'desk', label: 'Bureau', description: 'Publication et état des panneaux', selectors: ['.dossier-permission-alert', '.dossier-quota-alert', '[data-action-form="publish-dossier-panel"]', '.dossier-repair-form'] },
-    { id: 'access', label: 'Confidentialité', description: 'Responsables et accès par catégorie', selectors: ['.dossier-explain-card', '.dossier-type-roles'] },
-    { id: 'workflow', label: 'Traitement', description: 'Formulaires, réponses et délais', selectors: ['.dossier-premium-settings', '.dossier-templates-panel', '.dossier-stats-panel'] },
-    { id: 'registry', label: 'Registre', description: 'File d’attente et historique', selectors: ['.dossier-list-card'] }
+    { id: 'registry', label: 'Boîte de réception', description: 'Tickets de l’équipe', selectors: ['.dossier-list-card'] },
+    { id: 'settings', label: 'Réglages', description: 'Panneau et accès', selectors: ['.dossier-permission-alert', '[data-action-form="publish-dossier-panel"]', '.dossier-explain-card', '.dossier-advanced'] }
   ],
   moderation: [
     { id: 'automod', label: 'Protection', description: 'Permissions, arrivée et auto-modération', selectors: ['.diagnostics-panel', '.moderation-note', '.automod-card'] },

@@ -7238,6 +7238,17 @@ code {
 .dossier-list-card {
   grid-column: 1 / -1;
 }
+.dossier-advanced { grid-column: 1 / -1; }
+.dossier-advanced > summary, .ticket-filters > summary, .ticket-row-actions summary { cursor: pointer; padding: 8px 0; }
+.ticket-row-actions, .ticket-inbox-switch { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+.ticket-row-actions > form { display: inline-flex; width: auto; margin: 0; padding: 0; border: 0; background: transparent; }
+.ticket-inbox-table { table-layout: fixed; width: 100%; }
+.ticket-inbox-table td, .ticket-inbox-table button { overflow-wrap: anywhere; white-space: normal; }
+.ticket-inbox-table th:first-child { width: 40%; }
+@media (max-width: 700px) {
+  .ticket-inbox-table thead { display: none; }
+  .ticket-inbox-table, .ticket-inbox-table tbody, .ticket-inbox-table tr, .ticket-inbox-table td { display: block; min-width: 0; width: 100%; }
+}
 
 .form-grid .table-action-form,
 .table-action-form {

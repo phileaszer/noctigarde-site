@@ -65,7 +65,7 @@ async function openDashboardSearchResult(type, id) {
     if (exists()) {
       dossierFilters = {};
       expandedDossierId = id;
-      dossierViewMode = 'table';
+      ticketInbox = ticketInboxGroup(currentState.dossiers.items.find(item => String(item.id) === id));
       renderDashboard();
       node = $(`[data-dossier-detail="${CSS.escape(id)}"]`);
     }
