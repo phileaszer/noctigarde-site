@@ -63,7 +63,7 @@ async function openDashboardSearchResult(type, id) {
     if (!exists()) await refreshGuildState();
     if (!stillHere()) return;
     if (exists()) {
-      dossierFilters = {};
+      resetTicketSearch();
       expandedDossierId = id;
       ticketInbox = ticketInboxGroup(currentState.dossiers.items.find(item => String(item.id) === id));
       renderDashboard();

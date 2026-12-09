@@ -24,7 +24,8 @@ let dossierFilters = {};
 let expandedDossierId = null;
 let ticketInbox = 'new';
 let dossierArchiveMatches = [];
-let dossierArchiveItemIds = [];
+let dossierArchiveItems = [];
+let ticketSearchVersion = 0;
 let creatorOverview = null;
 let creatorOverviewLoading = false;
 let founderMfaCode = '';
@@ -3272,20 +3273,40 @@ function dossierDetailRow(state, item) {
   `;
 }
 
+function ticketNeedsReply(item) {
+  return item.status !== 'closed' && Boolean(item.lastStaffReplyAt) &&
+    Date.parse(item.lastRequesterReplyAt) > Date.parse(item.lastStaffReplyAt);
+}
+
 function ticketInboxGroup(item) {
   if (item.status === 'closed') return 'closed';
-  return item.status === 'open' && !item.referentUserId ? 'new' : 'active';
+  return ticketNeedsReply(item) || (item.status === 'open' && !item.referentUserId) ? 'new' : 'active';
+}
+
+function matchingTickets(state) {
+  const items = state.dossiers?.items || [];
+  const ids = new Set(items.map(item => String(item.id)));
+  return items.concat(dossierArchiveItems.filter(item => !ids.has(String(item.id)))).filter(dossierMatchesFilters);
+}
+
+function resetTicketSearch() {
+  ticketSearchVersion++;
+  dossierFilters = {};
+  dossierArchiveMatches = [];
+  dossierArchiveItems = [];
+  expandedDossierId = null;
 }
 
 function dossierList(state) {
-  const items = (state.dossiers?.items || []).filter(dossierMatchesFilters);
+  const items = matchingTickets(state);
   const groups = [['new', 'À traiter'], ['active', 'En cours'], ['closed', 'Fermés']];
   const rows = items.filter(item => ticketInboxGroup(item) === ticketInbox);
   return `<div class="dossier-view-switch ticket-inbox-switch" role="group" aria-label="Tickets">
     ${groups.map(([key, title]) => `<button type="button" class="button button-small ${key === ticketInbox ? '' : 'button-ghost'}" data-ticket-inbox="${key}" aria-pressed="${key === ticketInbox}"><span>${title}</span> <small>${items.filter(item => ticketInboxGroup(item) === key).length}</small></button>`).join('')}
   </div>
   ${rows.length ? `<div class="table-shell"><table class="dashboard-table ticket-inbox-table"><thead><tr><th>Ticket</th><th>Actions</th></tr></thead><tbody>
-    ${rows.map(item => `<tr><td><button type="button" class="button button-small button-ghost" data-dossier-detail="${escapeHtml(item.id)}" aria-expanded="${String(expandedDossierId) === String(item.id)}">#${escapeHtml(item.id)} · ${escapeHtml(item.subject || dossierTypeLabel(item.type))}</button></td>
+    ${rows.map(item => `<tr><td><button type="button" class="button button-small button-ghost" data-dossier-detail="${escapeHtml(item.id)}" aria-expanded="${String(expandedDossierId) === String(item.id)}">#${escapeHtml(item.id)} · ${escapeHtml(item.subject || dossierTypeLabel(item.type))}</button>
+      ${ticketNeedsReply(item) ? '<small class="ticket-reply-label">Réponse du membre</small>' : ''}</td>
       <td><div class="ticket-row-actions">
       ${item.status !== 'closed' && !item.referentUserId ? `<form data-action-form="dossier-claim"><input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}"><button class="button button-small" type="submit">Prendre en charge</button></form>` : ''}
       ${resolveChannel(state, item.channelId) || item.status !== 'closed' ? `<a class="button button-small button-ghost" href="https://discord.com/channels/${encodeURIComponent(state.guild.id)}/${encodeURIComponent(item.channelId)}" target="_blank" rel="noopener">Ouvrir sur Discord</a>` : ''}
@@ -5684,6 +5705,7 @@ async function refreshGuildState() {
   if (!id) return;
   const payload = await api(`/api/guilds/${id}/state`);
   if (selectedGuildId !== id) return;
+  if (dossierArchiveMatches.length) resetTicketSearch();
   currentState = payload.state;
   currentSiteAccess = currentState.siteAccess || currentSiteAccess;
   canViewCreatorOverview = Boolean(canViewCreatorOverview || currentState.creator?.canViewCreatorOverview || currentState.creator?.canViewPremiumOverview);
@@ -6194,6 +6216,7 @@ async function runAction(action, data, button = null) {
       method: 'POST',
       body: JSON.stringify({ action, ...data })
     });
+    if (dossierArchiveMatches.length) resetTicketSearch();
     currentState = payload.state;
 
     if (previousArchives?.items?.length && currentState?.payrollArchives) {
@@ -6320,38 +6343,31 @@ async function loadModerationCases(filters = moderationFilters, button = null) {
 }
 
 async function loadDossierArchiveSearch(filters, button = null) {
+  resetTicketSearch();
+  const version = ticketSearchVersion;
+  const source = currentState;
   const query = String(filters.query || '').trim();
   dossierFilters = { ...filters };
-  dossierArchiveMatches = [];
-
-  if (currentState?.dossiers?.items && dossierArchiveItemIds.length) {
-    const addedIds = new Set(dossierArchiveItemIds.map(String));
-    currentState.dossiers.items = currentState.dossiers.items.filter(item => !addedIds.has(String(item.id)));
-  }
-  dossierArchiveItemIds = [];
 
   if (currentState?.advanced && query.length >= 3) {
     setLoading(button, true);
     try {
       const payload = await api(`/api/guilds/${selectedGuildId}/dossiers/search?q=${encodeURIComponent(query)}`);
+      if (version !== ticketSearchVersion || currentState !== source) return;
       dossierArchiveMatches = payload.matches || [];
-      const existingIds = new Set((currentState.dossiers?.items || []).map(item => String(item.id)));
-      for (const item of payload.items || []) {
-        if (!existingIds.has(String(item.id))) {
-          currentState.dossiers.items.push(item);
-          dossierArchiveItemIds.push(item.id);
-          existingIds.add(String(item.id));
-        }
-      }
+      dossierArchiveItems = payload.items || [];
     } catch (error) {
-      if (error.stale) return;
+      if (error.stale || version !== ticketSearchVersion) return;
       toast(dashboardErrorMessage(error), 'error');
     } finally {
       setLoading(button, false);
     }
   }
 
-  expandedDossierId = null;
+  const matches = matchingTickets(currentState);
+  if (matches.length && !matches.some(item => ticketInboxGroup(item) === ticketInbox)) {
+    ticketInbox = ticketInboxGroup(matches[0]);
+  }
   renderDashboard();
 }
 
@@ -6724,14 +6740,7 @@ function attachDashboardHandlers() {
 
   $$('[data-dossier-reset]').forEach((button) => {
     button.addEventListener('click', () => {
-      dossierFilters = {};
-      dossierArchiveMatches = [];
-      if (currentState?.dossiers?.items && dossierArchiveItemIds.length) {
-        const addedIds = new Set(dossierArchiveItemIds.map(String));
-        currentState.dossiers.items = currentState.dossiers.items.filter(item => !addedIds.has(String(item.id)));
-      }
-      dossierArchiveItemIds = [];
-      expandedDossierId = null;
+      resetTicketSearch();
       renderDashboard();
     });
   });
@@ -6810,11 +6819,8 @@ async function selectGuild(guildId, { restored = false } = {}) {
   payrollHistoryFilters = { query: '', status: 'all' };
   expandedPayrollArchiveWeek = null;
   selectedUserProfile = null;
-  dossierFilters = {};
+  resetTicketSearch();
   ticketInbox = 'new';
-  dossierArchiveMatches = [];
-  dossierArchiveItemIds = [];
-  expandedDossierId = null;
   dashboardHydrating = true;
   selectedGuildPreview = guild || readCachedGuildPreview(currentUser?.id, guildId);
   currentState = null;

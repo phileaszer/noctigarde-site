@@ -1,6 +1,7 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    "Réponse du membre": "Member replied",
     "Boîte de réception": "Inbox",
     "Tickets de l’équipe": "Team tickets",
     "Panneau et accès": "Panel and access",

@@ -7245,6 +7245,7 @@ code {
 .ticket-inbox-table { table-layout: fixed; width: 100%; }
 .ticket-inbox-table td, .ticket-inbox-table button { overflow-wrap: anywhere; white-space: normal; }
 .ticket-inbox-table th:first-child { width: 40%; }
+.ticket-inbox-table .ticket-reply-label { display: block; margin-top: 6px; font-weight: 600; color: var(--accent, currentColor); }
 @media (max-width: 700px) {
   .ticket-inbox-table thead { display: none; }
   .ticket-inbox-table, .ticket-inbox-table tbody, .ticket-inbox-table tr, .ticket-inbox-table td { display: block; min-width: 0; width: 100%; }
