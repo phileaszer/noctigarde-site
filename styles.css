@@ -6886,6 +6886,27 @@ code {
     rgba(5, 7, 12, 0.34);
 }
 
+.dossier-permission-alert {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+
+.dossier-permission-alert p { margin-top: 4px; }
+.dossier-permission-alert > .button {
+  width: auto;
+  max-width: 100%;
+  justify-self: start;
+  white-space: normal;
+}
+
+@media (max-width: 700px) {
+  .dossier-permission-alert { grid-template-columns: minmax(0, 1fr); }
+}
+
 .resolution-assistant {
   align-content: start;
   padding: 14px 16px;

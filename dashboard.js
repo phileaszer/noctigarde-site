@@ -932,13 +932,11 @@ function dossierPermissionAlert(state) {
 
   return `
     <div class="dashboard-alert is-warning dossier-permission-alert">
-      <strong>Tickets Noctigarde à vérifier</strong>
-      <p>Noctigarde n’a pas encore tous les droits nécessaires pour ouvrir les salons privés ou envoyer les comptes rendus.</p>
-      <ul>
-        ${missingDossierChecks.map((check) => `<li>${escapeHtml(check.fix || check.label)}</li>`).join('')}
-      </ul>
-      <p>Si Noctigarde a été invité avant l’ajout des tickets, réinvite-le avec le lien officiel ou ajoute ces permissions au rôle Noctigarde.</p>
-      <a class="button button-small" href="${escapeHtml(getPublicInviteUrl())}" target="_blank" rel="noopener">Réinviter Noctigarde</a>
+      <div>
+        <strong>Permissions à vérifier</strong>
+        ${missingDossierChecks.map(check => `<p>${escapeHtml(check.fix || check.label)}</p>`).join('')}
+      </div>
+      <a class="button button-small button-ghost" href="${escapeHtml(getPublicInviteUrl())}" target="_blank" rel="noopener">Réinviter Noctigarde</a>
     </div>
   `;
 }
