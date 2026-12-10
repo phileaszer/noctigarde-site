@@ -3334,6 +3334,8 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
           <select name="channelId">${channelOptions}</select>
           <label>Format du panneau<select name="panelMode"><option value="">Conserver le format actuel (simple si nouveau)</option><option value="simple">Demande d’aide uniquement</option><option value="report">Aide et signalements</option><option value="detailed">Toutes les catégories et formulaires</option></select></label>
           <button class="button" type="submit">Publier le panneau</button>
+          ${state.diagnostics?.checks?.length && availableDashboardTabs().some(tab => tab.id === 'moderation')
+            ? '<button class="button button-small button-ghost" type="button" data-dashboard-tab="moderation" data-open-permissions>Voir le diagnostic</button>' : ''}
         </form>
         <article class="inline-form dossier-explain-card">
           ${labelHelp('Accès général aux tickets', 'Ces rôles voient toutes les catégories, sauf celles que tu limites à des rôles précis plus bas.')}
