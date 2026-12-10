@@ -12526,3 +12526,47 @@ h3,
     grid-column: 1;
   }
 }
+
+.task-navigation {
+  grid-column: 1 / -1;
+  display: grid;
+  align-items: start;
+  padding: 8px 16px;
+  border-block-start: 1px solid var(--line);
+}
+.task-nav-shortcuts, .task-nav-more { grid-area: 1 / 1; min-width: 0; }
+.task-nav-shortcuts { display: flex; width: fit-content; gap: 4px; z-index: 1; }
+.task-nav-shortcuts .dashboard-nav-item, .task-nav-more > summary {
+  width: auto; min-height: 42px; padding: 8px 12px; cursor: pointer;
+  border: 1px solid transparent; border-radius: 4px; color: inherit;
+}
+.task-nav-shortcuts .dashboard-nav-item { display: inline-flex; align-items: center; }
+.task-nav-shortcuts .dashboard-nav-copy { padding: 0; border: 0; }
+.task-nav-shortcuts .dashboard-nav-kicker, .task-nav-shortcuts .dashboard-nav-copy small { display: none; }
+.task-nav-more > summary { width: fit-content; margin-inline-start: auto; line-height: 24px; }
+.task-nav-more[open] > .dashboard-primary-nav { display: grid; margin-block-start: 8px; }
+.task-nav-more > summary:hover, .home-task:hover { background: var(--surface-2, rgba(125,145,160,.12)); }
+.home-tasks { display: grid; gap: 16px; }
+.home-tasks > h2 { margin: 0; font-size: 1.2rem; }
+.home-task-list { border-block: 1px solid var(--line); }
+.home-task {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%; min-height: 56px; padding: 10px 8px; border: 0; border-radius: 0;
+  background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.home-task + .home-task { border-block-start: 1px solid var(--line); }
+.home-task-info { min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.home-task-info small { color: var(--muted); font-size: .85rem; }
+.home-task-action { flex: 0 1 auto; text-align: end; font-size: .92rem; font-weight: 600; }
+.home-task-action > span { margin-inline-start: .25em; }
+.task-navigation :focus-visible, .home-task:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (max-width: 440px) {
+  .task-navigation { padding: 6px; }
+  .task-nav-shortcuts .dashboard-nav-item, .task-nav-more > summary { padding-inline: 5px; font-size: .84rem; }
+  .home-task { gap: 8px; padding-inline: 2px; }
+  .home-task-action { max-width: 48%; }
+}
+@media (max-width: 350px) {
+  .task-nav-shortcuts, .task-nav-more { grid-area: auto; }
+  .task-nav-more > summary { margin-inline-start: 0; }
+}

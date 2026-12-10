@@ -304,11 +304,7 @@ const COMMUNITY_HELP_ITEMS = [
 ];
 
 const DASHBOARD_SUBTABS = {
-  overview: [
-    { id: 'summary', label: 'Synthèse', description: 'État du jour et notifications', selectors: ['.today-grid', '.notification-center'] },
-    { id: 'path', label: 'Parcours', description: 'Étapes et outils disponibles', selectors: ['.dashboard-path', '.plan-scope-grid'] },
-    { id: 'details', label: 'Détails', description: 'Configuration, alertes et actions', selectors: ['.server-home-grid'] }
-  ],
+  overview: [],
   setup: [
     { id: 'base', label: 'Base', description: 'Langue et rôle de service', selectors: ['.onboarding-verification', '.setup-steps > .setup-step:nth-child(1)', '.setup-steps > .setup-step:nth-child(2)'] },
     { id: 'channels', label: 'Salons et accès', description: 'Logs, staff et nouveautés', selectors: ['.setup-steps > .setup-step:nth-child(3)', '.setup-steps > .setup-step:nth-child(4)', '.setup-steps > .setup-step:nth-child(5)'] },

@@ -1,6 +1,14 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    "Actions du serveur": "Server actions",
+    "Toutes les rubriques": "All sections",
+    "Panneau non installé": "No panel installed",
+    "Installer le panneau": "Set up the panel",
+    "Voir les tickets": "View tickets",
+    "Voir les présences": "View who's on duty",
+    "Écrire une annonce": "Write an announcement",
+    "Aucun créneau à venir": "No upcoming shifts",
     "Permissions à vérifier": "Permissions to check",
     "Réponse du membre": "Member replied",
     "Boîte de réception": "Inbox",

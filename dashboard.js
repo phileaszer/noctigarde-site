@@ -1290,47 +1290,33 @@ function notificationCenter(state, compact = false) {
   `;
 }
 
-function renderServerHome(state, premiumBadge) {
-  const status = dashboardConfigStatus(state);
-
-  return `
-    <section class="dashboard-panel server-home pro-dashboard-home">
-      <div class="dashboard-command-bar">
-        <div>
-          <p class="eyebrow">Accueil serveur</p>
-          <h2>${escapeHtml(state.guild.name)}</h2>
-        </div>
-        <div class="command-bar-status">
-          ${statusBadge(status.ready ? 'Opérationnel' : `${status.completedSteps}/4 étapes prêtes`, status.ready)}
-          ${premiumBadge}
-        </div>
-      </div>
-      ${todayOverviewCards(state)}
-      ${notificationCenter(state, true)}
-      ${dashboardPath(state)}
-      ${planScopeCards(state)}
-      <div class="server-home-grid pro-home-grid">
-        <article class="home-block home-block-config">
-          <div class="home-block-heading">
-            <h3>Configuration</h3>
-            <button class="button button-small button-ghost" type="button" data-dashboard-tab="configuration">Ouvrir</button>
-          </div>
-          ${configStatusCards(state)}
-        </article>
-        <article class="home-block">
-          <h3>Alertes</h3>
-          ${resolutionAssistant(state)}
-        </article>
-        <article class="home-block">
-          <div class="home-block-heading">
-            <h3>Dernières actions</h3>
-            <button class="button button-small button-ghost" type="button" data-dashboard-tab="audit">Historique</button>
-          </div>
-          ${recentActions(state)}
-        </article>
-      </div>
-    </section>
-  `;
+function renderServerHome(state) {
+  const open = state.dossiers?.openCount;
+  const panelCount = state.dossiers?.panelQuota?.used;
+  const canManage = Boolean(state.viewerAccess?.canManageGuild);
+  const install = canManage && panelCount != null && Number(panelCount) === 0 && !Number(open);
+  const now = Date.now();
+  const shifts = state.community?.planning?.shifts;
+  const next = shifts?.filter(s => s.status === 'scheduled' && Date.parse(s.startsAt) >= now)
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+  const active = state.summary?.activeCount;
+  const tasks = [
+    ['dossiers', install ? 'settings' : 'registry', 'Tickets', install ? 'Panneau non installé' : open == null ? '' : countLabel(open, 'tickets'), install ? 'Installer le panneau' : 'Voir les tickets'],
+    ['community', 'planning', 'Planning', next ? `${next.title} · ${formatAuditDate(next.startsAt)}` : shifts ? 'Aucun créneau à venir' : '', 'Ouvrir le planning'],
+    ['service', 'attendance', 'Services', active == null ? '' : countLabel(active, 'service'), 'Voir les présences'],
+    ...(canManage ? [['embeds', 'create', 'Annonces', '', 'Écrire une annonce']] : [])
+  ];
+  const unread = (state.notifications || []).filter(item => !item.read);
+  return `<section class="dashboard-panel server-home home-tasks">
+    <h2>Actions du serveur</h2>
+    <div class="home-task-list">${tasks.map(([tab, subtab, title, detail, action]) => `
+      <button type="button" class="home-task" data-home-task data-dashboard-tab="${tab}" data-open-subtab="${subtab}">
+        <span class="home-task-info"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</span>
+        <span class="home-task-action">${escapeHtml(action)} <span aria-hidden="true">→</span></span>
+      </button>`).join('')}</div>
+    ${dashboardResolutionItems(state).length ? resolutionAssistant(state) : ''}
+    ${unread.length ? notificationCenter({ ...state, notifications: unread }, true) : ''}
+  </section>`;
 }
 
 function dashboardPath(state) {
@@ -5570,9 +5556,12 @@ function renderDashboardTabs(state) {
         ${syncBadge}
         <button class="button button-small button-ghost" type="button" data-open-guild-drawer aria-controls="guild-drawer" aria-expanded="false">Changer de serveur</button>
       </div>
-      <nav class="dashboard-primary-nav" aria-label="Sections du dashboard">
+      <nav class="task-navigation" aria-label="Sections du dashboard">
+        <div class="task-nav-shortcuts">${['overview', 'moderation'].map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}</div>
+        <details class="task-nav-more"><summary>Toutes les rubriques</summary>
+        <div class="dashboard-primary-nav">
         ${DASHBOARD_NAV_GROUPS.map((group) => {
-          const groupTabs = group.tabs.map((id) => tabById.get(id)).filter(Boolean);
+          const groupTabs = group.tabs.filter(id => id !== 'overview' && id !== 'moderation').map(id => tabById.get(id)).filter(Boolean);
           if (!groupTabs.length) return '';
           return `
             <div class="dashboard-nav-group dashboard-nav-group-${group.id}" role="group" aria-label="${escapeHtml(group.label)}">
@@ -5580,6 +5569,7 @@ function renderDashboardTabs(state) {
               <div class="dashboard-nav-group-items">${groupTabs.map(renderDashboardNavItem).join('')}</div>
             </div>`;
         }).join('')}
+        </div></details>
       </nav>
     </section>
   `;
@@ -6949,12 +6939,23 @@ document.addEventListener('click', (event) => {
 
     if (!availableDashboardTabs().some((tab) => tab.id === nextTab)) return;
 
+    if (tabButton.hasAttribute('data-home-task') && nextTab === 'dossiers' && tabButton.dataset.openSubtab === 'registry') {
+      resetTicketSearch();
+      const groups = (currentState.dossiers?.items || []).map(ticketInboxGroup);
+      ticketInbox = groups.includes('new') || !groups.includes('active') ? 'new' : 'active';
+    }
     const openPermissions = nextTab === 'moderation' && tabButton.hasAttribute('data-open-permissions');
     const subtab = tabButton.dataset.openSubtab;
     if (subtab && dashboardSubtabDefinitions(nextTab).some(item => item.id === subtab)) activeDashboardSubtabs[nextTab] = subtab;
     if (openPermissions) activeDashboardSubtabs.moderation = 'automod';
     activeDashboardTab = nextTab;
     renderDashboard();
+    if (tabButton.hasAttribute('data-home-task') || tabButton.closest('.task-navigation')) {
+      const target = tabButton.hasAttribute('data-home-task') && nextTab === 'dossiers' && subtab === 'settings'
+        ? $('[data-action-form="publish-dossier-panel"] select') : $('.control-summary h2');
+      if (target?.matches('h2')) target.tabIndex = -1;
+      target?.focus();
+    }
     if (tabButton.dataset.checkTarget) {
       $(`[data-check-id="${CSS.escape(tabButton.dataset.checkTarget)}"]`)?.focus();
     }
