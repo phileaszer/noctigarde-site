@@ -264,9 +264,9 @@ const DASHBOARD_TABS = [
   },
   {
     id: 'audit',
-    label: 'Historique',
-    eyebrow: 'Traces',
-    title: 'Historique',
+    label: 'Logs',
+    eyebrow: 'Historique',
+    title: 'Logs du serveur',
     description: 'Retrouver qui a fait quoi'
   },
   {

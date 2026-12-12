@@ -1,6 +1,8 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    "Logs du serveur": "Server logs",
+    "Configurer le salon des logs": "Set up the log channel",
     "Actions du serveur": "Server actions",
     "Toutes les rubriques": "All sections",
     "Panneau non installé": "No panel installed",

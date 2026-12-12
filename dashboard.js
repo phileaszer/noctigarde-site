@@ -4656,7 +4656,7 @@ function renderAuditPanel(state) {
           <h2>Journal des actions</h2>
           <p class="muted">Chaque ligne indique qui a agi, depuis où, sur quoi, et si l’action a réussi.</p>
         </div>
-        <span class="status-badge">Historique complet</span>
+        ${state.viewerAccess?.canManageGuild ? '<button class="button button-small button-ghost" type="button" data-dashboard-tab="setup" data-open-subtab="channels" data-setup-field="set-log-channel">Configurer le salon des logs</button>' : ''}
       </div>
       ${globalLookupPanel(state)}
       <div class="audit-overview">
@@ -5517,7 +5517,7 @@ function renderDashboardNavItem(tab) {
     <button
       type="button"
       class="dashboard-nav-item${tab.id === activeDashboardTab ? ' is-active' : ''}"
-      data-dashboard-tab="${tab.id}"
+      data-dashboard-tab="${tab.id}" ${tab.id === 'audit' ? 'data-open-subtab="journal"' : ''}
       aria-pressed="${tab.id === activeDashboardTab ? 'true' : 'false'}"
       aria-label="${escapeHtml(`${tab.eyebrow} ${tab.label}`)}"
     >
@@ -5533,6 +5533,7 @@ function renderDashboardTabs(state) {
   const tabs = availableDashboardTabs(state);
   const activeTab = tabs.find((tab) => tab.id === activeDashboardTab) || tabs[0] || DASHBOARD_TABS[0];
   const tabById = new Map(tabs.map((tab) => [tab.id, tab]));
+  const pinned = ['overview', 'moderation', 'audit'];
   const syncBadge = dashboardHydrating
     ? '<span class="status-badge is-syncing">Actualisation</span>'
     : '';
@@ -5557,11 +5558,11 @@ function renderDashboardTabs(state) {
         <button class="button button-small button-ghost" type="button" data-open-guild-drawer aria-controls="guild-drawer" aria-expanded="false">Changer de serveur</button>
       </div>
       <nav class="task-navigation" aria-label="Sections du dashboard">
-        <div class="task-nav-shortcuts">${['overview', 'moderation'].map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}</div>
+        <div class="task-nav-shortcuts">${pinned.map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}</div>
         <details class="task-nav-more"><summary>Toutes les rubriques</summary>
         <div class="dashboard-primary-nav">
         ${DASHBOARD_NAV_GROUPS.map((group) => {
-          const groupTabs = group.tabs.filter(id => id !== 'overview' && id !== 'moderation').map(id => tabById.get(id)).filter(Boolean);
+          const groupTabs = group.tabs.filter(id => !pinned.includes(id)).map(id => tabById.get(id)).filter(Boolean);
           if (!groupTabs.length) return '';
           return `
             <div class="dashboard-nav-group dashboard-nav-group-${group.id}" role="group" aria-label="${escapeHtml(group.label)}">

@@ -34,7 +34,7 @@ async function openDashboardSearchResult(type, id) {
   const views = {
     member: ['audit', 'member'], ticket: ['dossiers', 'registry'], sanction: ['moderation', 'sanctions'],
     language: ['setup', 'base'], roles: ['configuration', 'access'], automod: ['moderation', 'automod'],
-    planning: ['community', 'planning'], reports: ['operations', 'reports']
+    planning: ['community', 'planning'], reports: ['operations', 'reports'], 'audit-log': ['audit', 'journal']
   };
   if (type === 'setting' && id === 'security') {
     $('[data-open-workspace-tools]')?.click();
