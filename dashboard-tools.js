@@ -180,6 +180,7 @@
       const active = button.dataset.workspaceView === view;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
     });
     root.querySelectorAll('[data-workspace-view-panel]').forEach(panel => {
       panel.hidden = panel.dataset.workspaceViewPanel !== view;
@@ -188,10 +189,27 @@
     if (body) body.scrollTop = 0;
   }
 
+  function addToolShortcut(host, view, label) {
+    if (!host) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button button-small button-ghost workspace-shortcut';
+    button.dataset.openWorkspaceTools = view;
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.textContent = label;
+    if (!view) {
+      button.setAttribute('aria-label', 'Outils du serveur');
+      host.prepend(button);
+    } else {
+      host.append(button);
+    }
+  }
+
   function renderTools() {
     const stage = document.querySelector('.dashboard-tab-stage');
-    if (!stage || !context?.guildId || (!context?.state?.viewerAccess?.canManageGuild && !context?.state?.siteAccess?.canViewSitePanel)) return;
     document.querySelector('[data-workspace-tools]')?.remove();
+    document.querySelectorAll('.workspace-shortcut').forEach(button => button.remove());
+    if (!stage || !context?.guildId || (!context?.state?.viewerAccess?.canManageGuild && !context?.state?.siteAccess?.canViewSitePanel)) return;
     const panel = document.createElement('section');
     panel.className = 'workspace-tools';
     panel.dataset.workspaceTools = '';
@@ -205,26 +223,30 @@
     const planningAction = `<div class="workspace-inline-actions">${googleSheetActions}</div>`;
     panel.innerHTML = `
       <div class="workspace-commandbar">
-        <label class="workspace-search"><span class="visually-hidden">Recherche dans ce serveur</span><input type="search" data-workspace-search placeholder="Rechercher un membre, rôle, ticket ou réglage"></label>
-        <button class="button button-small workspace-open-button" type="button" data-open-workspace-tools>Outils du serveur</button>
+        <label class="workspace-search"><span class="visually-hidden">Rechercher un membre, rôle, ticket ou réglage</span><input type="search" data-workspace-search placeholder="Rechercher dans ce serveur"></label>
       </div>
       <div class="workspace-search-results" data-workspace-search-results hidden></div>
-      <dialog class="workspace-dialog" data-workspace-dialog>
+      <dialog class="workspace-dialog" data-workspace-dialog aria-labelledby="workspace-title">
         <div class="workspace-dialog-shell">
           <header class="workspace-dialog-header">
-            <div><span class="eyebrow">Gestion du serveur</span><h2>Outils du serveur</h2><p>Les réglages avancés sont rangés ici pour garder le dashboard lisible.</p></div>
+            <h2 id="workspace-title">Outils du serveur</h2>
             <button class="workspace-dialog-close" type="button" data-close-workspace-tools aria-label="Fermer">×</button>
           </header>
           <nav class="workspace-view-tabs" role="tablist" aria-label="Outils du serveur">
-            <button type="button" role="tab" aria-selected="true" class="is-active" data-workspace-view="configuration">Configuration</button>
-            <button type="button" role="tab" aria-selected="false" data-workspace-view="planning">Planning</button>
-            <button type="button" role="tab" aria-selected="false" data-workspace-view="security">Sécurité</button>
+            <button type="button" role="tab" aria-selected="true" class="is-active" data-workspace-view="configuration">Modèles et historique</button>
+            <button type="button" role="tab" aria-selected="false" data-workspace-view="access">Accès et diagnostic</button>
+            <button type="button" role="tab" aria-selected="false" data-workspace-view="planning">Partage du planning</button>
+            <button type="button" role="tab" aria-selected="false" data-workspace-view="security">Sécurité du compte</button>
           </nav>
           <div class="workspace-dialog-body">
             <div class="workspace-view-panel" data-workspace-view-panel="configuration">
               <div class="workspace-tool-grid">
                 <section><h3>Modèles de serveur</h3><p>Prévisualise les changements avant de les appliquer.</p><div class="workspace-stack">${renderTemplates()}</div></section>
                 <section><h3>Historique</h3><p>Retrouve et restaure les dernières configurations.</p><div class="workspace-stack">${renderHistory()}</div></section>
+              </div>
+            </div>
+            <div class="workspace-view-panel" data-workspace-view-panel="access" hidden>
+              <div class="workspace-tool-grid">
                 <section>
                   <h3>Simuler un accès</h3><p>Vérifie pourquoi un membre ou un rôle peut utiliser une action.</p>
                   <form data-permission-simulator class="workspace-simulator">
@@ -234,9 +256,7 @@
                     <button class="button button-small" type="submit">Vérifier</button>
                   </form><div data-permission-result></div>
                 </section>
-              </div>
-              <div class="workspace-action-list">
-                <article><div><strong>Diagnostic support</strong><small>Un état technique sans message privé ni donnée sensible.</small></div><button class="button button-small button-ghost" type="button" data-support-report>Créer le diagnostic</button></article>
+                <section><h3>Diagnostic support</h3><p>Un état technique sans message privé ni donnée sensible.</p><button class="button button-small button-ghost" type="button" data-support-report>Créer le diagnostic</button></section>
               </div>
               <div class="workspace-generated-link" data-workspace-generated-link="support" hidden></div>
             </div>
@@ -257,6 +277,10 @@
     const controlPanel = document.querySelector('.dashboard-control-panel');
     if (controlPanel) controlPanel.append(panel);
     else stage.before(panel);
+    addToolShortcut(controlPanel?.querySelector('.control-status') || panel, '', 'Outils');
+    addToolShortcut(stage.querySelector('.config-hub > .panel-heading'), 'configuration', 'Modèles et historique');
+    addToolShortcut(stage.querySelector('.community-planning .community-section-heading'), 'planning', 'Partager le planning');
+    addToolShortcut(stage.querySelector('.diagnostics-panel .panel-mini-heading > div'), 'access', 'Accès et diagnostic');
     bindTools(panel);
   }
 
@@ -286,6 +310,26 @@
   function bindTools(root) {
     if (!root || root.dataset.bound === 'true') return;
     root.dataset.bound = 'true';
+    const tabs = [...root.querySelectorAll('[data-workspace-view]')];
+    tabs.forEach(tab => {
+      const view = tab.dataset.workspaceView;
+      const panel = root.querySelector(`[data-workspace-view-panel="${view}"]`);
+      tab.id = 'workspace-tab-' + view;
+      panel.id = 'workspace-panel-' + view;
+      tab.setAttribute('aria-controls', panel.id);
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', tab.id);
+    });
+    root.querySelector('.workspace-view-tabs').addEventListener('keydown', event => {
+      const index = tabs.indexOf(event.target);
+      if (index < 0) return;
+      const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      const tab = tabs[(next + tabs.length) % tabs.length];
+      selectWorkspaceView(root, tab.dataset.workspaceView);
+      tab.focus();
+    });
     let searchRevision = 0;
     root.querySelector('[data-workspace-search]')?.addEventListener('input', event => {
       const revision = ++searchRevision;
@@ -463,9 +507,12 @@
     const root = document.querySelector('[data-workspace-tools]');
     const dialog = root?.querySelector('[data-workspace-dialog]');
     if (!dialog) return;
-    selectWorkspaceView(root, opener.dataset.openWorkspaceTools === 'planning' ? 'planning' : 'configuration');
+    const view = opener.dataset.openWorkspaceTools || 'configuration';
+    root.querySelector('[data-workspace-search-results]').hidden = true;
+    selectWorkspaceView(root, view);
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
+    dialog.querySelector('[aria-selected="true"]')?.focus();
   });
   document.addEventListener('noctigarde:dashboard-rendered', event => receiveDashboardContext(event.detail));
   if (window.NoctigardeDashboardContext) receiveDashboardContext(window.NoctigardeDashboardContext);
