@@ -1290,30 +1290,71 @@ function notificationCenter(state, compact = false) {
   `;
 }
 
+let planningTimer;
+function refreshPlanningTimes(root, shifts) {
+  clearTimeout(planningTimer);
+  const node = root.querySelector('[data-home-planning]');
+  const panel = root.querySelector('.community-planning');
+  if ((!node && !panel) || !Array.isArray(shifts)) return;
+  const rows = panel?.querySelectorAll('[data-shift-row]');
+  const now = Date.now();
+  let live, next, boundary = Infinity, liveCount = 0, upcomingCount = 0;
+  for (const [index, shift] of shifts.entries()) {
+    const start = Date.parse(shift.startsAt), end = Date.parse(shift.endsAt);
+    const active = shift.status === 'scheduled' && Number.isFinite(start) && Number.isFinite(end) && end > start && end > now;
+    const row = rows?.[index];
+    if (row) {
+      const label = shift.status === 'cancelled' ? 'Annulé' : !active ? 'Terminé' : start <= now ? 'En cours' : 'À venir';
+      row.querySelector('[data-shift-badge]').innerHTML = statusBadge(label, active);
+      if (!active) row.querySelector('[data-action-form="community-cancel-shift"]')?.remove();
+    }
+    if (!active) continue;
+    if (start <= now) {
+      liveCount++;
+      if (!live || end < live.end) live = { shift, end };
+      boundary = Math.min(boundary, end);
+    } else {
+      upcomingCount++;
+      if (!next || start < next.start) next = { shift, start };
+      boundary = Math.min(boundary, start);
+    }
+  }
+  const chosen = live || next;
+  if (panel) panel.querySelector('[data-shift-totals]').innerHTML =
+    `<span>En cours</span> : ${liveCount} · <span>À venir</span> : ${upcomingCount} · <span>Total</span> : ${shifts.length}`;
+  if (node) node.innerHTML = chosen
+    ? `<span>${live ? 'En cours' : 'À venir'}</span> · <span data-i18n-ignore>${escapeHtml(chosen.shift.title)}</span> · <span>${live ? 'Fin' : 'Début'}</span> : ${escapeHtml(formatAuditDate(live ? live.end : next.start))}`
+    : 'Aucun créneau à venir';
+  if (Number.isFinite(boundary)) planningTimer = setTimeout(() => {
+    if ((node || panel).isConnected) refreshPlanningTimes(root, shifts);
+  }, Math.min(2147483647, Math.max(1, boundary - Date.now())));
+}
+
 function renderServerHome(state) {
   const open = state.dossiers?.openCount;
   const panelCount = state.dossiers?.panelQuota?.used;
   const canManage = Boolean(state.viewerAccess?.canManageGuild);
   const install = canManage && panelCount != null && Number(panelCount) === 0 && !Number(open);
-  const now = Date.now();
-  const shifts = state.community?.planning?.shifts;
-  const next = shifts?.filter(s => s.status === 'scheduled' && Date.parse(s.startsAt) >= now)
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+  const unpaid = Number(state.payroll?.totals?.unpaidCount);
   const active = state.summary?.activeCount;
   const tasks = [
     ['dossiers', install ? 'settings' : 'registry', 'Tickets', install ? 'Panneau non installé' : open == null ? '' : countLabel(open, 'tickets'), install ? 'Installer le panneau' : 'Voir les tickets'],
-    ['community', 'planning', 'Planning', next ? `${next.title} · ${formatAuditDate(next.startsAt)}` : shifts ? 'Aucun créneau à venir' : '', 'Ouvrir le planning'],
+    ['community', 'planning', 'Planning', '', 'Ouvrir le planning'],
     ['service', 'attendance', 'Services', active == null ? '' : countLabel(active, 'service'), 'Voir les présences'],
     ...(canManage ? [['embeds', 'create', 'Annonces', '', 'Écrire une annonce']] : [])
   ];
   const unread = (state.notifications || []).filter(item => !item.read);
   return `<section class="dashboard-panel server-home home-tasks">
     <h2>Actions du serveur</h2>
-    <div class="home-task-list">${tasks.map(([tab, subtab, title, detail, action]) => `
+    <div class="home-task-list">${tasks.map(([tab, subtab, title, detail, action]) => {
+      const task = `
       <button type="button" class="home-task" data-home-task data-dashboard-tab="${tab}" data-open-subtab="${subtab}">
-        <span class="home-task-info"><strong>${escapeHtml(title)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</span>
+        <span class="home-task-info"><strong>${escapeHtml(title)}</strong>${tab === 'community' ? '<small data-home-planning></small>' : detail ? `<small>${escapeHtml(detail)}</small>` : ''}</span>
         <span class="home-task-action">${escapeHtml(action)} <span aria-hidden="true">→</span></span>
-      </button>`).join('')}</div>
+      </button>`;
+      if (tab !== 'service' || !(unpaid > 0)) return task;
+      return `<div class="home-service-row">${task}<button type="button" class="home-salaries" data-home-task data-dashboard-tab="service" data-open-subtab="payroll">${escapeHtml(countLabel(unpaid, 'salaries'))}</button></div>`;
+    }).join('')}</div>
     ${dashboardResolutionItems(state).length ? resolutionAssistant(state) : ''}
     ${unread.length ? notificationCenter({ ...state, notifications: unread }, true) : ''}
   </section>`;
@@ -2666,7 +2707,7 @@ function renderEmbedsPanel(state, channelOptions, pingRoleOptions, premiumBadge)
           <h2>${escapeHtml(title)}</h2>
           <p class="muted">${escapeHtml(customEmbedQuota(state))}</p>
         </div>
-        ${premiumBadge}
+        <button type="button" class="button button-small button-ghost" data-dashboard-tab="operations" data-open-subtab="announcements">Brouillons et annonces planifiées</button>
       </div>
       <div class="form-grid module-form-grid">
         <form data-action-form="custom-embed-create">
@@ -5326,18 +5367,14 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
     const reviewChannelOptions = optionList(state.channels || [], form.reviewChannelId, 'Choisir un salon');
     return `<article class="community-compact-record"><div><strong>${escapeHtml(form.title)}</strong><small>${escapeHtml(form.questions.length)} question(s) · ${form.open ? 'Ouvert' : 'Fermé'}${reviewChannel ? ` · #${escapeHtml(reviewChannel.name)}` : ''}</small></div><div class="inline-action-row"><form data-action-form="community-publish-recruitment-form" class="inline-action-row"><input type="hidden" name="formId" value="${escapeHtml(form.id)}"><select name="channelId" required>${reviewChannelOptions}</select><button class="button button-small" type="submit">Publier sur Discord</button></form><form data-action-form="community-toggle-recruitment-form"><input type="hidden" name="formId" value="${escapeHtml(form.id)}"><input type="hidden" name="open" value="${form.open ? 'false' : 'true'}"><button class="button button-small button-ghost" type="submit">${form.open ? 'Fermer' : 'Rouvrir'}</button></form></div></article>`;
   }).join('');
-  const planningNow = Date.now();
-  const upcomingShiftCount = planning.shifts.filter(shift => shift.status === 'scheduled' && new Date(shift.endsAt).getTime() >= planningNow).length;
   const shiftRows = planning.shifts.map((shift) => {
-    const isPast = new Date(shift.endsAt).getTime() < planningNow;
-    const stateLabel = shift.status === 'cancelled' ? 'Annulé' : (isPast ? 'Terminé' : 'À venir');
     return `
-    <article class="community-record">
-      <header><div><span>Créneau #${escapeHtml(shift.id)}</span><strong>${escapeHtml(shift.title)}</strong></div>${statusBadge(stateLabel, !isPast && shift.status === 'scheduled')}</header>
+    <article class="community-record" data-shift-row>
+      <header><div><span>Créneau #${escapeHtml(shift.id)}</span><strong>${escapeHtml(shift.title)}</strong></div><div data-shift-badge></div></header>
       <p>${escapeHtml(formatAuditDate(shift.startsAt))} → ${escapeHtml(formatAuditDate(shift.endsAt))}</p>
       <div class="community-response-strip"><span>${escapeHtml(shift.counts.available)} disponibles</span><span>${escapeHtml(shift.counts.maybe)} incertains</span><span>${escapeHtml(shift.counts.unavailable)} indisponibles</span></div>
       <div class="inline-action-row">
-        ${!isPast && shift.status === 'scheduled' ? `<form data-action-form="community-cancel-shift"><input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}"><button class="button button-small button-ghost" type="submit">Annuler ce créneau</button></form>` : ''}
+        ${shift.status === 'scheduled' ? `<form data-action-form="community-cancel-shift"><input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}"><button class="button button-small button-ghost" type="submit">Annuler ce créneau</button></form>` : ''}
         <form data-action-form="community-delete-shift" data-confirm-message="Supprimer définitivement ce créneau du planning ?"><input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}"><button class="button button-small button-ghost" type="submit">Supprimer du planning</button></form>
       </div>
     </article>`;
@@ -5395,7 +5432,7 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
       <div class="community-record-list community-applications-list">${applicationRows || emptyPanel('Aucune candidature reçue.')}</div>
     </section>
     <section class="community-section community-planning">
-      <div class="community-section-heading"><div><span>Planning</span><h3>Créneaux et disponibilités</h3></div><strong>${escapeHtml(upcomingShiftCount)} à venir · ${escapeHtml(planning.shifts.length)} conservé(s)</strong></div>
+      <div class="community-section-heading"><div><span>Planning</span><h3>Créneaux et disponibilités</h3></div><strong data-shift-totals></strong></div>
       <form data-action-form="community-create-shift" class="community-create-form community-shift-form">
         <label><span>Nom du créneau</span><input name="title" maxlength="100" required placeholder="Ex. Service du vendredi soir"></label>
         <label><span>Début</span><input type="datetime-local" name="startsAt" required></label><label><span>Fin</span><input type="datetime-local" name="endsAt" required></label>
@@ -5674,6 +5711,7 @@ function renderDashboard() {
   applyDashboardSubtabs(main);
   attachDashboardHandlers();
   applyDeferredStyles(main);
+  refreshPlanningTimes(main, state.community?.planning?.shifts || []);
   window.NoctigardeDashboardBridge = {
     openSearchResult: openDashboardSearchResult,
     request: api,

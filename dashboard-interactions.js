@@ -34,7 +34,10 @@ async function openDashboardSearchResult(type, id) {
   const views = {
     member: ['audit', 'member'], ticket: ['dossiers', 'registry'], sanction: ['moderation', 'sanctions'],
     language: ['setup', 'base'], roles: ['configuration', 'access'], automod: ['moderation', 'automod'],
-    planning: ['community', 'planning'], reports: ['operations', 'reports'], 'audit-log': ['audit', 'journal']
+    planning: ['community', 'planning'], reports: ['operations', 'reports'], 'audit-log': ['audit', 'journal'],
+    payroll: ['service', 'payroll'], drafts: ['operations', 'announcements'], alerts: ['operations', 'alerts'],
+    recruitment: ['community', 'recruitment'], suggestions: ['community', 'suggestions'], analytics: ['community', 'analytics'],
+    diagnostics: ['moderation', 'automod']
   };
   if (type === 'setting' && id === 'security') {
     $('[data-open-workspace-tools]')?.click();
@@ -50,7 +53,11 @@ async function openDashboardSearchResult(type, id) {
   activeDashboardSubtabs[tab] = subtab;
   if (type === 'member') selectedUserProfile = null;
   renderDashboard();
-  if (type === 'setting') return;
+  if (type === 'setting') {
+    const heading = id === 'diagnostics' && $('[data-permissions-heading]');
+    (heading || $('.dashboard-subtab.is-active'))?.focus();
+    return;
+  }
   let node;
   if (type === 'member') {
     const payload = await api(`/api/guilds/${selectedGuildId}/users/${encodeURIComponent(id)}`);
