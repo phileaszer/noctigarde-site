@@ -5481,8 +5481,8 @@ function renderDashboardSubtabSummary(tabId) {
       <div class="dashboard-subnav-heading"><span>Sommaire</span></div>
       <div class="dashboard-subtabs" role="tablist">
         ${definitions.map(item => `
-          <button type="button" class="dashboard-subtab${item.id === selected ? ' is-active' : ''}" data-dashboard-subtab="${escapeHtml(item.id)}" data-dashboard-subtab-parent="${escapeHtml(tabId)}" role="tab" aria-selected="${item.id === selected ? 'true' : 'false'}">
-            <strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.description)}</small>
+          <button type="button" class="dashboard-subtab${item.id === selected ? ' is-active' : ''}" data-dashboard-subtab="${escapeHtml(item.id)}" data-dashboard-subtab-parent="${escapeHtml(tabId)}" role="tab" aria-selected="${item.id === selected ? 'true' : 'false'}" title="${escapeHtml(item.description || item.label)}">
+            <strong>${escapeHtml(item.label)}</strong>
           </button>
         `).join('')}
       </div>
@@ -5568,6 +5568,7 @@ function renderDashboardNavItem(tab) {
       data-dashboard-tab="${tab.id}" ${tab.id === 'audit' ? 'data-open-subtab="journal"' : ''}
       aria-pressed="${tab.id === activeDashboardTab ? 'true' : 'false'}"
       aria-label="${escapeHtml(`${tab.eyebrow} ${tab.label}`)}"
+      title="${escapeHtml(tab.description || tab.label)}"
     >
       <span class="dashboard-nav-kicker">${escapeHtml(tab.eyebrow)}</span>
       <span class="dashboard-nav-copy">
