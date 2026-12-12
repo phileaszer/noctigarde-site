@@ -3358,8 +3358,19 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
             'Panneau Discord',
             'Choisis le salon où les membres pourront ouvrir un ticket.'
           )}
-          <select name="channelId">${channelOptions}</select>
-          <label>Format du panneau<select name="panelMode"><option value="">Conserver le format actuel (simple si nouveau)</option><option value="simple">Demande d’aide uniquement</option><option value="report">Aide et signalements</option><option value="detailed">Toutes les catégories et formulaires</option></select></label>
+          <label>Salon du bouton<select name="channelId" required>${channelOptions}</select></label>
+          <label>Type de panneau<select name="panelMode">
+            <optgroup label="Un seul bouton">
+              ${['support', 'report', 'recruitment', 'partnership', 'other'].map(type => `<option value="type:${type}">${escapeHtml(dossierTypeLabel(type))}</option>`).join('')}
+            </optgroup>
+            <optgroup label="Panneau général">
+              <option value="" selected>Conserver le format actuel (simple si nouveau)</option>
+              <option value="simple">Demande d’aide uniquement</option>
+              <option value="report">Aide et signalements</option>
+              <option value="detailed">Toutes les catégories et formulaires</option>
+            </optgroup>
+          </select></label>
+          <small class="form-hint">Chaque type peut avoir son propre salon. Republier le même type dans ce salon met son bouton à jour.</small>
           <button class="button" type="submit">Publier le panneau</button>
           ${state.diagnostics?.checks?.length && availableDashboardTabs().some(tab => tab.id === 'moderation')
             ? '<button class="button button-small button-ghost" type="button" data-dashboard-tab="moderation" data-open-permissions>Voir le diagnostic</button>' : ''}
@@ -5684,7 +5695,7 @@ function renderDashboard() {
 
       ${tabPanel('dossiers', () => renderDossiersPanel(
         state,
-        getChannelOptions(),
+        optionList(state.channels, null, 'Choisir un salon'),
         getDossierRoleOptions(),
         premiumBadge,
         premiumTag

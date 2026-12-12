@@ -262,8 +262,8 @@
   }
 
   function translateAttributes(language) {
-    const attrs = ['placeholder', 'aria-label', 'alt', 'title', 'content', 'data-tooltip'];
-    document.querySelectorAll('[placeholder], [aria-label], [alt], [title], meta[content], [data-tooltip]').forEach((element) => {
+    const attrs = ['placeholder', 'aria-label', 'alt', 'title', 'content', 'data-tooltip', 'label'];
+    document.querySelectorAll('[placeholder], [aria-label], [alt], [title], meta[content], [data-tooltip], optgroup[label]').forEach((element) => {
       if (shouldSkip(element)) return;
       attrs.forEach((attr) => {
         if (!element.hasAttribute(attr)) return;
