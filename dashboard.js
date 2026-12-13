@@ -5582,7 +5582,7 @@ function renderDashboardTabs(state) {
   const tabs = availableDashboardTabs(state);
   const activeTab = tabs.find((tab) => tab.id === activeDashboardTab) || tabs[0] || DASHBOARD_TABS[0];
   const tabById = new Map(tabs.map((tab) => [tab.id, tab]));
-  const pinned = ['overview', 'moderation', 'audit'];
+  const navOrder = new Set(['overview', 'moderation', 'audit', ...DASHBOARD_NAV_GROUPS.flatMap(group => group.tabs), ...tabById.keys()]);
   const syncBadge = dashboardHydrating
     ? '<span class="status-badge is-syncing">Actualisation</span>'
     : '';
@@ -5607,19 +5607,9 @@ function renderDashboardTabs(state) {
         <button class="button button-small button-ghost" type="button" data-open-guild-drawer aria-controls="guild-drawer" aria-expanded="false">Changer de serveur</button>
       </div>
       <nav class="task-navigation" aria-label="Sections du dashboard">
-        <div class="task-nav-shortcuts">${pinned.map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}</div>
-        <details class="task-nav-more"><summary>Toutes les rubriques</summary>
         <div class="dashboard-primary-nav">
-        ${DASHBOARD_NAV_GROUPS.map((group) => {
-          const groupTabs = group.tabs.filter(id => !pinned.includes(id)).map(id => tabById.get(id)).filter(Boolean);
-          if (!groupTabs.length) return '';
-          return `
-            <div class="dashboard-nav-group dashboard-nav-group-${group.id}" role="group" aria-label="${escapeHtml(group.label)}">
-              <span class="dashboard-nav-group-heading">${escapeHtml(group.label)}</span>
-              <div class="dashboard-nav-group-items">${groupTabs.map(renderDashboardNavItem).join('')}</div>
-            </div>`;
-        }).join('')}
-        </div></details>
+          ${[...navOrder].map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}
+        </div>
       </nav>
     </section>
   `;
