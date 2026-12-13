@@ -12469,6 +12469,37 @@ h3,
   .home-task-action { max-width: 48%; }
 }
 
+.dashboard-tab-stage .ticket-routing {
+  grid-column: 1 / -1;
+  gap: 12px;
+}
+.ticket-routing h3 { margin: 0; }
+.ticket-routing summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.ticket-routing summary small { display: block; margin-top: 6px; font-weight: 500; overflow-wrap: anywhere; }
+.ticket-routing details[open] summary small { display: none; }
+.ticket-routing details { border-top: 1px solid var(--line); padding-top: 12px; }
+.ticket-routing details form { margin-top: 10px; }
+.dashboard-tab-stage .ticket-routing form[data-action-form] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: none;
+}
+.dashboard-tab-stage .ticket-routing form label {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(0, 3fr);
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ticket-routing select { min-width: 0; text-overflow: ellipsis; }
+.ticket-routing select:has(option:checked:disabled) { border-color: #dfab54; }
+@media (max-width: 760px) {
+  .dashboard-tab-stage .ticket-routing form[data-action-form],
+  .dashboard-tab-stage .ticket-routing form label { grid-template-columns: minmax(0, 1fr); }
+}
 .dashboard-tab-stage .ticket-composer {
   grid-column: 1 / -1;
   min-width: 0;

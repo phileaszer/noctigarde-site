@@ -2819,15 +2819,39 @@ function dossierQuotaText(state) {
     : `${quota.used}/${quota.limit} panneau publié. ${quota.remaining} restant. Historique visible : ${state.dossiers?.historyLimit || 10} tickets.`;
 }
 
-function categoryOptionList(categories = [], selectedId = null) {
-  const options = [`<option value="">Même catégorie que le panneau</option>`];
-
-  for (const category of categories) {
-    const selected = category.id === selectedId ? ' selected' : '';
-    options.push(`<option value="${escapeHtml(category.id)}"${selected}>${escapeHtml(category.name)}</option>`);
-  }
-
-  return options.join('');
+function ticketRouting(state) {
+  const categories = state.categories || [];
+  const types = dossierTypes(state);
+  const overrides = types.map(([key, label]) => {
+    const id = dossierSettingForType(state, key)?.categoryId;
+    if (!id) return '';
+    const category = categories.find(item => item.id === id);
+    return `<small><span${key.startsWith('custom-') ? ' data-i18n-ignore' : ''}>${escapeHtml(label)}</span> : ${category
+      ? `<span data-i18n-ignore>${escapeHtml(category.name)}</span>` : '<span>Catégorie introuvable</span>'}</small>`;
+  }).join('');
+  const row = ([key, label]) => {
+    const selected = dossierSettingForType(state, key)?.categoryId;
+    const missing = selected && !categories.some(category => category.id === selected);
+    return `<form data-action-form="set-dossier-category">
+      <input type="hidden" name="dossierType" value="${escapeHtml(key)}">
+      <label><span${key.startsWith('custom-') ? ' data-i18n-ignore' : ''}>${escapeHtml(label)}</span>
+        <select name="categoryId">
+          <option value="">${key === '*' ? 'Même catégorie que le panneau' : 'Utiliser la catégorie par défaut'}</option>
+          ${missing ? '<option selected disabled>Catégorie introuvable</option>' : ''}
+          ${categories.map(category => `<option data-i18n-ignore value="${escapeHtml(category.id)}"${category.id === selected ? ' selected' : ''}>${escapeHtml(category.name)}</option>`).join('')}
+        </select>
+      </label>
+      <button class="button button-small button-ghost" type="submit">Enregistrer</button>
+    </form>`;
+  };
+  return `<article class="inline-form dossier-explain-card ticket-routing">
+    <h3>Catégorie des nouveaux tickets</h3>
+    ${row(['*', 'Catégorie par défaut'])}
+    <details>
+      <summary><span>Exceptions par type de ticket</span>${overrides}</summary>
+      ${types.map(row).join('')}
+    </details>
+  </article>`;
 }
 
 function dossierSettingForType(state, type) {
@@ -2915,7 +2939,7 @@ function dossierPremiumSettings(state, premiumTag) {
 
   return `
     <article class="inline-form dossier-premium-settings">
-      ${labelHelp('Catégories par type', 'Envoie chaque type de ticket dans une catégorie Discord différente, par exemple recrutement dans une catégorie staff dédiée.')}
+      <h3>Formulaires et délais par type</h3>
       <div class="dossier-category-grid">
         ${types.map(([type, label]) => {
           const setting = dossierSettingForType(state, type);
@@ -2924,11 +2948,6 @@ function dossierPremiumSettings(state, premiumTag) {
           return `
             <section class="dossier-setting-block">
               <strong>${escapeHtml(label)}</strong>
-              <form data-action-form="set-dossier-category">
-                <input type="hidden" name="dossierType" value="${escapeHtml(type)}">
-                <select name="categoryId"${disabled}>${categoryOptionList(state.categories || [], setting?.categoryId || '')}</select>
-                <button class="button button-small" type="submit"${disabled}>Catégorie</button>
-              </form>
               <form data-action-form="set-dossier-questions">
                 <input type="hidden" name="dossierType" value="${escapeHtml(type)}">
                 <textarea name="questionsText" rows="4" maxlength="300" placeholder="Une question obligatoire par ligne, 3 maximum"${disabled}>${escapeHtml(questionsText)}</textarea>
@@ -3374,6 +3393,7 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
       </div>
       ${dossierPermissionAlert(state)}
       <div class="form-grid module-form-grid">
+        ${ticketRouting(state)}
         ${ticketComposer(state, channelOptions)}
         <form data-action-form="publish-dossier-panel">
           ${labelHelp(
@@ -4544,7 +4564,7 @@ function simulationHistory(state) {
         : (result.detail || 'Ce message serait autorisé.');
     }
     if (item.kind === 'dossier') {
-      const destination = result.categoryName || 'catégorie générale';
+      const destination = result.categoryName || 'Même catégorie que le panneau';
       const roles = result.roleNames?.length ? result.roleNames.join(', ') : 'équipe générale';
       return `Destination : ${destination} · Responsables : ${roles}`;
     }
@@ -6270,8 +6290,9 @@ async function runAction(action, data, button = null) {
       body: JSON.stringify({ action, ...data })
     });
     if (dossierArchiveMatches.length) resetTicketSearch();
-    const composer = action === 'create-dossier-type' && $('[data-action-form="publish-custom-dossier-panel"]');
+    const composer = ['create-dossier-type', 'set-dossier-category'].includes(action) && $('[data-action-form="publish-custom-dossier-panel"]');
     const draft = composer && new FormData(composer);
+    const routingOpen = draft && $('.ticket-routing details')?.open;
     currentState = payload.state;
 
     if (previousArchives?.items?.length && currentState?.payrollArchives) {
@@ -6300,12 +6321,16 @@ async function runAction(action, data, button = null) {
     rememberCurrentGuildPreview();
     renderDashboard();
     if (draft) {
+      const routing = $('.ticket-routing details');
+      if (routing && routingOpen) routing.open = true;
       const form = $('[data-action-form="publish-custom-dossier-panel"]');
       if (form) {
         for (const name of ['channelId', 'panelTitle', 'panelDescription']) form.elements[name].value = draft.get(name);
-        const name = data.typeName.normalize('NFKC').trim().replace(/\s+/gu, ' ');
-        const added = currentState.dossiers.settings.find(item => item.customLabel === name)?.type;
-        const selected = new Set([...draft.getAll('panelTypes'), added]);
+        const selected = new Set(draft.getAll('panelTypes'));
+        if (action === 'create-dossier-type') {
+          const name = data.typeName.normalize('NFKC').trim().replace(/\s+/gu, ' ');
+          selected.add(currentState.dossiers.settings.find(item => item.customLabel === name)?.type);
+        }
         for (const box of form.querySelectorAll('[name="panelTypes"]')) box.checked = selected.has(box.value);
       }
     }

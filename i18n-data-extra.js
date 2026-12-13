@@ -1,6 +1,12 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    'Catégorie des nouveaux tickets': 'New ticket category',
+    'Catégorie par défaut': 'Default category',
+    'Utiliser la catégorie par défaut': 'Use the default category',
+    'Catégorie introuvable': 'Category not found',
+    'Exceptions par type de ticket': 'Overrides by ticket type',
+    'Formulaires et délais par type': 'Forms and response times by type',
     'Panneau personnalisé': 'Custom panel',
     'Nouveau type de ticket': 'New ticket type',
     'Type de ticket créé': 'Ticket type created',
