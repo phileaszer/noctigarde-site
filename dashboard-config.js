@@ -129,6 +129,8 @@ const AUDIT_ACTION_LABELS = {
   'archive-payroll': 'Archive des salaires',
   'toggle-payroll-paid': 'Salaire',
   'publish-dossier-panel': 'Bureau d’accueil',
+  'publish-custom-dossier-panel': 'Panneau personnalisé',
+  'create-dossier-type': 'Type de ticket créé',
   'configure-dossier-roles': 'Rôles des tickets',
   'dossier-close': 'Ticket clôturé',
   'dossier-status': 'Statut du ticket',

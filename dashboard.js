@@ -436,6 +436,7 @@ async function customEmbedUploadFromInput(input, label) {
 
 async function actionFormData(form, action) {
   const data = formData(form);
+  if (action === 'publish-custom-dossier-panel') data.panelTypes = new FormData(form).getAll('panelTypes');
 
   if (action === 'save-scheduled-announcement' && data.nextRunAt) {
     const localDate = new Date(data.nextRunAt);
@@ -2755,6 +2756,13 @@ function renderEmbedsPanel(state, channelOptions, pingRoleOptions, premiumBadge)
   `;
 }
 
+function dossierTypes(state) {
+  const custom = (state?.dossiers?.settings || []).filter(setting => setting.customLabel)
+    .map(setting => [setting.type, setting.customLabel]).sort((a, b) => a[1].localeCompare(b[1]));
+  return [['support', 'Support'], ['report', 'Signalement'], ['recruitment', 'Recrutement'],
+    ['partnership', 'Partenariat'], ['other', 'Autre'], ...custom];
+}
+
 function dossierTypeLabel(type) {
   const labels = {
     support: 'Support',
@@ -2767,7 +2775,7 @@ function dossierTypeLabel(type) {
     bug: 'Autre'
   };
 
-  return labels[type] || 'Support';
+  return labels[type] || currentState?.dossiers?.settings?.find(item => item.type === type)?.customLabel || 'Ticket';
 }
 
 function dossierStatusLabel(status) {
@@ -2827,13 +2835,7 @@ function dossierSettingForType(state, type) {
 }
 
 function dossierTypeRolesSettings(state) {
-  const types = [
-    ['support', 'Support'],
-    ['report', 'Signalement'],
-    ['recruitment', 'Recrutement'],
-    ['partnership', 'Partenariat'],
-    ['other', 'Autre']
-  ];
+  const types = dossierTypes(state);
 
   return `
     <article class="inline-form dossier-type-roles">
@@ -2908,13 +2910,7 @@ function dossierTypeRolesSettings(state) {
 }
 
 function dossierPremiumSettings(state, premiumTag) {
-  const types = [
-    ['support', 'Support'],
-    ['report', 'Signalement'],
-    ['recruitment', 'Recrutement'],
-    ['partnership', 'Partenariat'],
-    ['other', 'Autre']
-  ];
+  const types = dossierTypes(state);
   const disabled = state.advanced ? '' : ' disabled';
 
   return `
@@ -2956,11 +2952,7 @@ function dossierTemplatesPanel(state, premiumTag) {
   const templates = state.dossiers?.templates || [];
   const typeOptions = [
     ['', 'Tous les tickets'],
-    ['support', 'Support'],
-    ['report', 'Signalement'],
-    ['recruitment', 'Recrutement'],
-    ['partnership', 'Partenariat'],
-    ['other', 'Autre']
+    ...dossierTypes(state)
   ].map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('');
 
   return `
@@ -3152,7 +3144,7 @@ function dossierFiltersPanel(state) {
         <label>Nature</label>
         <select name="type">
           <option value="">Toutes</option>
-          ${['support', 'report', 'recruitment', 'partnership', 'other'].map(type => `<option value="${type}"${dossierFilters.type === type ? ' selected' : ''}>${escapeHtml(dossierTypeLabel(type))}</option>`).join('')}
+          ${dossierTypes(state).map(([type, label]) => `<option value="${escapeHtml(type)}"${dossierFilters.type === type ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('')}
         </select>
       </div>
       <div class="audit-field">
@@ -3341,6 +3333,35 @@ function dossierList(state) {
   <details class="ticket-filters" ${Object.values(dossierFilters).some(Boolean) ? 'open' : ''}><summary>Recherche et filtres</summary>${dossierFiltersPanel(state)}</details>`;
 }
 
+function ticketComposer(state, channelOptions) {
+  return `
+    <article class="inline-form dossier-explain-card ticket-composer">
+      <header><h3>Panneau personnalisé</h3>
+        <form data-action-form="create-dossier-type">
+          <label><span>Nouveau type de ticket</span><input name="typeName" required maxlength="40" placeholder="Ex. Demande de formation"></label>
+          <button type="submit" class="button button-small button-ghost">Ajouter le type</button>
+        </form>
+      </header>
+      <form data-action-form="publish-custom-dossier-panel">
+        <div class="ticket-content">
+          <label>Salon de publication<select name="channelId" required>${channelOptions}</select></label>
+          <label>Titre du panneau<input name="panelTitle" maxlength="100" required></label>
+          <label>Description facultative<textarea name="panelDescription" rows="3" maxlength="1500"></textarea></label>
+        </div>
+        <fieldset>
+          <legend>Boutons du panneau</legend>
+          <div class="ticket-choices">
+            ${dossierTypes(state).map(([type, label]) => `
+              <label><input type="checkbox" name="panelTypes" value="${escapeHtml(type)}">
+                <span${type.startsWith('custom-') ? ' data-i18n-ignore' : ''}>${escapeHtml(label)}</span></label>`).join('')}
+          </div>
+          <small class="form-hint">De 1 à 25 boutons. Chaque publication crée un nouveau panneau, même dans le même salon.</small>
+        </fieldset>
+        <button class="button" type="submit">Publier un nouveau panneau</button>
+      </form>
+    </article>`;
+}
+
 function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumBadge, premiumTag) {
   return `
     <section class="dashboard-panel module-panel dossiers-panel" id="dossiers">
@@ -3353,21 +3374,22 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
       </div>
       ${dossierPermissionAlert(state)}
       <div class="form-grid module-form-grid">
+        ${ticketComposer(state, channelOptions)}
         <form data-action-form="publish-dossier-panel">
           ${labelHelp(
-            'Panneau Discord',
+            'Publication rapide',
             'Choisis le salon où les membres pourront ouvrir un ticket.'
           )}
           <label>Salon du bouton<select name="channelId" required>${channelOptions}</select></label>
           <label>Type de panneau<select name="panelMode">
             <optgroup label="Un seul bouton">
-              ${['support', 'report', 'recruitment', 'partnership', 'other'].map(type => `<option value="type:${type}">${escapeHtml(dossierTypeLabel(type))}</option>`).join('')}
+              ${dossierTypes(state).map(([type, label]) => `<option value="type:${escapeHtml(type)}">${escapeHtml(label)}</option>`).join('')}
             </optgroup>
             <optgroup label="Panneau général">
               <option value="" selected>Conserver le format actuel (simple si nouveau)</option>
               <option value="simple">Demande d’aide uniquement</option>
               <option value="report">Aide et signalements</option>
-              <option value="detailed">Toutes les catégories et formulaires</option>
+              <option value="detailed">Les cinq types par défaut</option>
             </optgroup>
           </select></label>
           <small class="form-hint">Chaque type peut avoir son propre salon. Republier le même type dans ce salon met son bouton à jour.</small>
@@ -4658,7 +4680,7 @@ function renderOperationsPanel(state, channelOptions, premiumBadge, premiumTag) 
             <form class="simulation-test" data-action-form="run-simulation">
               <input type="hidden" name="kind" value="dossier">
               <div class="simulation-test-heading"><span>02</span><div><h4>Ticket privé</h4><p>Affiche la catégorie, les responsables et le formulaire prévus.</p></div></div>
-              <label><span>Nature du ticket</span><select name="type"><option value="support">Support</option><option value="report">Signalement</option><option value="recruitment">Recrutement</option><option value="partnership">Partenariat</option><option value="other">Autre</option></select></label>
+              <label><span>Nature du ticket</span><select name="type">${dossierTypes(state).map(([key, label]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`).join('')}</select></label>
               <button class="button" type="submit">Vérifier le ticket</button>
             </form>
             <form class="simulation-test" data-action-form="run-simulation">
@@ -6248,6 +6270,8 @@ async function runAction(action, data, button = null) {
       body: JSON.stringify({ action, ...data })
     });
     if (dossierArchiveMatches.length) resetTicketSearch();
+    const composer = action === 'create-dossier-type' && $('[data-action-form="publish-custom-dossier-panel"]');
+    const draft = composer && new FormData(composer);
     currentState = payload.state;
 
     if (previousArchives?.items?.length && currentState?.payrollArchives) {
@@ -6275,6 +6299,16 @@ async function runAction(action, data, button = null) {
     dashboardHydrating = false;
     rememberCurrentGuildPreview();
     renderDashboard();
+    if (draft) {
+      const form = $('[data-action-form="publish-custom-dossier-panel"]');
+      if (form) {
+        for (const name of ['channelId', 'panelTitle', 'panelDescription']) form.elements[name].value = draft.get(name);
+        const name = data.typeName.normalize('NFKC').trim().replace(/\s+/gu, ' ');
+        const added = currentState.dossiers.settings.find(item => item.customLabel === name)?.type;
+        const selected = new Set([...draft.getAll('panelTypes'), added]);
+        for (const box of form.querySelectorAll('[name="panelTypes"]')) box.checked = selected.has(box.value);
+      }
+    }
     renderGuilds();
     toast(payload.message || 'Action terminée.');
   } catch (error) {

@@ -12468,3 +12468,68 @@ h3,
   .home-task { gap: 8px; padding-inline: 2px; }
   .home-task-action { max-width: 48%; }
 }
+
+.dashboard-tab-stage .ticket-composer {
+  grid-column: 1 / -1;
+  min-width: 0;
+  gap: 18px;
+}
+.ticket-composer > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ticket-composer h3 { margin: 0; }
+.dashboard-tab-stage .ticket-composer form[data-action-form] {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  gap: 14px;
+}
+.ticket-composer header form { grid-template-columns: minmax(0, 280px) auto; align-items: end; }
+.ticket-composer > form { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.ticket-composer > form > button { grid-column: 1 / -1; }
+.ticket-composer .ticket-content { display: grid; gap: 12px; min-width: 0; }
+.ticket-composer .ticket-content textarea { min-height: 82px; resize: vertical; }
+.ticket-composer fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
+.ticket-composer legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
+.ticket-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+  max-height: 260px;
+  overflow: auto;
+}
+.dashboard-tab-stage .ticket-choices label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ticket-choices label:hover { background: var(--line); }
+.ticket-choices label:has(:checked) { border-color: var(--cyan); color: var(--cyan); }
+.dashboard-tab-stage .ticket-choices input[type="checkbox"] {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--cyan);
+}
+@media (max-width: 760px) {
+  .ticket-composer > form, .ticket-composer header form { grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .ticket-composer > form > button { max-width: 100%; white-space: normal; }
+}

@@ -1,6 +1,19 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    'Panneau personnalisé': 'Custom panel',
+    'Nouveau type de ticket': 'New ticket type',
+    'Type de ticket créé': 'Ticket type created',
+    'Ajouter le type': 'Add type',
+    'Ex. Demande de formation': 'E.g. Training request',
+    'Salon de publication': 'Publishing channel',
+    'Titre du panneau': 'Panel title',
+    'Description facultative': 'Optional description',
+    'Boutons du panneau': 'Panel buttons',
+    'De 1 à 25 boutons. Chaque publication crée un nouveau panneau, même dans le même salon.': 'Choose 1 to 25 buttons. Each post creates a new panel, even in the same channel.',
+    'Publier un nouveau panneau': 'Publish a new panel',
+    'Publication rapide': 'Quick publish',
+    'Les cinq types par défaut': 'The five default types',
     "Diagnostic des permissions": "Permission diagnostics",
     "Logs du serveur": "Server logs",
     "Configurer le salon des logs": "Set up the log channel",
