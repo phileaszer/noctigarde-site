@@ -1,6 +1,19 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    'Sans emoji': 'No emoji',
+    'Type de ticket modifié': 'Ticket type updated',
+    'Type de ticket supprimé': 'Ticket type deleted',
+    'Panneau de tickets modifié': 'Ticket panel updated',
+    'Panneau de tickets supprimé': 'Ticket panel deleted',
+    'Panneaux publiés': 'Published panels',
+    'Types personnalisés': 'Custom types',
+    'Nom du type': 'Type name',
+    'Emoji facultatif': 'Optional emoji',
+    'Mettre à jour sur Discord': 'Update on Discord',
+    'Supprimer ce panneau de Discord ? Les tickets ouverts resteront accessibles.': 'Delete this Discord panel? Open tickets will remain accessible.',
+    'Supprimer ce type de ticket ? Les tickets existants seront conservés.': 'Delete this ticket type? Existing tickets will be kept.',
+    'Mettre à jour ce type et ses boutons sur les panneaux publiés ?': 'Update this type and its buttons on published panels?',
     'Catégorie des nouveaux tickets': 'New ticket category',
     'Catégorie par défaut': 'Default category',
     'Utiliser la catégorie par défaut': 'Use the default category',

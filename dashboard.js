@@ -436,7 +436,10 @@ async function customEmbedUploadFromInput(input, label) {
 
 async function actionFormData(form, action) {
   const data = formData(form);
-  if (action === 'publish-custom-dossier-panel') data.panelTypes = new FormData(form).getAll('panelTypes');
+  if (action === 'publish-custom-dossier-panel' || action === 'edit-dossier-panel') {
+    data.panelTypes = new FormData(form).getAll('panelTypes');
+    data.buttonEmojis = ticketEmojiValues(form);
+  }
 
   if (action === 'save-scheduled-announcement' && data.nextRunAt) {
     const localDate = new Date(data.nextRunAt);
@@ -2757,7 +2760,7 @@ function renderEmbedsPanel(state, channelOptions, pingRoleOptions, premiumBadge)
 }
 
 function dossierTypes(state) {
-  const custom = (state?.dossiers?.settings || []).filter(setting => setting.customLabel)
+  const custom = (state?.dossiers?.settings || []).filter(setting => setting.customLabel && !setting.retired)
     .map(setting => [setting.type, setting.customLabel]).sort((a, b) => a[1].localeCompare(b[1]));
   return [['support', 'Support'], ['report', 'Signalement'], ['recruitment', 'Recrutement'],
     ['partnership', 'Partenariat'], ['other', 'Autre'], ...custom];
@@ -3358,6 +3361,7 @@ function ticketComposer(state, channelOptions) {
       <header><h3>Panneau personnalisé</h3>
         <form data-action-form="create-dossier-type">
           <label><span>Nouveau type de ticket</span><input name="typeName" required maxlength="40" placeholder="Ex. Demande de formation"></label>
+          <label><span>Emoji facultatif</span><input name="typeEmoji" maxlength="32" placeholder="Emoji"></label>
           <button type="submit" class="button button-small button-ghost">Ajouter le type</button>
         </form>
       </header>
@@ -3369,11 +3373,7 @@ function ticketComposer(state, channelOptions) {
         </div>
         <fieldset>
           <legend>Boutons du panneau</legend>
-          <div class="ticket-choices">
-            ${dossierTypes(state).map(([type, label]) => `
-              <label><input type="checkbox" name="panelTypes" value="${escapeHtml(type)}">
-                <span${type.startsWith('custom-') ? ' data-i18n-ignore' : ''}>${escapeHtml(label)}</span></label>`).join('')}
-          </div>
+          ${ticketChoices(state)}
           <small class="form-hint">De 1 à 25 boutons. Chaque publication crée un nouveau panneau, même dans le même salon.</small>
         </fieldset>
         <button class="button" type="submit">Publier un nouveau panneau</button>
@@ -3394,6 +3394,7 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
       ${dossierPermissionAlert(state)}
       <div class="form-grid module-form-grid">
         ${ticketRouting(state)}
+        ${ticketManager(state)}
         ${ticketComposer(state, channelOptions)}
         <form data-action-form="publish-dossier-panel">
           ${labelHelp(
@@ -3413,6 +3414,7 @@ function renderDossiersPanel(state, channelOptions, dossierRoleOptions, premiumB
             </optgroup>
           </select></label>
           <small class="form-hint">Chaque type peut avoir son propre salon. Republier le même type dans ce salon met son bouton à jour.</small>
+          <label class="ticket-no-emoji"><input type="checkbox" name="noEmoji" value="yes">Sans emoji</label>
           <button class="button" type="submit">Publier le panneau</button>
           ${state.diagnostics?.checks?.length && availableDashboardTabs().some(tab => tab.id === 'moderation')
             ? '<button class="button button-small button-ghost" type="button" data-dashboard-tab="moderation" data-open-permissions>Voir le diagnostic</button>' : ''}
@@ -6290,8 +6292,11 @@ async function runAction(action, data, button = null) {
       body: JSON.stringify({ action, ...data })
     });
     if (dossierArchiveMatches.length) resetTicketSearch();
-    const composer = ['create-dossier-type', 'set-dossier-category'].includes(action) && $('[data-action-form="publish-custom-dossier-panel"]');
+    const composer = ['create-dossier-type', 'set-dossier-category', 'edit-dossier-type', 'delete-dossier-type',
+      'edit-dossier-panel', 'delete-dossier-panel'].includes(action) && $('[data-action-form="publish-custom-dossier-panel"]');
     const draft = composer && new FormData(composer);
+    const draftEmojis = draft && ticketEmojiValues(composer);
+    const openLists = draft ? $$('[data-ticket-list][open]').map(list => list.dataset.ticketList) : [];
     const routingOpen = draft && $('.ticket-routing details')?.open;
     currentState = payload.state;
 
@@ -6321,6 +6326,10 @@ async function runAction(action, data, button = null) {
     rememberCurrentGuildPreview();
     renderDashboard();
     if (draft) {
+      for (const kind of openLists) {
+        const list = $(`[data-ticket-list="${kind}"]`);
+        if (list) list.open = true;
+      }
       const routing = $('.ticket-routing details');
       if (routing && routingOpen) routing.open = true;
       const form = $('[data-action-form="publish-custom-dossier-panel"]');
@@ -6332,6 +6341,10 @@ async function runAction(action, data, button = null) {
           selected.add(currentState.dossiers.settings.find(item => item.customLabel === name)?.type);
         }
         for (const box of form.querySelectorAll('[name="panelTypes"]')) box.checked = selected.has(box.value);
+        for (const input of form.querySelectorAll('[data-button-emoji]')) {
+          const type = input.dataset.buttonEmoji;
+          if (draftEmojis[type] !== undefined && !(action === 'edit-dossier-type' && type === data.dossierType)) input.value = draftEmojis[type];
+        }
       }
     }
     renderGuilds();
