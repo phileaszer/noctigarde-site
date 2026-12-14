@@ -10,6 +10,12 @@
     dossiers: ['Tickets', 'Tickets'], moderation: ['Modération', 'Moderation'], embeds: ['Annonces', 'Announcements'],
     operations: ['Pilotage', 'Operations'], audit: ['Logs', 'Logs']
   };
+  function order(state, original) {
+    const models = state.workspaceTools?.models;
+    if (!models?.enabled) return [...original];
+    const preferred = models.teams.flatMap(team => team.priorities || []).filter(key => models.tabs.includes(key));
+    return [...new Set(['overview', ...preferred, ...[...original].filter(key => visible(state, key)), ...original])];
+  }
   function visible(state, tab) {
     const models = state.workspaceTools?.models;
     return !models?.enabled || !Object.hasOwn(labels, tab) || models.tabs.includes(tab);
@@ -49,38 +55,60 @@
     let cleanup;
     let busy = false;
     let lastTeams;
+    let stage = 1;
+    let library = [];
+    let undo;
+    function step(number) {
+      stage = number;
+      for (const el of all('[data-stage]')) el.hidden = Number(el.dataset.stage) !== number;
+      for (const item of all('[data-step]')) item.setAttribute('aria-current', Number(item.dataset.step) === number ? 'step' : 'false');
+      const scroller = host.closest('.workspace-dialog-body');
+      if (scroller) scroller.scrollTop = 0;
+    }
     function render(prefs) {
       lastTeams = prefs.teams;
       plan = null;
-      host.innerHTML = `<div class="model-grid model-teams">${teams.map(team =>
+      host.innerHTML = `<ol class="model-progress">${[t('Modèles','Models'), t('Réglages','Settings'), t('Aperçu','Preview')].map((text, i) =>
+        `<li data-step="${i+1}">${i+1}. ${text}</li>`).join('')}</ol>
+        <div data-stage="1"><div class="model-grid model-teams">${teams.map(team =>
         check('teams', team.id, team.name, prefs.teams.includes(team.id), team.kinds.join(' · '))).join('')}</div>
         <div data-custom class="model-grid">
           <label>${t('Nom du modèle', 'Model name')}<input maxlength="40" name="customName" value="${escape(prefs.customName)}"></label>
           <label>${t('Rubriques du registre, une par ligne', 'Register categories, one per line')}
             <textarea name="customFields" rows="3" maxlength="400">${escape(prefs.customFields.split('|').join('\n'))}</textarea></label>
         </div>
+        <div class="model-actions">
+          ${button('preview', t('Personnaliser', 'Customize'), true)}
+          ${button('library', t('Ma bibliothèque', 'My library'))}
+          ${button('history', t('Installations', 'Installations'))}
+          ${button('check', t('Vérifier', 'Run checks'))}
+          ${button('cleanup-preview', t('Retirer les salons créés', 'Remove created channels'))}
+        </div><div data-utility></div></div>
+        <div data-stage="2" hidden>
         <details data-options><summary>${t('Salons partagés', 'Shared channels')} <small data-count></small></summary>
           <div class="model-grid">${channels.map(c => check('channels', c.key, '#' + c.name, prefs.channels.includes(c.key))).join('')}</div>
         </details>
-        <details data-options><summary>${t('Rubriques visibles et salaires horaires', 'Visible tabs and hourly salaries')}</summary>
+        <details data-options><summary>${t('Rubriques prioritaires et salaires horaires', 'Priority tabs and hourly salaries')}</summary>
           <div class="model-grid">${modules.map(id => check('tabs', id, t(...labels[id]), prefs.tabs.includes(id))).join('')}</div>
           <p>${t('Les services métier et leurs salaires sont séparés du registre général.', 'Team shifts and salaries are separate from the main register.')}</p>
           <div class="model-grid">${teams.map(team => `<label>${escape(team.name)}
             <input data-rate="${team.id}" type="number" min="0" max="1000000" required value="${escape(prefs.rates[team.id] ?? 0)}"></label>`).join('')}</div>
         </details>
-        <div class="model-actions">
-          ${button('preview', t('Prévisualiser', 'Preview'), true)}
-          ${button('export', t('Exporter', 'Export'))}${button('import', t('Importer', 'Import'))}
-          <input type="file" accept=".json" hidden>
-          ${button('cleanup-preview', t('Retirer les salons créés', 'Remove created channels'))}
-        </div>
-        <div data-plan></div><p role="alert"></p>`;
+        <div data-plan></div></div><div data-stage="3" hidden></div><p role="alert"></p>`;
       sync();
+      step(1);
     }
     function sync() {
       const selected = checked('teams');
       const before = suggestions(lastTeams);
       const after = suggestions(selected);
+      if (!lastTeams.length && selected.length && !models.enabled) {
+        const priorities = teams.filter(team => selected.includes(team.id)).flatMap(team => team.priorities);
+        for (const box of all('input[name=tabs]')) box.checked = !priorities.length || priorities.includes(box.value);
+      }
+      if (lastTeams.length) for (const team of teams.filter(item => selected.includes(item.id) && !lastTeams.includes(item.id))) {
+        for (const box of all('input[name=tabs]')) if (team.priorities.includes(box.value)) box.checked = true;
+      }
       for (const box of all('input[name="channels"]')) {
         if (after.has(box.value) !== before.has(box.value)) box.checked = after.has(box.value);
       }
@@ -112,7 +140,7 @@
         ...row.options.map(o => [o.id, (o.suggested ? t('Reconnu', 'Matched') : t('Utiliser', 'Use')) + ' · ' + o.label]),
         ['skip', t('Ignorer', 'Skip')]
       ].map(([id, label]) => `<option value="${escape(id)}" ${id === row.selected ? 'selected' : ''}>${escape(label)}</option>`).join('');
-      find('[data-plan]').innerHTML = `<h3>${t('Avant validation', 'Review changes')}</h3>
+      find('[data-plan]').innerHTML = `<h3>${t('Salons et accès', 'Channels and access')}</h3>
         <p>${result.prefs.teams.length
           ? t('Les rôles choisis donnent accès aux registres de leur équipe. Les nouveaux salons sont privés. Aucun droit existant ne change.',
             'Selected roles grant access to their team register. New channels are private. Existing permissions stay unchanged.')
@@ -122,8 +150,34 @@
           ${row.conflict ? `<small>${row.duplicate ? t('Déjà utilisé', 'Already used') : t('À vérifier', 'Check this choice')}</small>` : ''}</span>
           <select data-choice="${escape(row.key)}" aria-invalid="${row.conflict}">${options(row)}</select></label>`).join('')}
         ${result.extras.map(e => check('extras', e.key, e.name, previousExtras.includes(e.key))).join('')}
-        <div class="model-actions">${button('apply', t('Appliquer', 'Apply'), true)}</div>`;
-      find('[data-model-action=apply]').disabled = result.rows.some(row => row.conflict);
+        <div class="model-actions">${button('back', t('Retour', 'Back'))}${button('review', t('Prévisualiser', 'Preview'), true)}</div>`;
+      find('[data-model-action=review]').disabled = result.rows.some(row => row.conflict);
+    }
+    function review() {
+      const get = row => row.options.find(o => o.id === row.selected);
+      const text = row => get(row)?.name || row.name;
+      const category = plan.rows.find(row => row.kind === 'category' && row.selected !== 'skip');
+      const groups = new Map();
+      const ignored = t('Ignorés', 'Skipped');
+      for (const row of plan.rows) {
+        const group = row.selected === 'skip' ? ignored : row.kind === 'role' ? t('Rôles', 'Roles') :
+          row.kind === 'category' ? text(row) : get(row)?.parent || (row.selected === 'create' && category ? text(category) : t('Sans catégorie', 'No category'));
+        if (!groups.has(group)) groups.set(group, []);
+        groups.get(group).push(row);
+      }
+      const tree = [...groups].map(([group, list]) => {
+        const folder = list.find(r => r.kind === 'category' && r.selected !== 'skip');
+        const status = row => row.selected === 'skip' ? '' : row.selected === 'create' ?
+          `<strong>${t('Nouveau', 'New')}</strong>` : `<small>${t('Réutilisé', 'Reused')}</small>`;
+        return `<section><h4>${escape(group)} ${folder ? status(folder) : ''}</h4>
+          ${list.filter(r => r !== folder).map(row => `<div><span>${row.kind === 'role' ? '@' : '#'}${escape(text(row))}</span>${status(row)}</div>`).join('')}</section>`;
+      }).join('');
+      find('[data-stage="3"]').innerHTML = `<h3>${escape(state.guild.name)}</h3>
+        <div class="model-tree">${tree || t('Aucune création sur Discord.', 'Nothing to create in Discord.')}</div>
+        ${plan.prefs.teams.map(id => `<p>${escape(id === 'custom' && plan.prefs.customName || teams.find(x => x.id === id).name)} · ${plan.prefs.rates[id]} / h</p>`).join('')}
+        ${plan.extras.filter(e => checked('extras').includes(e.key)).map(e => `<p>${escape(e.name)}</p>`).join('')}
+        <div class="model-actions">${button('settings', t('Retour', 'Back'))}${button('apply', t('Appliquer', 'Apply'), true)}</div>`;
+      step(3);
     }
     async function run(task) {
       if (busy) return;
@@ -136,19 +190,19 @@
         find('[role=alert]').scrollIntoView({ block: 'nearest' });
       } finally { host.inert = false; busy = false; }
     }
-    async function preview() {
-      const values = choices();
+    async function preview(reset = false) {
+      const values = reset ? {} : choices();
       const extras = checked('extras');
       const first = !plan;
       plan = null;
-      if (find('[data-model-action=apply]')) find('[data-model-action=apply]').disabled = true;
+      if (find('[data-model-action=review]')) find('[data-model-action=review]').disabled = true;
       plan = await send(guildId, { operation: 'preview', ...prefs(), choices: values });
       showPlan(plan, extras);
-      if (first) find('[data-plan]').scrollIntoView({ block: 'start' });
+      if (first && stage !== 2) step(2);
     }
     async function showCleanup() {
       plan = null;
-      const target = find('[data-plan]');
+      const target = find('[data-utility]');
       target.replaceChildren();
       cleanup = await send(guildId, { operation: 'cleanup-preview' });
       const { rooms } = cleanup;
@@ -198,20 +252,86 @@
         '\n\n' + names.join('\n'))) return;
       const result = await send(guildId, { operation: 'cleanup', fingerprint: cleanup.fingerprint, ids, confirmation: 'SUPPRIMER' });
       if (bridge().guildId !== guildId) return;
-      find('[data-plan]').replaceChildren();
+      find('[data-utility]').replaceChildren();
       await bridge().refresh();
       toast(t('Éléments supprimés : ', 'Removed: ') + result.removed +
         (result.failed.length ? t(' · Conservés : ', ' · Kept: ') + result.failed.join(', ') : ''), result.failed.length ? 'error' : 'success');
     }
+    function utility(markup) {
+      const target = find('[data-utility]');
+      target.innerHTML = markup;
+      target.scrollIntoView({ block: 'nearest' });
+    }
+    async function showLibrary(operation, index) {
+      const name = operation === 'library-save' ? find('[data-library-name]').value.trim() : library[index]?.name;
+      if (operation === 'library-save' && !name) throw new Error(t('Donne un nom au modèle.', 'Enter a model name.'));
+      if (operation === 'library-save' && library.some(item => item.name === name) &&
+          !confirm(t('Remplacer ce modèle ?', 'Replace this model?'))) return;
+      if (operation === 'library-delete' && !confirm(t('Retirer de la bibliothèque : ', 'Remove from library: ') + name + ' ?')) return;
+      library = (await send(guildId, { operation, name, ...(operation === 'library-save' ? prefs() : {}) })).items;
+      utility(`<h3>${t('Ma bibliothèque', 'My library')}</h3>
+        <div class="model-actions"><input data-library-name maxlength="50" aria-label="${t('Nom du modèle', 'Model name')}" placeholder="${t('Nom du modèle', 'Model name')}">
+          ${button('library-save', t('Enregistrer la sélection', 'Save selection'), true)}</div>
+        ${library.map((item, i) => `<div class="model-actions" data-index="${i}"><strong>${escape(item.name)}</strong>
+          ${button('load', t('Charger', 'Load'))}${button('library-delete', t('Supprimer', 'Delete'))}</div>`).join('')}
+        <details><summary>JSON</summary><div class="model-actions">
+          ${button('export', t('Exporter', 'Export'))}${button('import', t('Importer', 'Import'))}
+          <input type="file" accept=".json" hidden></div></details>`);
+    }
+    async function showHistory() {
+      const { items } = await send(guildId, { operation: 'history' });
+      utility(`<h3>${t('Installations récentes', 'Recent installations')}</h3>
+        ${items.map((item, i) => `<div class="model-row"><span>${escape(item.teams.join(' + ') || t('Sans modèle', 'No model'))}
+          ${item.partial ? t(' · Interrompue', ' · Interrupted') : ''}<br><small>${new Date(item.at).toLocaleString(document.documentElement.lang)}</small></span>
+          ${i ? '' : `<span data-install="${escape(item.id)}">${button('undo-preview', t('Annuler cette installation', 'Undo installation'))}</span>`}</div>`).join('') || t('Aucune installation enregistrée.', 'No recorded installations.')}`);
+    }
+    async function showUndo(id) {
+      undo = { id, ...await send(guildId, { operation: 'undo-preview', id }) };
+      const types = { channel: '#', category: t('Catégorie', 'Category'), role: '@', draft: t('Brouillon', 'Draft'),
+        panel: t('Panneau', 'Panel'), restore: t('Panneau', 'Panel') };
+      utility(`<h3>${t('Retour à : ', 'Restore: ')}${escape(undo.restore.join(' + ') || t('Sans modèle', 'No model'))}</h3>
+        ${undo.items.map(item => `<div class="model-row"><span>${types[item.type]} ${escape(item.name)}</span><strong>
+          ${item.blocked ? t('Conservé', 'Kept') : item.type === 'restore' ? t('Restauré', 'Restored') : t('Supprimé', 'Removed')}</strong></div>`).join('')}
+        <p>${t('Les messages des salons supprimés seront perdus. Les registres et les heures restent enregistrés.',
+          'Messages in deleted channels will be lost. Records and shifts are retained.')}</p>
+        <div class="model-actions">${button('history', t('Retour', 'Back'))}${button('undo', t('Confirmer l’annulation', 'Confirm rollback'))}</div>`);
+    }
+    function showChecks(checks, message = '') {
+      const statuses = { ok: 'OK', managers: t('Responsables uniquement', 'Managers only'), missing: t('Introuvable', 'Missing'),
+        moved: t('Autre salon', 'Different channel'), permissions: t('Permissions à vérifier', 'Check permissions'),
+        changed: t('À actualiser', 'Out of date') };
+      const types = { channel: t('Salon', 'Channel'), role: t('Rôle', 'Role'), panel: t('Panneau', 'Panel') };
+      const issues = checks.filter(c => !['ok','managers'].includes(c.status));
+      const row = c => `<div class="model-row"><span>${types[c.type]} · ${escape(c.name)}</span>
+        <span data-check="${checks.indexOf(c)}">${statuses[c.status]} ${c.repair ? button('repair', t('Republier', 'Republish')) :
+          c.key && c.status === 'missing' ? button('resolve', t('Corriger', 'Fix')) : ''}</span></div>`;
+      utility(`<h3>${t('Vérification', 'Checks')} · ${checks.length - issues.length}/${checks.length}</h3>
+        ${message ? `<p>${escape(message)}</p>` : ''}
+        ${issues.map(row).join('')}
+        ${issues.length ? button('fix', t('Revoir les associations', 'Review assignments')) : ''}
+        ${checks.length ? `<details><summary>${t('Tous les contrôles', 'All checks')}</summary>${checks.filter(c => !issues.includes(c)).map(row).join('')}</details>` :
+          t('Aucun modèle actif.', 'No active models.')}`);
+      host.checks = checks;
+    }
+    async function refreshWithChecks(result, message) {
+      await bridge().refresh();
+      if (bridge().guildId !== guildId) return;
+      if (!result.checks) return toast(message);
+      document.querySelector('.control-status [data-open-workspace-tools]')?.click();
+      document.querySelector('[data-model-editor]')?.showChecks?.(result.checks, message);
+    }
+    host.showChecks = showChecks;
     host.oninput = event => {
       if (event.target.matches('[name=room], [name=allRooms]')) return syncCleanup(event.target.name === 'allRooms');
-      if (event.target.matches('[data-choice], [name=extras], [type=file]')) return;
-      plan = null;
-      find('[data-plan]').replaceChildren();
+      if (event.target.matches('[data-choice], [name=extras], [type=file], [data-utility] *')) return;
+      if (stage === 1) {
+        plan = null;
+        find('[data-plan]').replaceChildren();
+      }
       sync();
     };
     host.onchange = event => {
-      if (event.target.matches('[data-choice]')) return run(preview);
+      if (event.target.matches('[data-choice], [name=channels]')) return run(() => preview());
       const file = event.target.files?.[0];
       if (!file) return;
       run(async () => {
@@ -227,22 +347,60 @@
       });
     };
     host.onclick = event => {
-      const key = event.target.closest('[data-model-action]')?.dataset.modelAction;
+      const control = event.target.closest('[data-model-action]');
+      const key = control?.dataset.modelAction;
       if (!key || busy) return;
       if (key === 'import') return find('[type=file]').click();
       run(async () => {
+        const index = control.closest('[data-index]')?.dataset.index;
+        if (key.startsWith('library')) return showLibrary(key, index);
+        if (key === 'load') return render(library[index].prefs);
+        if (key === 'history') return showHistory();
+        if (key === 'undo-preview') return showUndo(control.closest('[data-install]').dataset.install);
+        if (key === 'undo') {
+          if (!confirm(t('Restaurer les réglages et supprimer définitivement les éléments indiqués ?',
+            'Restore settings and permanently delete the listed items?'))) return;
+          const result = await send(guildId, { operation: key, id: undo.id, fingerprint: undo.fingerprint, confirmation: 'ANNULER' });
+          return refreshWithChecks(result, t('Réglages restaurés.', 'Settings restored.') +
+            (result.kept.length ? t(' Conservés : ', ' Kept: ') + result.kept.join(', ') : ''));
+        }
+        if (key === 'check') return showChecks((await send(guildId, { operation: key })).checks);
+        if (key === 'fix') { render(models.preferences); return preview(true); }
+        if (key === 'resolve') {
+          const item = host.checks[control.closest('[data-check]').dataset.check];
+          render(models.preferences);
+          await preview(true);
+          const field = all('[data-choice]').find(node => node.dataset.choice === item.key);
+          if (field) {
+            field.scrollIntoView({ block: 'center' });
+            field.closest('label').classList.add('model-target');
+          }
+          return;
+        }
+        if (key === 'repair') {
+          const item = host.checks[control.closest('[data-check]').dataset.check];
+          if (!confirm(t('Republier le panneau dans ', 'Republish the panel in ') + item.name + ' ?')) return;
+          const result = await send(guildId, { operation: key, panel: item.repair, message: item.message, channel: item.channel });
+          return showChecks(result.checks);
+        }
         if (key === 'export') return download(new Blob([JSON.stringify(prefs())], { type: 'application/json' }), 'noctigarde-model.json');
-        if (key === 'preview') return preview();
+        if (key === 'preview') return preview(true);
+        if (key === 'review') {
+          await preview();
+          if (!plan.rows.some(r => r.conflict)) review();
+          return;
+        }
+        if (key === 'settings') return step(2);
+        if (key === 'back') { plan = null; step(1); return; }
         if (key === 'cleanup-preview') return showCleanup();
-        if (key === 'cancel-cleanup') return find('[data-plan]').replaceChildren();
+        if (key === 'cancel-cleanup') return find('[data-utility]').replaceChildren();
         if (key === 'cleanup') return removeSelected();
-        if (!plan || !confirm(t('Appliquer ces choix au serveur Discord ?','Apply these choices to the Discord server?'))) return;
+        if (key !== 'apply' || stage !== 3 || !plan || !confirm(t('Appliquer ces choix au serveur Discord ?','Apply these choices to the Discord server?'))) return;
         const result = await send(guildId, { ...plan.prefs, operation: 'apply', confirmation: 'APPLIQUER',
           choices: choices(), extras: checked('extras'), fingerprint: plan.fingerprint });
         if (bridge().guildId !== guildId) return;
         plan = null;
-        await bridge().refresh();
-        toast(result.warnings.join(' · ') || t('Modèles enregistrés.', 'Models saved.'), result.warnings.length ? 'error' : 'success');
+        await refreshWithChecks(result, result.warnings.join(' · ') || t('Modèles enregistrés.', 'Models saved.'));
       });
     };
     render(models.preferences);
@@ -251,9 +409,17 @@
   function home(state) {
     const models = state.workspaceTools?.models;
     if (!models?.teams.length) return '';
+    const shortcuts = [
+      ['community', 'suggestions', t('Suggestions', 'Suggestions'), 'community'],
+      ['moderation', 'sanctions', t('Sanctions', 'Sanctions'), 'moderation'],
+      ['operations', 'reports', t('Rapports', 'Reports'), 'business'],
+      ['community', 'recruitment', t('Recrutements', 'Recruitment'), 'association']
+    ].filter(([, , , id]) => models.teams.some(team => team.id === id));
     return `<section class="model-home" data-i18n-ignore><h2>${t('Mes équipes', 'My teams')}</h2>
       <div class="model-actions">${models.teams.map(team =>
-        `<button class="button button-small button-ghost" type="button" data-team-open="${team.id}">${escape(team.name)}</button>`).join('')}</div>
+        `<button class="button button-small button-ghost" type="button" data-team-open="${team.id}">${escape(team.name)}</button>`).join('')}
+        ${shortcuts.map(([tab, sub, title]) =>
+          `<button type="button" class="button button-small button-ghost" data-home-task data-dashboard-tab="${tab}" data-open-subtab="${sub}">${title}</button>`).join('')}</div>
       <div class="model-actions">${models.channels.map(channel =>
         `<a href="https://discord.com/channels/${escape(state.guild.id)}/${escape(channel.id)}" target="_blank" rel="noopener noreferrer">#${escape(channel.name)}</a>`).join('')}</div>
     </section>`;
@@ -302,11 +468,21 @@
           <form><div class="model-grid"><label>Type<select name="kind">${team.kinds.map(kind =>
             `<option>${escape(kind)}</option>`).join('')}</select></label>
             <label>${t('Sujet', 'Subject')}<input name="subject" required maxlength="100"></label></div>
+            <div class="model-grid" data-record-fields></div>
             <label>Notes<textarea name="details" maxlength="1200" rows="3"></textarea></label>
             <button type="submit" class="button button-small">${t('Ajouter au registre', 'Add entry')}</button></form>
-          ${result.entries.map(entry => `<article><strong>${escape(entry.kind)} · ${escape(entry.subject)}</strong>
+          ${result.entries.map(entry => `<article data-record-id="${escape(entry.id)}"><strong>${escape(entry.kind)} · ${escape(entry.subject)}</strong>
             <small>${escape(entry.author)} · ${new Date(entry.date).toLocaleString(document.documentElement.lang)}</small>
-            <p>${escape(entry.details)}</p></article>`).join('')}`;
+            <p>${escape(entry.details)}</p>
+            <div class="model-actions">${entry.done ? t('Terminé', 'Done') : t('À traiter', 'Pending')}
+              ${entry.editable ? (entry.done ? button('reopen', t('Rouvrir','Reopen')) : button('done', t('Terminer','Complete'))) : ''}</div>
+          </article>`).join('')}`;
+        const type = body.querySelector('[name=kind]');
+        type.onchange = () => {
+          body.querySelector('[data-record-fields]').innerHTML = (team.workflows?.[type.selectedIndex] || []).map((field, i) =>
+            `<label>${escape(field.label)}<input name="field${i}" maxlength="150" type="${escape(field.type)}" ${field.type === 'number' ? 'min="0" step="0.01"' : ''}></label>`).join('');
+        };
+        type.onchange();
         body.querySelector('form').onsubmit = e => {
           e.preventDefault();
           update('record', Object.fromEntries(new FormData(e.target)));
@@ -317,9 +493,12 @@
     dialog.onclick = e => {
       const key = e.target.closest('[data-model-action]')?.dataset.modelAction;
       if (key === 'close') close();
+      else if (key === 'done' || key === 'reopen') update('record-status', {
+        recordId: e.target.closest('[data-record-id]').dataset.recordId, done: key === 'done'
+      });
       else if (key) update(key);
     };
     update('desk');
   });
-  window.NoctigardeModels = { mount, home, visible };
+  window.NoctigardeModels = { mount, home, visible, order };
 })();

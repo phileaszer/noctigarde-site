@@ -5623,7 +5623,7 @@ function renderDashboardTabs(state) {
       </div>
       <nav class="task-navigation" aria-label="Sections du dashboard">
         <div class="dashboard-primary-nav">
-          ${[...navOrder].filter(id => id === activeDashboardTab || window.NoctigardeModels?.visible(state, id) !== false).map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}
+          ${(window.NoctigardeModels?.order(state, navOrder) || [...navOrder]).map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}
         </div>
       </nav>
     </section>

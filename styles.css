@@ -12750,6 +12750,29 @@ h3,
 [data-model-editor] [data-model-action="cleanup"]:not(:disabled) { color: #ff998d; border-color: currentColor; }
 [data-model-editor] .model-choice:has(:disabled) { opacity: .7; cursor: not-allowed; }
 [data-model-editor] .model-choice span { overflow-wrap: anywhere; }
+.model-progress { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; list-style: none; padding: 0; margin: 14px 0 18px; }
+.model-progress li { padding: 10px 0; border-bottom: 2px solid var(--line); font-size: .94rem; font-weight: 600; color: var(--muted); }
+.model-progress [aria-current="step"] { color: var(--cyan); border-color: currentColor; }
+[data-model-editor] .model-target { color: var(--cyan); border-left: 2px solid currentColor; padding-left: 10px; }
+[data-model-editor] [data-utility]:not(:empty) { border-top: 1px solid var(--line); padding-block: 16px; }
+[data-model-editor] [data-utility], [data-model-editor] [data-stage] { overflow-wrap: anywhere; }
+[data-model-editor] [data-utility] .model-row { padding-block: 6px; border-bottom: 1px solid var(--line); }
+[data-model-editor] [data-utility] .model-row > :last-child { justify-self: end; }
+[data-model-editor] .model-actions [data-library-name] { max-width: 320px; }
+[data-model-editor] [data-model-action="undo"] { color: #ff998d; border-color: currentColor; }
+.model-tree { margin: 15px 0; padding: 6px 16px; background: rgb(0 0 0 / 14%); border: 1px solid var(--line); border-radius: 6px; }
+.model-tree h4, .model-tree section > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.model-tree h4 { margin: 13px 0 6px; font-size: .96rem; }
+.model-tree section > div { padding: 6px 0 6px 14px; border-left: 1px solid var(--line); margin-left: 5px; }
+.model-tree section { padding-bottom: 10px; }
+.model-tree strong, .model-tree small { font-size: .82rem; font-weight: 600; flex: none; color: var(--muted); }
+.model-tree strong { color: var(--cyan); }
+.model-desk [data-record-fields]:empty { display: none; }
+@media (max-width: 540px) {
+  .model-progress li { font-size: .8rem; }
+  [data-model-editor] .model-actions .button { white-space: normal; }
+  .model-tree { padding-inline: 8px; }
+}
 @media (max-width: 600px) {
   .model-teams, [data-model-editor] .model-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 }
