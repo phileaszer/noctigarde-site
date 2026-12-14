@@ -155,7 +155,8 @@
     }
     function review() {
       const get = row => row.options.find(o => o.id === row.selected);
-      const text = row => get(row)?.name || row.name;
+      const rename = row => checked('extras').includes('restyle:rooms') && plan.renames?.find(change => change.id === row.selected);
+      const text = row => rename(row)?.after || get(row)?.name || row.name;
       const category = plan.rows.find(row => row.kind === 'category' && row.selected !== 'skip');
       const groups = new Map();
       const ignored = t('Ignorés', 'Skipped');
@@ -167,7 +168,7 @@
       }
       const tree = [...groups].map(([group, list]) => {
         const folder = list.find(r => r.kind === 'category' && r.selected !== 'skip');
-        const status = row => row.selected === 'skip' ? '' : row.selected === 'create' ?
+        const status = row => row.selected === 'skip' ? '' : rename(row) ? `<strong>${t('Renommé', 'Renamed')}</strong>` : row.selected === 'create' ?
           `<strong>${t('Nouveau', 'New')}</strong>` : `<small>${t('Réutilisé', 'Reused')}</small>`;
         return `<section><h4>${escape(group)} ${folder ? status(folder) : ''}</h4>
           ${list.filter(r => r !== folder).map(row => `<div><span>${row.kind === 'role' ? '@' : '#'}${escape(text(row))}</span>${status(row)}</div>`).join('')}</section>`;
@@ -288,10 +289,10 @@
     async function showUndo(id) {
       undo = { id, ...await send(guildId, { operation: 'undo-preview', id }) };
       const types = { channel: '#', category: t('Catégorie', 'Category'), role: '@', draft: t('Brouillon', 'Draft'),
-        panel: t('Panneau', 'Panel'), restore: t('Panneau', 'Panel') };
+        panel: t('Panneau', 'Panel'), restore: t('Panneau', 'Panel'), rename: t('Nom du salon', 'Channel name') };
       utility(`<h3>${t('Retour à : ', 'Restore: ')}${escape(undo.restore.join(' + ') || t('Sans modèle', 'No model'))}</h3>
         ${undo.items.map(item => `<div class="model-row"><span>${types[item.type]} ${escape(item.name)}</span><strong>
-          ${item.blocked ? t('Conservé', 'Kept') : item.type === 'restore' ? t('Restauré', 'Restored') : t('Supprimé', 'Removed')}</strong></div>`).join('')}
+          ${item.blocked ? t('Conservé', 'Kept') : ['restore', 'rename'].includes(item.type) ? t('Restauré', 'Restored') : t('Supprimé', 'Removed')}</strong></div>`).join('')}
         <p>${t('Les messages des salons supprimés seront perdus. Les registres et les heures restent enregistrés.',
           'Messages in deleted channels will be lost. Records and shifts are retained.')}</p>
         <div class="model-actions">${button('history', t('Retour', 'Back'))}${button('undo', t('Confirmer l’annulation', 'Confirm rollback'))}</div>`);
