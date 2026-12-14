@@ -46,6 +46,7 @@
     const checked = group => all(`input[name="${group}"]:checked`).map(node => node.value);
     const suggestions = ids => new Set(teams.filter(team => ids.includes(team.id)).flatMap(team => team.channels));
     let plan;
+    let cleanup;
     let busy = false;
     let lastTeams;
     function render(prefs) {
@@ -71,6 +72,7 @@
           ${button('preview', t('Prévisualiser', 'Preview'), true)}
           ${button('export', t('Exporter', 'Export'))}${button('import', t('Importer', 'Import'))}
           <input type="file" accept=".json" hidden>
+          ${button('cleanup-preview', t('Retirer les salons créés', 'Remove created channels'))}
         </div>
         <div data-plan></div><p role="alert"></p>`;
       sync();
@@ -144,7 +146,65 @@
       showPlan(plan, extras);
       if (first) find('[data-plan]').scrollIntoView({ block: 'start' });
     }
+    async function showCleanup() {
+      plan = null;
+      const target = find('[data-plan]');
+      target.replaceChildren();
+      cleanup = await send(guildId, { operation: 'cleanup-preview' });
+      const { rooms } = cleanup;
+      target.innerHTML = `<h3>${t('Salons créés par les modèles', 'Channels created by models')}</h3>
+        <p>${t('Les salons réutilisés et les rôles sont conservés. Une catégorie ne sera supprimée que si elle est vide.',
+          'Reused channels and roles are kept. Categories are removed only if empty.')}</p>
+        ${!rooms.length ? `<p>${t('Aucun salon créé par un modèle n’est enregistré.', 'No model-created channels are on record.')}</p>` : `
+          ${check('allRooms', 'all', t('Tout sélectionner', 'Select all'), false)}
+          ${rooms.map(room => {
+            const name = (room.category ? t('Catégorie : ', 'Category: ') : '#') + room.name;
+            const hint = [new Date(room.createdAt).toLocaleString(document.documentElement.lang), room.teams.join(' + '),
+              room.usedBy.length ? t('Utilisé par : ', 'Used by: ') + room.usedBy.join(', ') : '',
+              room.blocked ? t('Protégé ou permissions insuffisantes', 'Protected or missing permissions') : ''].filter(Boolean).join(' · ');
+            return check('room', room.id, name, false, hint);
+          }).join('')}
+          <p>${t('Les messages des salons sélectionnés seront définitivement supprimés.', 'Messages in selected channels will be permanently deleted.')}</p>`}
+        <div class="model-actions">
+          ${rooms.length ? button('cleanup', t('Supprimer la sélection', 'Delete selected')) : ''}
+          ${button('cancel-cleanup', t('Annuler', 'Cancel'))}
+        </div>`;
+      if (rooms.length) syncCleanup(false);
+      target.scrollIntoView({ block: 'start' });
+    }
+    function syncCleanup(selectAll) {
+      const toggle = find('[name=allRooms]');
+      const boxes = all('[name=room]');
+      const selected = new Set(checked('room'));
+      cleanup.rooms.forEach((room, i) => {
+        const partial = room.category && cleanup.rooms.some(child => child.parent === room.id && !selected.has(child.id));
+        boxes[i].disabled = room.blocked || (!selectAll && partial);
+        if (boxes[i].disabled) boxes[i].checked = false;
+        else if (selectAll) boxes[i].checked = toggle.checked;
+      });
+      const count = checked('room').length;
+      const total = cleanup.rooms.filter(room => !room.blocked).length;
+      toggle.disabled = !total;
+      toggle.checked = total > 0 && count === total;
+      toggle.indeterminate = count > 0 && count < total;
+      const submit = find('[data-model-action=cleanup]');
+      submit.disabled = !count;
+      submit.textContent = t('Supprimer la sélection', 'Delete selected') + ' (' + count + ')';
+    }
+    async function removeSelected() {
+      const ids = checked('room');
+      const names = cleanup.rooms.filter(room => ids.includes(room.id)).map(room => room.name);
+      if (!ids.length || !confirm(t('Supprimer définitivement ces salons et leurs messages ?', 'Permanently delete these channels and their messages?') +
+        '\n\n' + names.join('\n'))) return;
+      const result = await send(guildId, { operation: 'cleanup', fingerprint: cleanup.fingerprint, ids, confirmation: 'SUPPRIMER' });
+      if (bridge().guildId !== guildId) return;
+      find('[data-plan]').replaceChildren();
+      await bridge().refresh();
+      toast(t('Éléments supprimés : ', 'Removed: ') + result.removed +
+        (result.failed.length ? t(' · Conservés : ', ' · Kept: ') + result.failed.join(', ') : ''), result.failed.length ? 'error' : 'success');
+    }
     host.oninput = event => {
+      if (event.target.matches('[name=room], [name=allRooms]')) return syncCleanup(event.target.name === 'allRooms');
       if (event.target.matches('[data-choice], [name=extras], [type=file]')) return;
       plan = null;
       find('[data-plan]').replaceChildren();
@@ -173,6 +233,9 @@
       run(async () => {
         if (key === 'export') return download(new Blob([JSON.stringify(prefs())], { type: 'application/json' }), 'noctigarde-model.json');
         if (key === 'preview') return preview();
+        if (key === 'cleanup-preview') return showCleanup();
+        if (key === 'cancel-cleanup') return find('[data-plan]').replaceChildren();
+        if (key === 'cleanup') return removeSelected();
         if (!plan || !confirm(t('Appliquer ces choix au serveur Discord ?','Apply these choices to the Discord server?'))) return;
         const result = await send(guildId, { ...plan.prefs, operation: 'apply', confirmation: 'APPLIQUER',
           choices: choices(), extras: checked('extras'), fingerprint: plan.fingerprint });

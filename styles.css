@@ -12746,6 +12746,10 @@ h3,
 .model-desk form button { align-self: flex-start; }
 .model-desk article { border-top: 1px solid var(--line); padding-block: 14px; }
 .model-desk article p { white-space: pre-wrap; }
+[data-model-editor] [data-model-action="cleanup-preview"] { margin-inline-start: auto; }
+[data-model-editor] [data-model-action="cleanup"]:not(:disabled) { color: #ff998d; border-color: currentColor; }
+[data-model-editor] .model-choice:has(:disabled) { opacity: .7; cursor: not-allowed; }
+[data-model-editor] .model-choice span { overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   .model-teams, [data-model-editor] .model-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 }

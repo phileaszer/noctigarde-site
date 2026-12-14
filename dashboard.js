@@ -260,14 +260,13 @@ async function api(path, options = {}) {
   let response;
 
   try {
+    const headers = new Headers(optionHeaders);
+    if (!headers.has('Accept')) headers.set('Accept', 'application/json');
+    if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    if (csrfToken && !['GET', 'HEAD', 'OPTIONS'].includes(method)) headers.set('X-Noctigarde-CSRF', csrfToken);
     response = await fetch(path, {
       credentials: 'include',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        ...(csrfToken && !['GET', 'HEAD', 'OPTIONS'].includes(method) ? { 'X-Noctigarde-CSRF': csrfToken } : {}),
-        ...(optionHeaders || {})
-      },
+      headers,
       ...fetchOptions,
       signal: controller.signal
     });
