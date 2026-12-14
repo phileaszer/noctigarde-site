@@ -15,22 +15,22 @@ const SERVER_PRESETS = [
   },
   {
     id: 'rp-modern',
-    eyebrow: 'RP moderne',
-    title: 'Police / EMS / Staff RP',
-    summary: 'Pensé pour les serveurs GTA, RP moderne ou équipes avec prises de service régulières.',
+    eyebrow: 'Services modernes',
+    title: 'Police / EMS / Staff',
+    summary: 'Pour les équipes qui prennent régulièrement leur service.',
     advice: [
       'Utilise un rôle de service clair, par exemple En service ou Agent actif.',
       'Publie le panneau de service dans un salon visible par les agents.',
-      'Garde les tickets pour support, signalement, recrutement et plaintes RP.'
+      'Garde les tickets pour support, signalement, recrutement et plaintes.'
     ]
   },
   {
     id: 'western',
-    eyebrow: 'RP western',
+    eyebrow: 'Western',
     title: 'Époque 1900 / Western',
-    summary: 'Adapté aux serveurs Red Dead ou RP plus immersifs, avec un vocabulaire plus sobre.',
+    summary: 'Un vocabulaire adapté aux métiers de l’Ouest.',
     advice: [
-      'Prévois des tickets pour plaintes, recrutements, demandes RP et signalements.',
+      'Prévois des tickets pour plaintes, recrutements, demandes et signalements.',
       'Utilise le registre des salaires si les heures servent à rémunérer les métiers ou services.',
       'Le thème western du site peut être activé séparément selon la préférence de chacun.'
     ]

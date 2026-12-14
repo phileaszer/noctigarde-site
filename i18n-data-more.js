@@ -185,7 +185,7 @@ Object.assign(en, {
     'Affiche la catégorie, les responsables et le formulaire prévus.': 'Shows the planned category, responsible roles, and form.',
     'Nature du dossier': 'Dossier type',
     'Vérifier le dossier': 'Check the dossier',
-    'Paie RP': 'RP payroll',
+    'Paie RP': 'payroll',
     'Calcule la ligne de paie de la semaine sans la marquer comme versée.': 'Calculates this week’s payroll line without marking it as paid.',
     'Membre concerné': 'Member',
     'ID Discord du membre': 'Member Discord ID',
@@ -240,7 +240,7 @@ Object.assign(en, {
     "Version de démonstration publique": "Public demonstration version",
     "Fantomenale, créatrice de Noctigarde": "Fantomenale, creator of Noctigarde",
     "Afficher le bilan complet": "View the full report",
-    "Ajouter une prime, une retenue ou une correction RP": "Add a bonus, deduction, or RP adjustment",
+    "Ajouter une prime, une retenue ou une correction de salaire": "Add a bonus, deduction, or salary adjustment",
     "Annuler un avertissement précis": "Remove a specific warning",
     "Archiver puis recréer le salon vide en une opération": "Archive and recreate the empty channel in one operation",
     "Bannir temporairement": "Temporarily ban",
@@ -886,7 +886,7 @@ Object.assign(en, {
     "Réponse et changement de statut": "Reply and status change",
     "Créatrice de Noctigarde": "Creator of Noctigarde",
     "Style actuel : Noctigarde futuriste. Cliquer pour passer au style Western.": "Current style: futuristic Noctigarde. Click to switch to Western style.",
-    "Style actuel : Western RP. Cliquer pour revenir au style Noctigarde.": "Current style: Western RP. Click to switch back to Noctigarde style."
+    "Style actuel : Western. Cliquer pour revenir au style Noctigarde.": "Current style: Western. Click to switch back to Noctigarde style."
   });
 
   Object.assign(en, {
