@@ -1,5 +1,39 @@
 'use strict';
 
+function ticketCloseForm(item, defaultHours = 24) {
+  const closed = item.status === 'closed';
+  if (closed && !(Date.parse(item.deletionScheduledAt) > Date.now())) return '';
+  return `<details class="ticket-close"><summary>${closed ? 'Modifier le délai' : 'Fermer'}</summary>
+    <form data-action-form="dossier-close">
+      <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
+      ${closed ? `<input type="hidden" name="previousDeadline" value="${escapeHtml(item.deletionScheduledAt)}">` : ''}
+      <label>Supprimer le salon<select name="removalDelay">
+        <option value="0">Maintenant</option>
+        <option value="5">5 min</option>
+        <option value="30">30 min</option>
+        ${defaultHours === 1 ? '' : '<option value="60">1 h</option>'}
+        <option value="default" ${closed ? '' : 'selected'}>${escapeHtml(defaultHours)} h</option>
+        <option value="custom" ${closed ? 'selected' : ''}>Délai personnalisé</option>
+      </select></label>
+      <label class="ticket-delay" ${closed ? '' : 'hidden'}>Durée (7 jours max.)
+        <input name="customDelay" required maxlength="16" placeholder="15 min, 2 h, 1 j" ${closed ? '' : 'disabled'}>
+      </label>
+      ${closed ? '' : '<label>Note au membre (facultative)<textarea name="resolutionSummary" rows="2" maxlength="1500"></textarea></label>'}
+      <small>${closed ? 'Le nouveau délai commence maintenant.' : 'Archivage immédiat. Réouverture possible avant le retrait du salon.'}</small>
+      <button class="button button-small" type="submit">${closed ? 'Appliquer le délai' : 'Fermer le ticket'}</button>
+    </form>
+  </details>`;
+}
+
+document.addEventListener('change', event => {
+  if (!event.target.matches('.ticket-close select[name="removalDelay"]')) return;
+  const form = event.target.form;
+  const custom = event.target.value === 'custom';
+  form.querySelector('.ticket-delay').hidden = !custom;
+  form.elements.customDelay.disabled = !custom;
+  if (custom) form.elements.customDelay.focus();
+});
+
 const ticketEmojiGroups = [
   ['Aide et tickets', 'Help and tickets', [
     ['🎫', 'Ticket', 'Ticket'], ['🆘', 'Assistance', 'Support'], ['💬', 'Discussion', 'Chat'], ['📩', 'Message', 'Message'],

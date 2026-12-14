@@ -1,6 +1,18 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    'Modifier le délai': 'Change delay',
+    'Supprimer le salon': 'Delete channel',
+    'Maintenant': 'Now',
+    'Délai personnalisé': 'Custom delay',
+    '5 min': '5 minutes',
+    '30 min': '30 minutes',
+    '1 h': '1 hour',
+    'Durée (7 jours max.)': 'Delay (up to 7 days)',
+    '15 min, 2 h, 1 j': '15 min, 2 h, 1 d',
+    'Le nouveau délai commence maintenant.': 'The new delay starts now.',
+    'Archivage immédiat. Réouverture possible avant le retrait du salon.': 'Archived immediately. You can reopen the ticket until the channel is deleted.',
+    'Appliquer le délai': 'Apply delay',
     'Choisir un emoji': 'Choose an emoji',
     'Aide et tickets': 'Help and tickets',
     'Équipe et recrutement': 'Team and recruitment',

@@ -3349,7 +3349,7 @@ function dossierList(state) {
       <td><div class="ticket-row-actions">
       ${item.status !== 'closed' && !item.referentUserId ? `<form data-action-form="dossier-claim"><input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}"><button class="button button-small" type="submit">Prendre en charge</button></form>` : ''}
       ${resolveChannel(state, item.channelId) || item.status !== 'closed' ? `<a class="button button-small button-ghost" href="https://discord.com/channels/${encodeURIComponent(state.guild.id)}/${encodeURIComponent(item.channelId)}" target="_blank" rel="noopener">Ouvrir sur Discord</a>` : ''}
-      ${item.status !== 'closed' ? `<details><summary>Fermer</summary><form data-action-form="dossier-close"><input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}"><label>Note au membre (facultative)<textarea name="resolutionSummary" rows="2" maxlength="1500"></textarea></label><button class="button button-small" type="submit">Fermer le ticket</button></form></details>` : ''}
+      ${ticketCloseForm(item, state.dossiers?.retentionHours)}
       </div></td></tr>${dossierDetailRow(state, item)}`).join('')}
     </tbody></table></div>` : '<p class="muted">Aucun ticket dans cette vue.</p>'}
   <details class="ticket-filters" ${Object.values(dossierFilters).some(Boolean) ? 'open' : ''}><summary>Recherche et filtres</summary>${dossierFiltersPanel(state)}</details>`;
