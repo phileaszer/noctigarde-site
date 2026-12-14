@@ -2854,14 +2854,7 @@ function ticketRouting(state) {
       <summary><span>Exceptions par type de ticket</span>${overrides}</summary>
       ${types.map(row).join('')}
     </details>
-    <form class="ticket-member-limit" data-action-form="set-dossier-member-limit">
-      <label><span>Tickets ouverts par membre</span>
-        <span><input type="number" name="memberOpenLimit" min="1" max="50" step="1" required
-          value="${escapeHtml(dossierSettingForType(state, '*')?.memberOpenLimit ?? 1)}">
-          <small>De 1 à 50, tous types confondus.</small></span>
-      </label>
-      <button class="button button-small button-ghost" type="submit">Enregistrer</button>
-    </form>
+    ${ticketLimitForm(dossierSettingForType(state, '*')?.memberOpenLimit ?? 1)}
   </article>`;
 }
 

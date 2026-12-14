@@ -1,5 +1,60 @@
 'use strict';
 
+function ticketLimitExample(limit) {
+  const t = window.NoctigardeI18n.translate;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) return t('Choisis un nombre entier entre 2 et 50.');
+  if (limit === 1) return t('Un membre doit fermer son ticket avant d’en ouvrir un autre, même dans une autre catégorie.');
+  return t('Avec {n} tickets ouverts, toutes catégories confondues, il faut en fermer un pour en ouvrir un autre.').replace('{n}', limit);
+}
+
+function ticketLimitForm(limit) {
+  const several = limit > 1;
+  return `<form class="ticket-member-limit" data-action-form="set-dossier-member-limit">
+    <strong id="ticket-limit-title">Combien de tickets un membre peut-il ouvrir en même temps ?</strong>
+    <div class="ticket-limit-options">
+      <div role="group" aria-labelledby="ticket-limit-title">
+        <button type="button" data-limit-mode="single" aria-pressed="${!several}">Un seul ticket</button>
+        <button type="button" data-limit-mode="multiple" aria-pressed="${several}">Plusieurs tickets</button>
+      </div>
+      <label ${several ? '' : 'hidden'}><span>Maximum (2 à 50)</span>
+        <input type="number" name="memberOpenLimit" min="${several ? 2 : 1}" max="50" step="1" required
+          value="${escapeHtml(limit)}" aria-describedby="ticket-limit-example">
+      </label>
+    </div>
+    <small id="ticket-limit-example" aria-live="polite" data-i18n-ignore>${escapeHtml(ticketLimitExample(limit))}</small>
+    <button class="button button-small button-ghost" type="submit">Enregistrer la limite</button>
+  </form>`;
+}
+
+function refreshTicketLimit(form) {
+  const field = form.elements.memberOpenLimit;
+  form.querySelector('small').textContent = ticketLimitExample(field.validity.valid ? field.valueAsNumber : NaN);
+}
+
+document.addEventListener('click', event => {
+  const choice = event.target.closest('.ticket-member-limit [data-limit-mode]');
+  if (!choice || choice.getAttribute('aria-pressed') === 'true') return;
+  const form = choice.form;
+  const field = form.elements.memberOpenLimit;
+  const several = choice.dataset.limitMode === 'multiple';
+  if (!several && field.validity.valid) field.dataset.previous = field.value;
+  field.closest('label').hidden = !several;
+  field.min = several ? '2' : '1';
+  field.value = several ? (field.dataset.previous || '2') : '1';
+  for (const button of form.querySelectorAll('[data-limit-mode]')) {
+    button.setAttribute('aria-pressed', String(button === choice));
+  }
+  refreshTicketLimit(form);
+  if (several) field.focus();
+});
+
+document.addEventListener('input', event => {
+  if (event.target.name === 'memberOpenLimit') refreshTicketLimit(event.target.form);
+});
+window.addEventListener('sentinel:site-language-change', () => {
+  document.querySelectorAll('.ticket-member-limit').forEach(refreshTicketLimit);
+});
+
 function ticketCloseForm(item, defaultHours = 24) {
   const closed = item.status === 'closed';
   if (closed && !(Date.parse(item.deletionScheduledAt) > Date.now())) return '';
