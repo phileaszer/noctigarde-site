@@ -14,15 +14,21 @@
     host.innerHTML = `
       <div class="panel-heading"><div><p class="eyebrow">Serveur analysé</p><h2>${escapeHtml(report.server)}</h2></div><span class="status-badge is-ready">Rapport anonyme</span></div>
       <div class="diagnostic-public-summary">
-        <article><span>Profil</span><strong>${escapeHtml(report.configuration.preset)}</strong><small>Langue : ${escapeHtml(report.configuration.language)}</small></article>
+        <article><span>Profil</span><strong>${escapeHtml(report.configuration.preset)}</strong><small><span>Langue :</span> ${escapeHtml(report.configuration.language)}</small></article>
         <article><span>Accès responsables</span><strong>${Number(report.configuration.rolesConfigured)}</strong><small>rôle(s) configuré(s)</small></article>
         <article><span>Incidents ouverts</span><strong>${Number(report.health.openIncidents)}</strong><small>au moment du rapport</small></article>
       </div>
       <div class="diagnostic-public-list">
         ${(report.diagnostics || []).map(check => `<article class="${check.ok ? 'is-ok' : 'is-warning'}"><span>${check.ok ? 'Conforme' : 'À corriger'}</span><strong>${escapeHtml(check.label)}</strong>${check.fix ? `<p>${escapeHtml(check.fix)}</p>` : ''}</article>`).join('') || '<p>Aucun contrôle enregistré.</p>'}
       </div>
-      <p class="muted">Généré le ${escapeHtml(new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(report.generatedAt)))}</p>
+      <p class="muted"><span>Généré le</span> <time></time></p>
     `;
+    const renderDate = () => {
+      host.querySelector('time').textContent = new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR',
+        { dateStyle: 'long', timeStyle: 'short' }).format(new Date(report.generatedAt));
+    };
+    renderDate();
+    window.addEventListener('sentinel:site-language-change', renderDate);
     window.NoctigardeI18n?.apply?.();
   }
 

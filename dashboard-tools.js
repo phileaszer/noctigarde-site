@@ -9,6 +9,7 @@
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   const bridge = () => window.NoctigardeDashboardBridge;
+  const translate = text => window.NoctigardeI18n?.translate(text) ?? text;
   const request = (path, options) => {
     const client = bridge()?.request;
     if (typeof client !== 'function') {
@@ -59,7 +60,7 @@
   function formatDate(value) {
     if (!value) return 'Jamais';
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? 'Inconnue' : new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(date);
+    return Number.isNaN(date.getTime()) ? translate('Inconnue') : new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(date);
   }
 
   function formatDevice(value) {
@@ -86,7 +87,7 @@
     const os = osMatchers.find(([, pattern]) => pattern.test(raw));
 
     if (!browser && !os) return raw.length > 72 ? `${raw.slice(0, 69)}...` : raw;
-    return [browser ? `${browser[0]}${browserMatch?.[1] ? ` ${browserMatch[1]}` : ''}` : 'Navigateur', os?.[0] || 'Appareil'].join(' · ');
+    return [browser ? `${browser[0]}${browserMatch?.[1] ? ` ${browserMatch[1]}` : ''}` : translate('Navigateur'), os?.[0] || translate('Appareil')].join(' · ');
   }
 
   function renderSearchResults(root, results) {
@@ -285,7 +286,8 @@
 
   async function registerPasskey() {
     if (!window.PublicKeyCredential) throw new Error('Ce navigateur ne prend pas en charge les passkeys.');
-    const name = window.prompt('Nom de cette passkey', 'Mon appareil') || 'Mon appareil';
+    const defaultName = translate('Mon appareil');
+    const name = window.prompt(translate('Nom de cette passkey'), defaultName) || defaultName;
     const options = await updateSecurity('passkey-register-options');
     options.challenge = decodeBase64Url(options.challenge);
     options.user.id = decodeBase64Url(options.user.id);
@@ -377,7 +379,7 @@
         return;
       }
       if (event.target.closest('[data-planning-sheets-unlink]')) {
-        if (!window.confirm('Délier cette feuille ? Elle restera dans Google Drive, mais Noctigarde ne pourra plus la mettre à jour.')) return;
+        if (!window.confirm(translate('Délier cette feuille ? Elle restera dans Google Drive, mais Noctigarde ne pourra plus la mettre à jour.'))) return;
         const payload = await bridge().request(`/api/guilds/${context.guildId}/google-sheets/unlink`, { method: 'POST', body: '{}' });
         await bridge().refresh?.();
         toast(payload.result?.remainingLinkedGuilds
@@ -388,7 +390,7 @@
       }
       if (event.target.closest('[data-planning-sheets-disconnect]')) {
         const warning = 'Supprimer définitivement cette feuille de Google Drive et effacer les données Google conservées par Noctigarde ?\n\nSi ton compte gère encore d’autres serveurs liés, leur accès sera conservé. Cette action est irréversible.';
-        if (!window.confirm(warning)) return;
+        if (!window.confirm(translate(warning))) return;
         const button = event.target.closest('[data-planning-sheets-disconnect]');
         button.disabled = true;
         try {
@@ -410,7 +412,7 @@
         if (type === 'channel') window.open('https://discord.com/channels/' + encodeURIComponent(context.guildId) + '/' + encodeURIComponent(id), '_blank', 'noopener,noreferrer');
         else if (type === 'role') {
           const detail = result.querySelector('small');
-          detail.textContent = 'ID Discord : ' + id;
+          detail.textContent = translate('ID Discord :') + ' ' + id;
         } else {
           try { await bridge().openSearchResult(type, id); }
           catch (error) { toast(error.message, 'error'); }
@@ -418,7 +420,7 @@
         return;
       }
       const restoreButton = event.target.closest('[data-restore-config]');
-      if (restoreButton && window.confirm('Restaurer la configuration qui précédait ce changement ?')) {
+      if (restoreButton && window.confirm(translate('Restaurer la configuration qui précédait ce changement ?'))) {
         try { await request(`/api/guilds/${context.guildId}/configuration-history`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ historyId: Number(restoreButton.dataset.restoreConfig) }) }); await bridge().refresh(); toast('Configuration restaurée.'); } catch (error) { toast(error.message, 'error'); }
         return;
       }
@@ -456,7 +458,7 @@
       }
       if (event.target.closest('[data-add-passkey]')) { try { await registerPasskey(); } catch (error) { toast(error.message, 'error'); } return; }
       const deletePasskey = event.target.closest('[data-delete-passkey]');
-      if (deletePasskey && window.confirm('Retirer cette passkey ?')) { try { await updateSecurity('passkey-delete', { credentialId: deletePasskey.dataset.deletePasskey }); toast('Passkey retirée.'); } catch (error) { toast(error.message, 'error'); } return; }
+      if (deletePasskey && window.confirm(translate('Retirer cette passkey ?'))) { try { await updateSecurity('passkey-delete', { credentialId: deletePasskey.dataset.deletePasskey }); toast('Passkey retirée.'); } catch (error) { toast(error.message, 'error'); } return; }
       const revokeSession = event.target.closest('[data-revoke-session]');
       if (revokeSession) { try { await updateSecurity('session-revoke', { sessionId: revokeSession.dataset.revokeSession }); toast('Session fermée.'); } catch (error) { toast(error.message, 'error'); } return; }
       if (event.target.closest('[data-revoke-other-sessions]')) { try { await updateSecurity('sessions-revoke-others'); toast('Toutes les autres sessions sont fermées.'); } catch (error) { toast(error.message, 'error'); } }
@@ -467,7 +469,7 @@
       const host = root.querySelector('[data-permission-result]');
       try {
         const payload = await request(`/api/guilds/${context.guildId}/permission-simulator`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-        host.innerHTML = `<div class="workspace-result ${payload.result.allowed ? 'is-ok' : 'is-warning'}"><strong>${payload.result.allowed ? 'Accès autorisé' : 'Accès refusé'}</strong><p>${payload.result.reasons.map(escapeHtml).join(' ')}</p></div>`;
+        host.innerHTML = `<div class="workspace-result ${payload.result.allowed ? 'is-ok' : 'is-warning'}"><strong>${payload.result.allowed ? 'Accès autorisé' : 'Accès refusé'}</strong><p>${payload.result.reasons.map(reason => `<span>${escapeHtml(reason)}</span>`).join(' ')}</p></div>`;
       } catch (error) { host.innerHTML = `<div class="workspace-result is-warning"><strong>Vérification impossible</strong><p>${escapeHtml(error.message)}</p></div>`; }
     });
     root.querySelector('[data-workspace-dialog]')?.addEventListener('click', event => {
@@ -495,5 +497,13 @@
     dialog.querySelector('[aria-selected="true"]')?.focus();
   });
   document.addEventListener('noctigarde:dashboard-rendered', event => receiveDashboardContext(event.detail));
+  window.addEventListener('sentinel:site-language-change', () => {
+    const root = document.querySelector('[data-workspace-tools]');
+    if (!context || !root || root.querySelector('[data-workspace-dialog][open]')) return;
+    const securityPanel = root.querySelector('[data-security-content]');
+    if (securityPanel) securityPanel.innerHTML = renderSecurity();
+    const editor = root.querySelector('[data-model-editor]');
+    if (editor) window.NoctigardeModels?.mount(editor, context, toast);
+  });
   if (window.NoctigardeDashboardContext) receiveDashboardContext(window.NoctigardeDashboardContext);
 })();

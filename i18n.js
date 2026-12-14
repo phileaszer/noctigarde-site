@@ -16,6 +16,7 @@
       .replace(/[“”]/g, '"')
       .replace(/…/g, '...')
       .replace(/[–—]/g, '-')
+      .replace(/&#10;/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -44,12 +45,23 @@
     if (exact) return exact;
     const counted = /^(\d+) (.+)$/.exec(value);
     if (counted) {
+      const plurals = {
+        'membre(s)': ['member', 'members'],
+        'idée(s)': ['idea', 'ideas'],
+        'détection(s) aujourd’hui': ['detection today', 'detections today']
+      }[counted[2]];
+      if (Array.isArray(plurals)) return `${counted[1]} ${plurals[counted[1] === '1' ? 0 : 1]}`;
       const suffix = en[counted[2]];
       if (typeof suffix === 'string') return `${counted[1]} ${suffix}`;
     }
     const normalized = getNormalizedTranslation(value);
     if (normalized) return normalized;
     const normalizedValue = normalizeTranslationKey(value);
+    const devices = /^(\d+) appareil\(s\) connecte\(s\)$/.exec(normalizedValue);
+    if (devices) return `${devices[1]} connected device${devices[1] === '1' ? '' : 's'}`;
+    const shifts = /^(\d+) creneau\(x\) pret\(s\) a synchroniser dans une feuille unique\.$/.exec(normalizedValue);
+    if (shifts) return `${shifts[1]} shift${shifts[1] === '1' ? '' : 's'} ready to sync to one spreadsheet.`;
+    if (value.startsWith('Dernière utilisation : ')) return 'Last used: ' + translateValue(value.slice('Dernière utilisation : '.length), language);
 
     let match = /^Gratuit : (\d+)\/(\d+) embeds actifs utilises\. Restant : (\d+)\. Modifications illimitees\.$/.exec(normalizedValue);
     if (match) return `Free: ${match[1]}/${match[2]} active embeds used. Remaining: ${match[3]}. Unlimited edits.`;

@@ -211,7 +211,7 @@ Object.assign(en, {
     'Noctigarde | Bot Discord': 'Noctigarde | Discord Bot',
     'Invite Noctigarde': 'Invite Noctigarde',
     'Choisis la langue': 'Choose the language',
-    ', puis sélectionne Français ou English.': ', then select Français or English.',
+    ', puis sélectionne Français ou English.': ', then select French or English.',
     'Choisis le rôle de service': 'Choose the duty role',
     'Choisis le salon de logs': 'Choose the log channel',
     'Ajoute les rôles autorisés': 'Add the allowed roles',

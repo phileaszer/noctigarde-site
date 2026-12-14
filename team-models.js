@@ -5,6 +5,12 @@
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const bridge = () => window.NoctigardeDashboardBridge;
+  function displayTeam(models, team, preset = false) {
+    const labels = models.alternate?.[team.id];
+    if (!labels || models.language === t('fr', 'en')) return team;
+    if (!preset && team.id === 'custom') return { ...team, start: labels.start };
+    return { ...team, ...labels };
+  }
   const labels = {
     service: ['Services et salaires', 'Shifts and salaries'], community: ['Équipe et communauté', 'Team and community'],
     dossiers: ['Tickets', 'Tickets'], moderation: ['Modération', 'Moderation'], embeds: ['Annonces', 'Announcements'],
@@ -23,7 +29,7 @@
   async function send(id, input) {
     if (bridge().guildId !== id) throw new Error(t('Serveur modifié.', 'Server changed.'));
     const response = await bridge().request('/api/guilds/' + id + '/templates', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input)
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...input, uiLanguage: t('fr', 'en') })
     });
     return response.result;
   }
@@ -46,7 +52,8 @@
       host.textContent = t('Gestion du serveur requise.', 'Manage Server permission required.');
       return;
     }
-    const { teams, channels, modules } = models.catalog;
+    const { channels, modules } = models.catalog;
+    const teams = models.catalog.teams.map(team => displayTeam(models, team, true));
     const find = selector => host.querySelector(selector);
     const all = selector => [...host.querySelectorAll(selector)];
     const checked = group => all(`input[name="${group}"]:checked`).map(node => node.value);
@@ -418,7 +425,7 @@
     ].filter(([, , , id]) => models.teams.some(team => team.id === id));
     return `<section class="model-home" data-i18n-ignore><h2>${t('Mes équipes', 'My teams')}</h2>
       <div class="model-actions">${models.teams.map(team =>
-        `<button class="button button-small button-ghost" type="button" data-team-open="${team.id}">${escape(team.name)}</button>`).join('')}
+        `<button class="button button-small button-ghost" type="button" data-team-open="${team.id}">${escape(displayTeam(models, team).name)}</button>`).join('')}
         ${shortcuts.map(([tab, sub, title]) =>
           `<button type="button" class="button button-small button-ghost" data-home-task data-dashboard-tab="${tab}" data-open-subtab="${sub}">${title}</button>`).join('')}</div>
       <div class="model-actions">${models.channels.map(channel =>
@@ -429,8 +436,10 @@
     const opener = event.target.closest('[data-team-open]');
     if (!opener) return;
     const { guildId, state } = window.NoctigardeDashboardContext;
-    const team = state.workspaceTools.models.teams.find(item => item.id === opener.dataset.teamOpen);
-    if (!team) return;
+    const models = state.workspaceTools.models;
+    const original = models.teams.find(item => item.id === opener.dataset.teamOpen);
+    if (!original) return;
+    const team = displayTeam(models, original);
     const dialog = document.createElement('dialog');
     dialog.className = 'workspace-dialog model-desk';
     dialog.setAttribute('aria-label', team.name);
@@ -466,8 +475,8 @@
               <span>${escape(row.hours)} h · ${t('Salaire', 'Salary')} : ${escape(row.salary)}</span></div>`).join('')}
           </details>
           <h3>${t('Registre', 'Register')}</h3>
-          <form><div class="model-grid"><label>Type<select name="kind">${team.kinds.map(kind =>
-            `<option>${escape(kind)}</option>`).join('')}</select></label>
+          <form><div class="model-grid"><label>Type<select name="kind">${team.kinds.map((kind, index) =>
+            `<option value="${escape(original.kinds[index])}">${escape(kind)}</option>`).join('')}</select></label>
             <label>${t('Sujet', 'Subject')}<input name="subject" required maxlength="100"></label></div>
             <div class="model-grid" data-record-fields></div>
             <label>Notes<textarea name="details" maxlength="1200" rows="3"></textarea></label>
@@ -500,6 +509,11 @@
       else if (key) update(key);
     };
     update('desk');
+  });
+  window.addEventListener('sentinel:site-language-change', () => {
+    const state = window.NoctigardeDashboardContext?.state;
+    const section = document.querySelector('.model-home');
+    if (section && state) section.outerHTML = home(state);
   });
   window.NoctigardeModels = { mount, home, visible, order };
 })();
