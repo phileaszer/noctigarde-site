@@ -1,6 +1,16 @@
 (() => {
   const { en } = window.NoctigardeI18nData;
 Object.assign(en, {
+    'Choisir un emoji': 'Choose an emoji',
+    'Aide et tickets': 'Help and tickets',
+    'Équipe et recrutement': 'Team and recruitment',
+    'Emojis du serveur': 'Server emojis',
+    'Aucun emoji trouvé': 'No emoji found',
+    'Rechercher ou coller un emoji': 'Search or paste an emoji',
+    'Enquête': 'Investigation',
+    'Événement': 'Event',
+    'Hôpital': 'Hospital',
+    'Jeu de rôle': 'Roleplay',
     'Sans emoji': 'No emoji',
     'Type de ticket modifié': 'Ticket type updated',
     'Type de ticket supprimé': 'Ticket type deleted',

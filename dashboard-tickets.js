@@ -1,5 +1,99 @@
 'use strict';
 
+const ticketEmojiGroups = [
+  ['Aide et tickets', 'Help and tickets', [
+    ['🎫', 'Ticket', 'Ticket'], ['🆘', 'Assistance', 'Support'], ['💬', 'Discussion', 'Chat'], ['📩', 'Message', 'Message'],
+    ['❓', 'Question', 'Question'], ['🛠️', 'Aide technique', 'Technical help'], ['🐛', 'Bug', 'Bug'], ['💡', 'Suggestion', 'Idea']
+  ]],
+  ['Équipe et recrutement', 'Team and recruitment', [
+    ['💼', 'Recrutement', 'Recruitment'], ['📝', 'Candidature', 'Application'], ['📋', 'Formulaire', 'Form'], ['🎓', 'Formation', 'Training'],
+    ['🤝', 'Partenariat', 'Partnership'], ['👥', 'Équipe', 'Team'], ['📅', 'Planning', 'Schedule'], ['🎙️', 'Entretien', 'Interview']
+  ]],
+  ['Modération', 'Moderation', [
+    ['🛡️', 'Sécurité', 'Security'], ['🚨', 'Signalement', 'Report'], ['⚠️', 'Avertissement', 'Warning'], ['⚖️', 'Contestation', 'Appeal'],
+    ['🔒', 'Confidentiel', 'Private'], ['🔨', 'Sanction', 'Penalty'], ['🔍', 'Enquête', 'Investigation'], ['📢', 'Annonce', 'Announcement']
+  ]],
+  ['Vie du serveur', 'Community', [
+    ['🚓', 'Police', 'Police'], ['🚑', 'Secours', 'Ambulance'], ['🚒', 'Pompiers', 'Firefighters'], ['🏥', 'Hôpital', 'Hospital'],
+    ['🎭', 'Jeu de rôle', 'Roleplay'], ['🏠', 'Logement', 'Housing'], ['🛒', 'Boutique', 'Shop'], ['🎉', 'Événement', 'Event']
+  ]]
+];
+
+function ticketEmojiIcon(value) {
+  const custom = /^<(a?):(\w{2,32}):(\d{17,20})>$/.exec(value);
+  if (!custom) return escapeHtml(value);
+  return `<img loading="lazy" width="24" height="24" alt=":${custom[2]}:" src="https://cdn.discordapp.com/emojis/${custom[3]}.${custom[1] ? 'gif' : 'webp'}?size=64">`;
+}
+
+function ticketEmojiFace(emoji, compact) {
+  const en = document.documentElement.lang === 'en';
+  return emoji ? ticketEmojiIcon(emoji) : (compact ? 'Emoji' : (en ? 'Choose' : 'Choisir'));
+}
+
+function setTicketEmoji(input, emoji) {
+  input.value = emoji;
+  input.nextElementSibling.innerHTML = ticketEmojiFace(emoji, input.hasAttribute('data-button-emoji'));
+}
+
+function ticketEmojiControl(emoji = '', type = '') {
+  const title = window.NoctigardeI18n.translate('Choisir un emoji');
+  const key = type ? `data-button-emoji="${escapeHtml(type)}"` : 'name="typeEmoji"';
+  const control = `<input type="hidden" ${key} value="${escapeHtml(emoji)}">
+    <button class="ticket-emoji" type="button" aria-haspopup="dialog" aria-label="${title}" title="${title}" data-i18n-ignore>${ticketEmojiFace(emoji, type)}</button>`;
+  return type ? control : `<div class="ticket-emoji-field"><span>Emoji facultatif</span>${control}</div>`;
+}
+
+function openTicketEmojiPicker(trigger) {
+  const input = trigger.previousElementSibling;
+  const en = document.documentElement.lang === 'en';
+  const t = window.NoctigardeI18n.translate;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'ticket-emoji-picker';
+  dialog.setAttribute('data-i18n-ignore', '');
+  dialog.setAttribute('aria-labelledby', 'ticket-emoji-title');
+  dialog.innerHTML = `<header><h3 id="ticket-emoji-title">${t('Choisir un emoji')}</h3>
+    <button type="button" data-dismiss aria-label="${en ? 'Close' : 'Fermer'}">×</button></header>
+    <input type="search" maxlength="64" aria-label="${en ? 'Search' : 'Rechercher'}" placeholder="${t('Rechercher ou coller un emoji')}">
+    <div class="ticket-emoji-results"></div>
+    <button type="button" data-emoji-value="">${t('Sans emoji')}</button>`;
+  const search = dialog.querySelector('input');
+  const results = dialog.querySelector('.ticket-emoji-results');
+  const server = (currentState.dossiers?.emojis || []).map(value => [value, value.split(':')[1]]);
+  const groups = [['Emojis du serveur', 'Server emojis', server], ...ticketEmojiGroups];
+  const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function render() {
+    const query = search.value.trim();
+    const term = normalize(query);
+    const tile = ([value, fr, english]) => {
+      const label = escapeHtml(en && english ? english : fr);
+      return `<button type="button" aria-pressed="${value === input.value}" title="${label}" aria-label="${label}"
+        data-emoji-value="${escapeHtml(value)}">${ticketEmojiIcon(value)}</button>`;
+    };
+    const sections = groups.map(([fr, english, entries]) => {
+      const matches = entries.filter(entry => !term || normalize([fr, english, ...entry].join(' ')).includes(term));
+      return matches.length ? `<section><h4>${en ? english : fr}</h4><div>${matches.map(tile).join('')}</div></section>` : '';
+    }).join('');
+    let paste = '';
+    if (query && !sections) {
+      try {
+        if (new RegExp('^\\p{RGI_Emoji}$', 'v').test(query)) paste = tile([query, query]);
+      } catch { /* Older browsers can still use the preset list. */ }
+    }
+    results.innerHTML = sections || paste || `<p>${t('Aucun emoji trouvé')}</p>`;
+    results.scrollTop = 0;
+  }
+  search.addEventListener('input', render);
+  dialog.addEventListener('click', event => {
+    const choice = event.target.closest('[data-emoji-value]');
+    if (choice && input.isConnected) setTicketEmoji(input, choice.dataset.emojiValue);
+    if (choice || event.target.closest('[data-dismiss]') || event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  render();
+  dialog.showModal();
+}
+
 function ticketChoices(state, buttons = []) {
   const choices = dossierTypes(state);
   const order = new Map(buttons.map((button, index) => [button.type, index]));
@@ -10,8 +104,7 @@ function ticketChoices(state, buttons = []) {
     return `<div class="ticket-choice">
       <label><input type="checkbox" name="panelTypes" value="${escapeHtml(type)}"${saved ? ' checked' : ''}>
         <span${type.startsWith('custom-') ? ' data-i18n-ignore' : ''}>${escapeHtml(label)}</span></label>
-      <input class="ticket-emoji" data-button-emoji="${escapeHtml(type)}" value="${escapeHtml(emoji)}"
-        maxlength="32" aria-label="Emoji facultatif" placeholder="Emoji" title="Emoji facultatif">
+      ${ticketEmojiControl(emoji, type)}
     </div>`;
   }).join('')}</div>`;
 }
@@ -26,10 +119,11 @@ function ticketManager(state) {
   if (!panels.length && !custom.length) return '';
   const row = (kind, id, label, subtitle, version = '') => {
     const isPanel = kind === 'panel';
+    const emoji = !isPanel && dossierSettingForType(state, id)?.buttonEmoji;
     const warning = isPanel ? 'Supprimer ce panneau de Discord ? Les tickets ouverts resteront accessibles.'
       : 'Supprimer ce type de ticket ? Les tickets existants seront conservés.';
     return `<div class="ticket-entry">
-      <div class="ticket-entry-title"><strong data-i18n-ignore>${escapeHtml(label)}</strong>${subtitle}</div>
+      <div class="ticket-entry-title"><strong data-i18n-ignore>${emoji ? ticketEmojiIcon(emoji) + ' ' : ''}${escapeHtml(label)}</strong>${subtitle}</div>
       <div class="ticket-entry-actions">
         <button type="button" class="button button-small button-ghost" data-ticket-edit="${kind}" data-ticket-id="${escapeHtml(id)}" aria-expanded="false">Modifier</button>
         <form data-action-form="delete-dossier-${kind}" data-confirm-message="${warning}">
@@ -46,7 +140,7 @@ function ticketManager(state) {
         `<a data-i18n-ignore href="https://discord.com/channels/${escapeHtml(state.guild.id)}/${escapeHtml(panel.channelId)}/${escapeHtml(panel.messageId)}" target="_blank" rel="noopener noreferrer">#${escapeHtml(panel.channelName)} ↗</a>`, panel.version)).join('')}
     </details>` : ''}
     ${custom.length ? `<details data-ticket-list="type"><summary>Types personnalisés <span>${custom.length}</span></summary>
-      ${custom.map(([type, name]) => row('type', type, [dossierSettingForType(state, type)?.buttonEmoji, name].filter(Boolean).join(' '), '')).join('')}
+      ${custom.map(([type, name]) => row('type', type, name, '')).join('')}
     </details>` : ''}
   </article>`;
 }
@@ -57,7 +151,7 @@ function ticketEditor(state, kind, id) {
     return `<form data-action-form="edit-dossier-type" class="ticket-editor" data-confirm-message="Mettre à jour ce type et ses boutons sur les panneaux publiés ?">
       <input type="hidden" name="dossierType" value="${escapeHtml(id)}">
       <label>Nom du type<input name="typeName" maxlength="40" value="${escapeHtml(setting.customLabel)}" required></label>
-      <label>Emoji facultatif<input name="typeEmoji" maxlength="32" value="${escapeHtml(setting.buttonEmoji || '')}"></label>
+      ${ticketEmojiControl(setting.buttonEmoji || '')}
       <button type="submit" class="button button-small">Enregistrer</button>
     </form>`;
   }
@@ -73,6 +167,8 @@ function ticketEditor(state, kind, id) {
 }
 
 document.addEventListener('click', event => {
+  const trigger = event.target.closest('button.ticket-emoji');
+  if (trigger) return openTicketEmojiPicker(trigger);
   const button = event.target.closest('[data-ticket-edit]');
   if (!button) return;
   const entry = button.closest('.ticket-entry');

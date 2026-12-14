@@ -3361,7 +3361,7 @@ function ticketComposer(state, channelOptions) {
       <header><h3>Panneau personnalisé</h3>
         <form data-action-form="create-dossier-type">
           <label><span>Nouveau type de ticket</span><input name="typeName" required maxlength="40" placeholder="Ex. Demande de formation"></label>
-          <label><span>Emoji facultatif</span><input name="typeEmoji" maxlength="32" placeholder="Emoji"></label>
+          ${ticketEmojiControl()}
           <button type="submit" class="button button-small button-ghost">Ajouter le type</button>
         </form>
       </header>
@@ -6343,7 +6343,7 @@ async function runAction(action, data, button = null) {
         for (const box of form.querySelectorAll('[name="panelTypes"]')) box.checked = selected.has(box.value);
         for (const input of form.querySelectorAll('[data-button-emoji]')) {
           const type = input.dataset.buttonEmoji;
-          if (draftEmojis[type] !== undefined && !(action === 'edit-dossier-type' && type === data.dossierType)) input.value = draftEmojis[type];
+          if (draftEmojis[type] !== undefined && !(action === 'edit-dossier-type' && type === data.dossierType)) setTicketEmoji(input, draftEmojis[type]);
         }
       }
     }

@@ -12562,11 +12562,59 @@ h3,
 .ticket-choice:hover { background: var(--line); }
 .ticket-choice:has(:checked) { border-color: var(--cyan); color: var(--cyan); }
 .ticket-choice:not(:has(:checked)) .ticket-emoji { display: none; }
-.dashboard-tab-stage .ticket-choice input.ticket-emoji {
-  width: 60px;
-  min-height: 32px;
-  padding: 3px;
-  text-align: center;
+.ticket-emoji-field { display: grid; gap: 8px; min-width: 0; }
+.dashboard-tab-stage button.ticket-emoji,
+.ticket-emoji-picker button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--text);
+  font: inherit;
+  font-size: .9rem;
+  min-height: 42px;
+  cursor: pointer;
+}
+.dashboard-tab-stage .ticket-choice button.ticket-emoji { min-height: 36px; width: 56px; padding: 2px; flex: none; }
+.ticket-entry-title img { vertical-align: middle; }
+.ticket-emoji-picker {
+  width: min(432px, calc(100% - 24px));
+  max-height: 88dvh;
+  padding: 18px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  margin: auto;
+}
+.ticket-emoji-picker[open] { display: flex; flex-direction: column; gap: 12px; }
+.ticket-emoji-picker::backdrop { background: rgb(0 0 0 / 65%); }
+.ticket-emoji-picker header { display: flex; justify-content: space-between; align-items: center; }
+.ticket-emoji-picker h3 { margin: 0; font-size: 1.1rem; }
+.ticket-emoji-picker button[data-dismiss] { font-size: 1.3rem; width: 36px; min-height: 36px; }
+.ticket-emoji-picker input {
+  padding: 10px 12px;
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+.ticket-emoji-results { overflow: auto; overscroll-behavior: contain; height: min(336px, 52dvh); }
+.ticket-emoji-results h4 { font-size: .85rem; margin: 4px 0 8px; color: var(--muted); }
+.ticket-emoji-results section + section { margin-top: 16px; }
+.ticket-emoji-results section div { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+@media (max-width: 449px) {
+  .ticket-emoji-results section div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.ticket-emoji-results button { font-size: 1.35rem; padding: 0; min-width: 40px; background: var(--panel-2); border-color: transparent; }
+.dashboard-tab-stage button.ticket-emoji:is(:hover, :focus-visible),
+.ticket-emoji-picker button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: var(--line);
+  border-color: var(--cyan);
 }
 .dashboard-tab-stage .ticket-manager { grid-column: 1 / -1; }
 .ticket-manager summary { cursor: pointer; font-weight: 600; padding-block: 4px; }
