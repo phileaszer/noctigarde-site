@@ -145,6 +145,7 @@ const AUDIT_ACTION_LABELS = {
   'add-dossier-type-role': 'Responsable par ticket',
   'remove-dossier-type-role': 'Responsable retiré',
   'set-dossier-category': 'Catégorie du ticket',
+  'set-dossier-member-limit': 'Limite de tickets par membre',
   'set-dossier-questions': 'Formulaire du ticket',
   'set-dossier-sla': 'Délais du ticket',
   'create-dossier-template': 'Réponse préparée créée',

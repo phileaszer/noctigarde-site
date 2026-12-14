@@ -12499,6 +12499,13 @@ h3,
   overflow-wrap: anywhere;
 }
 .ticket-routing select { min-width: 0; text-overflow: ellipsis; }
+.dashboard-tab-stage .ticket-routing form.ticket-member-limit {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.ticket-member-limit label span:last-child { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.dashboard-tab-stage .ticket-member-limit input[type="number"] { width: 84px; min-width: 0; }
+.ticket-member-limit small { color: var(--muted); font-weight: 400; }
 .ticket-routing select:has(option:checked:disabled) { border-color: #dfab54; }
 @media (max-width: 760px) {
   .dashboard-tab-stage .ticket-routing form[data-action-form],
