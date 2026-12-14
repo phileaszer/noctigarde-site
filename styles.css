@@ -12714,3 +12714,38 @@ h3,
   .ticket-composer > form, .ticket-composer header form, .ticket-editor[data-action-form="edit-dossier-type"] { grid-template-columns: minmax(0, 1fr); width: 100%; }
   .ticket-composer > form > button { max-width: 100%; white-space: normal; }
 }
+
+.model-actions, .model-grid, .model-row, .model-choice, .model-desk form {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+}
+.model-actions { flex-wrap: wrap; margin-block: 14px; }
+.model-home a { color: var(--cyan); overflow-wrap: anywhere; font-size: .9rem; }
+.model-grid, .model-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 208px), 1fr)); margin-block: 12px; }
+.model-row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.model-row .button { justify-self: end; }
+.model-grid[hidden], [data-model-editor] [hidden] { display: none; }
+.model-grid label, .model-desk label { min-width: 0; font-size: .94rem; font-weight: 600; }
+.model-choice { padding-block: 7px; cursor: pointer; line-height: 1.4; }
+.model-teams { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.model-teams .model-choice { border: 1px solid var(--line); border-radius: 6px; padding: 12px; align-self: stretch; }
+.model-teams .model-choice:has(:checked) { background: rgb(40 225 214 / 6%); border-color: var(--cyan); }
+.model-choice small, .model-desk small, [data-count] { display: block; color: var(--muted); font-weight: 400; margin-top: 3px; }
+:root .workspace-dialog [data-model-editor] .model-choice input[type=checkbox] {
+  width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--cyan); flex: none;
+}
+.workspace-dialog :is([data-model-editor],.model-desk, [data-team-body]) :is(input,textarea,select) {
+  min-width: 0; width: 100%; padding: 10px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px;
+}
+[data-model-editor] summary, .model-history summary, .model-desk summary {
+  padding: 14px 0; border-top: 1px solid var(--line); cursor: pointer; font-weight: 600;
+}
+[data-count] { display: inline; }
+[data-model-editor] [role=alert], .model-row small, .model-desk [role=alert] { color: #ff998d; }
+:root .workspace-dialog.model-desk { max-width: min(94vw, 720px); max-height: 88dvh; padding: 20px; overflow: auto; overflow-wrap: anywhere; }
+.model-desk form { align-items: stretch; flex-direction: column; }
+.model-desk form button { align-self: flex-start; }
+.model-desk article { border-top: 1px solid var(--line); padding-block: 14px; }
+.model-desk article p { white-space: pre-wrap; }
+@media (max-width: 600px) {
+  .model-teams, [data-model-editor] .model-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}

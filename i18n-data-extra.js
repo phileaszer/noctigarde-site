@@ -300,6 +300,7 @@ Object.assign(en, {
     'Membre, rôle, ticket, sanction ou réglage': 'Member, role, ticket, sanction, or setting',
     'Modèles, historique et permissions': 'Templates, history, and permissions',
     'Modèles de serveur': 'Server templates',
+    'Sans modèle': 'No model',
     'Prévisualise toujours les changements avant de les appliquer.': 'Always preview changes before applying them.',
     'Historique': 'History',
     'Chaque changement de configuration peut être comparé puis restauré.': 'Every configuration change can be compared and restored.',

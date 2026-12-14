@@ -100,17 +100,6 @@
     `).join('') : '<p>Aucun résultat dans ce serveur.</p>';
   }
 
-  function renderTemplates() {
-    const templates = context?.state?.workspaceTools?.templates || [];
-    return templates.map(template => `
-      <article class="workspace-template">
-        <div><strong>${escapeHtml(template.name)}</strong><small>${template.changes.length} changement(s) détecté(s)</small></div>
-        ${template.unresolved.length ? `<p>${template.unresolved.map(escapeHtml).join(' · ')}</p>` : '<p>Les rôles et salons utiles ont été reconnus.</p>'}
-        <button type="button" class="button button-small button-ghost" data-apply-template="${escapeHtml(template.id)}">Prévisualiser</button>
-      </article>
-    `).join('') || '<p class="muted">Aucun modèle disponible.</p>';
-  }
-
   function renderHistory() {
     const history = context?.state?.workspaceTools?.configurationHistory || [];
     return history.slice(0, 8).map(item => `
@@ -240,10 +229,8 @@
           </nav>
           <div class="workspace-dialog-body">
             <div class="workspace-view-panel" data-workspace-view-panel="configuration">
-              <div class="workspace-tool-grid">
-                <section><h3>Modèles de serveur</h3><p>Prévisualise les changements avant de les appliquer.</p><div class="workspace-stack">${renderTemplates()}</div></section>
-                <section><h3>Historique</h3><p>Retrouve et restaure les dernières configurations.</p><div class="workspace-stack">${renderHistory()}</div></section>
-              </div>
+              <section><h3>Modèles de serveur</h3><div data-model-editor data-i18n-ignore></div></section>
+              <details class="model-history"><summary>Historique</summary><div class="workspace-stack">${renderHistory()}</div></details>
             </div>
             <div class="workspace-view-panel" data-workspace-view-panel="access" hidden>
               <div class="workspace-tool-grid">
@@ -277,6 +264,7 @@
     const controlPanel = document.querySelector('.dashboard-control-panel');
     if (controlPanel) controlPanel.append(panel);
     else stage.before(panel);
+    window.NoctigardeModels?.mount(panel.querySelector('[data-model-editor]'), context, toast);
     addToolShortcut(controlPanel?.querySelector('.control-status') || panel, '', 'Outils');
     addToolShortcut(stage.querySelector('.config-hub > .panel-heading'), 'configuration', 'Modèles et historique');
     addToolShortcut(stage.querySelector('.community-planning .community-section-heading'), 'planning', 'Partager le planning');
@@ -427,14 +415,6 @@
           try { await bridge().openSearchResult(type, id); }
           catch (error) { toast(error.message, 'error'); }
         }
-        return;
-      }
-      const templateButton = event.target.closest('[data-apply-template]');
-      if (templateButton) {
-        const template = context.state.workspaceTools.templates.find(item => item.id === templateButton.dataset.applyTemplate);
-        const summary = template.changes.map(item => `${item.key}: ${item.before || 'vide'} → ${item.after || 'vide'}`).join('\n');
-        if (!window.confirm(`Appliquer le modèle ${template.name} ?\n\n${summary}`)) return;
-        try { const payload = await request(`/api/guilds/${context.guildId}/templates`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ templateId: template.id, confirmation: 'APPLIQUER' }) }); context.state = payload.state; await bridge().refresh(); toast('Modèle appliqué.'); } catch (error) { toast(error.message, 'error'); }
         return;
       }
       const restoreButton = event.target.closest('[data-restore-config]');

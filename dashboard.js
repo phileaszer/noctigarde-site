@@ -44,7 +44,6 @@ const CUSTOM_EMBED_UPLOAD_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif
 const {
     countLabel,
     DASHBOARD_NAV_GROUPS,
-    SERVER_PRESETS,
     DIAGNOSTIC_LABELS,
     DIAGNOSTIC_FIXES,
     DIAGNOSTIC_AREAS,
@@ -56,7 +55,6 @@ const {
     DASHBOARD_SUBTABS
 } = window.NoctigardeDashboardConfig || {};
 
-const SERVER_PRESET_MAP = new Map(SERVER_PRESETS.map((preset) => [preset.id, preset]));
 
 const publicDashboardHost = window.location.pathname.endsWith('/dashboard.html')
   || window.location.hostname.endsWith('github.io');
@@ -779,7 +777,8 @@ function commandRoles(state) {
 }
 
 function currentServerPreset(state) {
-  return SERVER_PRESET_MAP.get(state.config.serverPreset) || SERVER_PRESET_MAP.get('standard');
+  return { title: state.workspaceTools?.models?.teams.map(team => team.name).join(' · ') ||
+    (document.documentElement.lang === 'en' ? 'No model' : 'Sans modèle') };
 }
 
 function dashboardConfigStatus(state) {
@@ -1349,8 +1348,9 @@ function renderServerHome(state) {
   ];
   const unread = (state.notifications || []).filter(item => !item.read);
   return `<section class="dashboard-panel server-home home-tasks">
+    ${window.NoctigardeModels?.home(state) || ''}
     <h2>Actions du serveur</h2>
-    <div class="home-task-list">${tasks.map(([tab, subtab, title, detail, action]) => {
+    <div class="home-task-list">${tasks.filter(([tab]) => window.NoctigardeModels?.visible(state, tab) !== false).map(([tab, subtab, title, detail, action]) => {
       const task = `
       <button type="button" class="home-task" data-home-task data-dashboard-tab="${tab}" data-open-subtab="${subtab}">
         <span class="home-task-info"><strong>${escapeHtml(title)}</strong>${tab === 'community' ? '<small data-home-planning></small>' : detail ? `<small>${escapeHtml(detail)}</small>` : ''}</span>
@@ -1441,41 +1441,12 @@ function setupStep({ index, title, description, done, current, content, optional
 }
 
 function serverPresetSelector(state) {
-  const activePreset = currentServerPreset(state);
-
-  return `
-    <article class="server-preset-panel">
-      <div class="panel-mini-heading">
-        <div>
-          <p class="eyebrow">Profil du serveur</p>
-          <h3>Personnaliser les conseils</h3>
-          <p class="muted">Optionnel : choisis le profil le plus proche de ton Discord pour afficher des conseils adaptés, sans remplacer les réglages de base.</p>
-        </div>
-        ${statusBadge(activePreset.title, true)}
-      </div>
-      <div class="server-preset-grid">
-        ${SERVER_PRESETS.map((preset) => {
-          const active = preset.id === activePreset.id;
-
-          return `
-            <form class="server-preset-card ${active ? 'is-active' : ''}" data-action-form="set-server-preset">
-              <input type="hidden" name="preset" value="${escapeHtml(preset.id)}">
-              <span>${escapeHtml(preset.eyebrow)}</span>
-              <strong>${escapeHtml(preset.title)}</strong>
-              <p>${escapeHtml(preset.summary)}</p>
-              <button class="button button-small ${active ? 'button-ghost' : ''}" type="submit" ${active ? 'disabled' : ''}>${active ? 'Actif' : 'Choisir'}</button>
-            </form>
-          `;
-        }).join('')}
-      </div>
-      <div class="server-preset-advice">
-        <strong>Conseils pour ce profil</strong>
-        <ul>
-          ${activePreset.advice.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
-        </ul>
-      </div>
-    </article>
-  `;
+  const models = state.workspaceTools?.models;
+  if (!models?.canEdit) return '';
+  return `<article class="server-preset-panel panel-mini-heading">
+    <h3>${escapeHtml(currentServerPreset(state).title)}</h3>
+    <button class="button button-small button-ghost" type="button" data-open-workspace-tools="configuration">Modèles de serveur</button>
+  </article>`;
 }
 
 function renderSetupAssistant(state, roleOptions, commandRoleOptions, channelOptions, updatesChannelOptions) {
@@ -5653,7 +5624,7 @@ function renderDashboardTabs(state) {
       </div>
       <nav class="task-navigation" aria-label="Sections du dashboard">
         <div class="dashboard-primary-nav">
-          ${[...navOrder].map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}
+          ${[...navOrder].filter(id => id === activeDashboardTab || window.NoctigardeModels?.visible(state, id) !== false).map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}
         </div>
       </nav>
     </section>
