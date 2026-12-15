@@ -66,7 +66,11 @@
     }
     const find = selector => host.querySelector(selector);
     const all = selector => [...host.querySelectorAll(selector)];
-    const checked = group => all(`input[name="${group}"]:checked`).map(node => node.value);
+    const checked = group => {
+      const keys = all(`input[name="${group}"]:checked`).map(node => node.value);
+      // The room checkboxes move into their matching rows. Keep the preview order stable.
+      return group === 'channels' ? channels.map(c => c.key).filter(key => keys.includes(key)) : keys;
+    };
     const suggestions = ids => new Set(teams.filter(team => ids.includes(team.id)).flatMap(team => team.channels));
     let plan;
     let cleanup;
@@ -106,7 +110,7 @@
           <strong data-channel-state></strong>
           ${button('suggest', t('Ajouter les salons recommandés', 'Add recommended channels'))}
         </div>
-        <details data-options><summary>${t('Salons partagés', 'Shared channels')} <small data-count></small></summary>
+        <details data-more-rooms><summary>${t('Autres salons', 'Other channels')}</summary>
           <div class="model-grid">${channels.map(c => check('channels', c.key, '#' + c.name, prefs.channels.includes(c.key))).join('')}</div>
         </details>
         <details data-options><summary>${t('Rubriques prioritaires et salaires horaires', 'Priority tabs and hourly salaries')}</summary>
@@ -137,7 +141,6 @@
       find('[data-custom]').hidden = !selected.includes('custom');
       for (const item of all('[data-options]')) item.hidden = !selected.length;
       for (const input of all('[data-rate]')) input.parentElement.hidden = !selected.includes(input.dataset.rate);
-      find('[data-count]').textContent = '(' + checked('channels').length + ')';
       const selectedChannels = checked('channels');
       const missing = [...after].some(key => !selectedChannels.includes(key));
       find('[data-channel-setup]').hidden = !selected.length || (!missing && selectedChannels.length > 0);
@@ -169,6 +172,10 @@
     }
     function showPlan(result, previousExtras) {
       const kinds = { role: t('Rôle', 'Role'), category: t('Catégorie', 'Category'), channel: t('Salon', 'Channel') };
+      const extraRooms = find('[data-more-rooms] .model-grid');
+      const boxes = new Map(all('[name=channels]').map(box => [box.value, box.closest('label')]));
+      const drafts = result.extras.filter(e => e.key.startsWith('form:'));
+      const panels = result.extras.filter(e => e.key.startsWith('publish:'));
       const options = row => [
         ['', t('Choisir ou ignorer', 'Choose or skip')],
         ...(row.canCreate ? [['create', t('Créer', 'Create') + ' · ' + row.name]] : []),
@@ -181,16 +188,30 @@
             'Selected roles grant access to their team register. New channels are private. Existing permissions stay unchanged.')
           : t('Aucun modèle. Toutes les rubriques seront visibles. Les données et salons sont conservés.',
             'No model. All tabs will be visible. Data and channels will be retained.')}</p>
-        ${result.rows.map(row => `<label class="model-row"><span>${kinds[row.kind]} · ${escape(row.name)}
-          ${row.conflict ? `<small>${row.duplicate ? t('Déjà utilisé', 'Already used') : t('À vérifier', 'Check this choice')}</small>` : ''}</span>
-          <select data-choice="${escape(row.key)}" aria-invalid="${row.conflict}">${options(row)}</select></label>`).join('')}
-        ${result.extras.some(e => e.key.startsWith('publish:')) ? `<h3>${t('Panneaux à publier sur Discord', 'Panels to post on Discord')}</h3>` : ''}
-        ${result.extras.filter(e => e.key.startsWith('publish:')).map(e =>
+        ${result.rows.map(row => `<div class="model-row"><div><span data-room-label>${kinds[row.kind]} · ${escape(row.name)}</span>
+          ${row.conflict ? `<small>${row.duplicate ? t('Déjà utilisé', 'Already used') : t('À vérifier', 'Check this choice')}</small>` : ''}</div>
+          <select data-choice="${escape(row.key)}" aria-label="${kinds[row.kind]} · ${escape(row.name)}" aria-invalid="${row.conflict}">${options(row)}</select></div>`).join('')}
+        ${result.extras.filter(e => e.key === 'restyle:rooms').map(e => check('extras', e.key, e.name, previousExtras.includes(e.key))).join('')}
+        ${panels.length ? `<h3>${t('Panneaux à publier sur Discord', 'Panels to post on Discord')}</h3>` : ''}
+        ${panels.map(e =>
           check('extras', e.key, publicationName(result, e), previousExtras.includes(e.key))).join('')}
-        ${result.extras.filter(e => !e.key.startsWith('publish:')).map(e => e.key.startsWith('form:') && formFor(e.key.slice(5))
-          ? recruitmentLink(e.key.slice(5)) : check('extras', e.key, e.name, previousExtras.includes(e.key),
-          e.key.startsWith('form:') ? t('Sur le dashboard uniquement. Publication séparée dans Recrutements.', 'Dashboard only. Publish separately under Recruitment.') : '')).join('')}
+        ${drafts.length ? `<h3>${t('Candidatures', 'Applications')}</h3>` : ''}
+        ${drafts.some(e => !e.formId && !e.ambiguous && !formFor(e.key.slice(5))) ? `<p>${t('Les brouillons restent sur le dashboard. Publie-les depuis Recrutements.', 'Drafts stay on the dashboard. Post them from Recruitment.')}</p>` : ''}
+        ${drafts.map(e => {
+          const id = e.key.slice(5);
+          if (formFor(id)) return recruitmentLink(id);
+          if (e.ambiguous) return `<p>${escape(e.name)}</p>`;
+          const team = teams.find(team => team.id === id);
+          const name = id === 'custom' && result.prefs.customName || team.name;
+          return check('extras', e.key, e.formId ? e.name : t('Créer un brouillon · ', 'Create draft · ') + name, previousExtras.includes(e.key));
+        }).join('')}
         <div class="model-actions">${button('back', t('Retour', 'Back'))}${button('review', t('Prévisualiser', 'Preview'), true)}</div>`;
+      for (const select of all('select[data-choice]')) {
+        const label = boxes.get(select.dataset.choice);
+        if (label) select.closest('.model-row').querySelector('[data-room-label]').replaceWith(label);
+      }
+      for (const { key } of channels) if (!result.prefs.channels.includes(key)) extraRooms.append(boxes.get(key));
+      find('[data-more-rooms]').hidden = !result.prefs.teams.length || !extraRooms.childElementCount;
       find('[data-model-action=review]').disabled = result.rows.some(row => row.conflict);
     }
     function review() {
@@ -389,6 +410,8 @@
       if (event.target.matches('[data-choice], [name=extras], [type=file], [data-utility] *')) return;
       if (stage === 1) {
         plan = null;
+        const extraRooms = find('[data-more-rooms] .model-grid');
+        for (const box of all('[data-plan] [name=channels]')) extraRooms.append(box.closest('label'));
         find('[data-plan]').replaceChildren();
       }
       sync();
