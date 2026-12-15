@@ -1,5 +1,7 @@
 (() => {
   const en = {
+    'Ouvrir et publier sur Discord': 'Open and post on Discord',
+    'Salon de publication et de suivi': 'Announcement and review channel',
     'Avec': 'With',
     'Aucun salon statut choisi.': 'No status channel selected.',
     'jours': 'days',

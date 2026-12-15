@@ -5,6 +5,7 @@
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const bridge = () => window.NoctigardeDashboardBridge;
+  const unavailable = error => [502, 503, 504].includes(error?.status);
   function displayTeam(models, team, preset = false) {
     const labels = models.alternate?.[team.id];
     if (!labels || models.language === t('fr', 'en')) return team;
@@ -54,6 +55,15 @@
     }
     const { channels, modules } = models.catalog;
     const teams = models.catalog.teams.map(team => displayTeam(models, team, true));
+    const forms = state.community?.recruitment?.forms || [];
+    const formFor = id => forms.find(form => String(form.id) === String(models.forms?.[id]));
+    function recruitmentLink(id) {
+      const form = formFor(id);
+      if (!form) return '';
+      return `<div class="model-actions"><strong>${escape(form.title)}</strong>
+        ${button('recruitment:' + id, form.open ? t('Gérer le recrutement', 'Manage recruitment') :
+          t('Choisir le salon de publication', 'Choose where to post'))}</div>`;
+    }
     const find = selector => host.querySelector(selector);
     const all = selector => [...host.querySelectorAll(selector)];
     const checked = group => all(`input[name="${group}"]:checked`).map(node => node.value);
@@ -90,8 +100,12 @@
           ${button('history', t('Installations', 'Installations'))}
           ${button('check', t('Vérifier', 'Run checks'))}
           ${button('cleanup-preview', t('Retirer les salons créés', 'Remove created channels'))}
-        </div><div data-utility></div></div>
+        </div><div data-utility></div>${models.preferences.teams.map(recruitmentLink).join('')}</div>
         <div data-stage="2" hidden>
+        <div class="model-actions" data-channel-setup>
+          <strong data-channel-state></strong>
+          ${button('suggest', t('Ajouter les salons recommandés', 'Add recommended channels'))}
+        </div>
         <details data-options><summary>${t('Salons partagés', 'Shared channels')} <small data-count></small></summary>
           <div class="model-grid">${channels.map(c => check('channels', c.key, '#' + c.name, prefs.channels.includes(c.key))).join('')}</div>
         </details>
@@ -124,6 +138,13 @@
       for (const item of all('[data-options]')) item.hidden = !selected.length;
       for (const input of all('[data-rate]')) input.parentElement.hidden = !selected.includes(input.dataset.rate);
       find('[data-count]').textContent = '(' + checked('channels').length + ')';
+      const selectedChannels = checked('channels');
+      const missing = [...after].some(key => !selectedChannels.includes(key));
+      find('[data-channel-setup]').hidden = !selected.length || (!missing && selectedChannels.length > 0);
+      find('[data-model-action=suggest]').hidden = !missing;
+      find('[data-channel-state]').textContent = selectedChannels.length
+        ? t('Certains salons du modèle ne sont pas sélectionnés.', 'Some model channels are not selected.')
+        : t('Aucun salon sélectionné. Aucun panneau ne sera publié.', 'No channels selected. No panels will be posted.');
     }
     function prefs() {
       const selected = checked('teams');
@@ -138,6 +159,13 @@
     }
     function choices() {
       return Object.fromEntries(all('select[data-choice]').filter(x => x.value).map(x => [x.dataset.choice, x.value]));
+    }
+    function destination(row) {
+      return row.options.find(o => o.id === row.selected)?.name || row.name;
+    }
+    function publicationName(result, extra) {
+      const row = result.rows.find(item => extra.key === 'publish:' + item.key);
+      return row ? extra.name + ' → #' + destination(row) : extra.name;
     }
     function showPlan(result, previousExtras) {
       const kinds = { role: t('Rôle', 'Role'), category: t('Catégorie', 'Category'), channel: t('Salon', 'Channel') };
@@ -156,7 +184,12 @@
         ${result.rows.map(row => `<label class="model-row"><span>${kinds[row.kind]} · ${escape(row.name)}
           ${row.conflict ? `<small>${row.duplicate ? t('Déjà utilisé', 'Already used') : t('À vérifier', 'Check this choice')}</small>` : ''}</span>
           <select data-choice="${escape(row.key)}" aria-invalid="${row.conflict}">${options(row)}</select></label>`).join('')}
-        ${result.extras.map(e => check('extras', e.key, e.name, previousExtras.includes(e.key))).join('')}
+        ${result.extras.some(e => e.key.startsWith('publish:')) ? `<h3>${t('Panneaux à publier sur Discord', 'Panels to post on Discord')}</h3>` : ''}
+        ${result.extras.filter(e => e.key.startsWith('publish:')).map(e =>
+          check('extras', e.key, publicationName(result, e), previousExtras.includes(e.key))).join('')}
+        ${result.extras.filter(e => !e.key.startsWith('publish:')).map(e => e.key.startsWith('form:') && formFor(e.key.slice(5))
+          ? recruitmentLink(e.key.slice(5)) : check('extras', e.key, e.name, previousExtras.includes(e.key),
+          e.key.startsWith('form:') ? t('Sur le dashboard uniquement. Publication séparée dans Recrutements.', 'Dashboard only. Publish separately under Recruitment.') : '')).join('')}
         <div class="model-actions">${button('back', t('Retour', 'Back'))}${button('review', t('Prévisualiser', 'Preview'), true)}</div>`;
       find('[data-model-action=review]').disabled = result.rows.some(row => row.conflict);
     }
@@ -183,7 +216,9 @@
       find('[data-stage="3"]').innerHTML = `<h3>${escape(state.guild.name)}</h3>
         <div class="model-tree">${tree || t('Aucune création sur Discord.', 'Nothing to create in Discord.')}</div>
         ${plan.prefs.teams.map(id => `<p>${escape(id === 'custom' && plan.prefs.customName || teams.find(x => x.id === id).name)} · ${plan.prefs.rates[id]} / h</p>`).join('')}
-        ${plan.extras.filter(e => checked('extras').includes(e.key)).map(e => `<p>${escape(e.name)}</p>`).join('')}
+        ${plan.extras.filter(e => checked('extras').includes(e.key)).map(e => `<p>${escape(publicationName(plan, e))}</p>`).join('')}
+        ${checked('extras').some(key => key.startsWith('publish:')) ? '' :
+          `<strong>${t('Aucun message ne sera publié sur Discord.', 'No messages will be posted on Discord.')}</strong>`}
         <div class="model-actions">${button('settings', t('Retour', 'Back'))}${button('apply', t('Appliquer', 'Apply'), true)}</div>`;
       step(3);
     }
@@ -194,19 +229,36 @@
       find('[role=alert]').textContent = '';
       try { await task(); }
       catch (error) {
-        find('[role=alert]').textContent = error.message;
+        if (error.stale || !host.isConnected) return;
+        find('[role=alert]').textContent = unavailable(error)
+          ? t('Connexion interrompue. Vérifie le résultat avant de relancer une action.', 'Connection interrupted. Check the result before repeating an action.')
+          : error.message;
         find('[role=alert]').scrollIntoView({ block: 'nearest' });
       } finally { host.inert = false; busy = false; }
     }
     async function preview(reset = false) {
       const values = reset ? {} : choices();
       const extras = checked('extras');
-      const first = !plan;
       plan = null;
-      if (find('[data-model-action=review]')) find('[data-model-action=review]').disabled = true;
-      plan = await send(guildId, { operation: 'preview', ...prefs(), choices: values });
+      const submit = find('[data-model-action=review]');
+      try {
+        const request = { operation: 'preview', ...prefs(), choices: values };
+        // A preview is read-only. Never replay a publication, installation or deletion.
+        try { plan = await send(guildId, request); }
+        catch (error) {
+          if (!unavailable(error)) throw error;
+          await new Promise(resolve => setTimeout(resolve, 1200));
+          if (!host.isConnected || bridge().guildId !== guildId) throw error;
+          plan = await send(guildId, request);
+        }
+      } catch (error) {
+        if (submit) submit.disabled = false;
+        if (unavailable(error)) throw new Error(t('Aperçu indisponible. Tes choix sont conservés. Réessaie dans un instant.',
+          'Preview unavailable. Your choices are still here. Try again in a moment.'));
+        throw error;
+      }
       showPlan(plan, extras);
-      if (first && stage !== 2) step(2);
+      if (stage !== 2) step(2);
     }
     async function showCleanup() {
       plan = null;
@@ -304,7 +356,7 @@
           'Messages in deleted channels will be lost. Records and shifts are retained.')}</p>
         <div class="model-actions">${button('history', t('Retour', 'Back'))}${button('undo', t('Confirmer l’annulation', 'Confirm rollback'))}</div>`);
     }
-    function showChecks(checks, message = '') {
+    function showChecks(checks, message = '', publications) {
       const statuses = { ok: 'OK', managers: t('Responsables uniquement', 'Managers only'), missing: t('Introuvable', 'Missing'),
         moved: t('Autre salon', 'Different channel'), permissions: t('Permissions à vérifier', 'Check permissions'),
         changed: t('À actualiser', 'Out of date') };
@@ -315,6 +367,9 @@
           c.key && c.status === 'missing' ? button('resolve', t('Corriger', 'Fix')) : ''}</span></div>`;
       utility(`<h3>${t('Vérification', 'Checks')} · ${checks.length - issues.length}/${checks.length}</h3>
         ${message ? `<p>${escape(message)}</p>` : ''}
+        ${publications?.length ? publications.map(item =>
+          `<p><a target="_blank" rel="noopener noreferrer" href="https://discord.com/channels/${escape(guildId)}/${escape(item.channelId)}/${escape(item.messageId)}">${t('Voir le panneau dans', 'View panel in')} #${escape(item.name)}</a></p>`).join('')
+          : publications ? `<p>${t('Aucun panneau publié sur Discord.', 'No panels posted on Discord.')}</p>` : ''}
         ${issues.map(row).join('')}
         ${issues.length ? button('fix', t('Revoir les associations', 'Review assignments')) : ''}
         ${checks.length ? `<details><summary>${t('Tous les contrôles', 'All checks')}</summary>${checks.filter(c => !issues.includes(c)).map(row).join('')}</details>` :
@@ -326,7 +381,7 @@
       if (bridge().guildId !== guildId) return;
       if (!result.checks) return toast(message);
       document.querySelector('.control-status [data-open-workspace-tools]')?.click();
-      document.querySelector('[data-model-editor]')?.showChecks?.(result.checks, message);
+      document.querySelector('[data-model-editor]')?.showChecks?.(result.checks, message, result.publications);
     }
     host.showChecks = showChecks;
     host.oninput = event => {
@@ -360,6 +415,17 @@
       if (!key || busy) return;
       if (key === 'import') return find('[type=file]').click();
       run(async () => {
+        if (key.startsWith('recruitment:')) {
+          const form = formFor(key.slice('recruitment:'.length));
+          if (!form || bridge().guildId !== guildId) return;
+          host.closest('dialog')?.close();
+          await bridge().openSearchResult('setting', 'recruitment');
+          const target = [...document.querySelectorAll('form[data-action-form="community-publish-recruitment-form"]')]
+            .find(node => node.elements.formId.value === String(form.id));
+          target?.scrollIntoView({ block: 'center' });
+          target?.elements.channelId.focus();
+          return;
+        }
         const index = control.closest('[data-index]')?.dataset.index;
         if (key.startsWith('library')) return showLibrary(key, index);
         if (key === 'load') return render(library[index].prefs);
@@ -393,8 +459,17 @@
         }
         if (key === 'export') return download(new Blob([JSON.stringify(prefs())], { type: 'application/json' }), 'noctigarde-model.json');
         if (key === 'preview') return preview(true);
+        if (key === 'suggest') {
+          const recommended = suggestions(checked('teams'));
+          for (const box of all('input[name=channels]')) if (recommended.has(box.value)) box.checked = true;
+          sync();
+          return preview();
+        }
         if (key === 'review') {
-          await preview();
+          // Reuse the server preview for unchanged choices; apply still verifies its fingerprint.
+          const selected = choices();
+          if (!plan || JSON.stringify(prefs()) !== JSON.stringify(plan.prefs) ||
+              plan.rows.some(row => selected[row.key] !== row.selected)) await preview();
           if (!plan.rows.some(r => r.conflict)) review();
           return;
         }
