@@ -63,6 +63,28 @@ function lastGuildStorageKey() {
   return `${LAST_GUILD_STORAGE_KEY}:${currentUser.id}`;
 }
 
+// Keep only the navigation for this history entry, independent of other open tabs.
+function savedDashboardView() {
+  const view = window.history.state?.noctigardeView;
+  return currentUser?.id && view?.userId === currentUser.id ? view : null;
+}
+
+function rememberDashboardView() {
+  if (!currentUser?.id || !selectedGuildId || currentState?.guild?.id !== selectedGuildId) return;
+  const tab = activeDashboardTab;
+  const subtab = activeDashboardSubtabs[tab] || null;
+  const previous = savedDashboardView();
+  if (previous?.guildId === selectedGuildId && previous.tab === tab && previous.subtab === subtab) return;
+  const view = { userId: currentUser.id, guildId: selectedGuildId, tab, subtab };
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('guild')) url.searchParams.set('guild', selectedGuildId);
+    window.history.replaceState({ ...window.history.state, noctigardeView: view }, '', url);
+  } catch {
+    // Navigation still works when browser history writes are restricted.
+  }
+}
+
 function readStoredLastGuildId() {
   if (!currentUser?.id) return null;
   try {
@@ -148,7 +170,7 @@ function removeCachedGuildPreview(userId, guildId) {
 }
 
 function showCachedDashboardPreview() {
-  const guildId = readStoredLastGuildId();
+  const guildId = savedDashboardView()?.guildId || readStoredLastGuildId();
 
   if (!currentUser?.id || !guildId) {
     return false;
@@ -206,6 +228,7 @@ function getRestorableGuildIds() {
   const queryGuildId = new URLSearchParams(window.location.search).get('guild');
   const candidates = [
     /^\d{17,20}$/.test(String(queryGuildId || '')) ? queryGuildId : null,
+    savedDashboardView()?.guildId,
     readStoredLastGuildId(),
     currentSettings?.lastGuildId
   ].filter((guildId, index, list) => guildId && list.indexOf(guildId) === index);
@@ -5536,7 +5559,8 @@ function applyDashboardSubtabs(root = document) {
   const selected = available.some(item => item.id === activeDashboardSubtabs[tabId])
     ? activeDashboardSubtabs[tabId]
     : (available[0]?.id || definitions[0].id);
-  activeDashboardSubtabs[tabId] = selected;
+  // Some founder sections only exist after the private overview request completes.
+  if (tabId !== 'founder' || creatorOverview || !creatorOverviewLoading) activeDashboardSubtabs[tabId] = selected;
 
   const allTargets = new Set(Array.from(matches.values()).flat());
   allTargets.forEach(element => {
@@ -5757,6 +5781,7 @@ function renderDashboard() {
     guildId: selectedGuildId,
     openReportInGoogleSheets: prepareReportForGoogleSheets
   };
+  rememberDashboardView();
   window.NoctigardeDashboardContext = {
     guildId: selectedGuildId,
     state: currentState,
@@ -5776,8 +5801,18 @@ async function refreshGuildState() {
   currentState = payload.state;
   currentSiteAccess = currentState.siteAccess || currentSiteAccess;
   canViewCreatorOverview = Boolean(canViewCreatorOverview || currentState.creator?.canViewCreatorOverview || currentState.creator?.canViewPremiumOverview);
+  const view = dashboardHydrating && savedDashboardView();
   dashboardHydrating = false;
   rememberCurrentGuildPreview();
+  if (view?.guildId === id && availableDashboardTabs().some(tab => tab.id === view.tab)) {
+    activeDashboardTab = view.tab;
+    if (dashboardSubtabDefinitions(view.tab).some(item => item.id === view.subtab)) {
+      activeDashboardSubtabs[view.tab] = view.subtab;
+    }
+    if (view.tab === 'founder' && canViewCreatorOverview && !creatorOverview && !creatorOverviewLoading) {
+      return loadCreatorOverview(null, { silent: true });
+    }
+  }
   renderDashboard();
 }
 
@@ -6586,6 +6621,7 @@ function attachDashboardHandlers() {
       if (parent !== activeDashboardTab) return;
       activeDashboardSubtabs[parent] = button.dataset.dashboardSubtab;
       applyDashboardSubtabs($('[data-dashboard-main]'));
+      rememberDashboardView();
     });
   });
 
