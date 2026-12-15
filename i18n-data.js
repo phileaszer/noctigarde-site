@@ -2,6 +2,13 @@
   const en = {
     'Ouvrir et publier sur Discord': 'Open and post on Discord',
     'Recrutement supprimé': 'Recruitment campaign deleted',
+    'Recrutement synchronisé': 'Recruitment synced',
+    'Synchroniser Discord': 'Sync Discord',
+    'Recrutement ouvert.': 'Recruitment open.',
+    'Recrutement fermé.': 'Recruitment closed.',
+    'Aucun panneau Discord retrouvé.': 'No Discord panel found.',
+    'Campagne conservée. Vérifie l’accès au salon et à l’historique, puis réessaie la suppression.': 'Campaign kept. Check Discord access and message history, then retry deletion.',
+    'Discord non mis à jour. Vérifie l’accès au salon et à l’historique, puis synchronise à nouveau.': 'Discord not updated. Check channel access and message history, then sync again.',
     'Recrutement supprimé.': 'Recruitment campaign deleted.',
     'Actualise la liste des recrutements.': 'Refresh the recruitment list.',
     'Salon de publication et de suivi': 'Announcement and review channel',

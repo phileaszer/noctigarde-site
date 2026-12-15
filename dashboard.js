@@ -5415,9 +5415,10 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
     const reviewChannel = resolveChannel(state, form.reviewChannelId);
     const reviewChannelOptions = optionList(state.channels || [], form.reviewChannelId, 'Choisir un salon');
     const formId = `<input type="hidden" name="formId" value="${escapeHtml(form.id)}">`;
+    const versionedForm = `${formId}<input type="hidden" name="updatedAt" value="${escapeHtml(form.updatedAt)}">`;
     const confirmation = document.documentElement.lang === 'en'
-      ? `Delete “${form.title}”? This cannot be undone. Existing applications and Discord posts will remain. No new applications will be accepted.`
-      : `Supprimer « ${form.title} » ? Cette action est définitive. Les candidatures reçues et les annonces Discord resteront visibles. Plus personne ne pourra postuler.`;
+      ? `Delete “${form.title}” and its linked Discord posts? This cannot be undone. Existing applications will be kept.`
+      : `Supprimer « ${form.title} » et ses panneaux Discord liés ? Cette action est définitive. Les candidatures reçues seront conservées.`;
     return `<article class="community-compact-record recruitment-campaign">
       <header><strong>${escapeHtml(form.title)}</strong><small>${escapeHtml(form.questions.length)} question(s) · ${form.open ? 'Ouvert' : 'Fermé'}${reviewChannel ? ` · #${escapeHtml(reviewChannel.name)}` : ''}</small></header>
       <form data-action-form="community-publish-recruitment-form" class="inline-action-row">
@@ -5427,11 +5428,14 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
       </form>
       <div class="inline-action-row">
         <form data-action-form="community-toggle-recruitment-form">
-          ${formId}<input type="hidden" name="open" value="${form.open ? 'false' : 'true'}">
+          ${versionedForm}<input type="hidden" name="open" value="${form.open ? 'false' : 'true'}">
           <button class="button button-small button-ghost" type="submit">${form.open ? 'Fermer' : 'Rouvrir'}</button>
         </form>
+        ${form.reviewChannelId ? `<form data-action-form="community-sync-recruitment-form">
+          ${versionedForm}<button class="button button-small button-ghost" type="submit">Synchroniser Discord</button>
+        </form>` : ''}
         <form data-action-form="community-delete-recruitment-form" data-confirm-message="${escapeHtml(confirmation)}">
-          ${formId}<input type="hidden" name="updatedAt" value="${escapeHtml(form.updatedAt)}">
+          ${versionedForm}
           <button class="button button-small button-danger" type="submit">Supprimer</button>
         </form>
       </div>
