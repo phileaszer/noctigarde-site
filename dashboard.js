@@ -5391,7 +5391,28 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
   const recruitmentFormRows = recruitment.forms.map((form) => {
     const reviewChannel = resolveChannel(state, form.reviewChannelId);
     const reviewChannelOptions = optionList(state.channels || [], form.reviewChannelId, 'Choisir un salon');
-    return `<article class="community-compact-record"><div><strong>${escapeHtml(form.title)}</strong><small>${escapeHtml(form.questions.length)} question(s) · ${form.open ? 'Ouvert' : 'Fermé'}${reviewChannel ? ` · #${escapeHtml(reviewChannel.name)}` : ''}</small></div><div class="inline-action-row"><form data-action-form="community-publish-recruitment-form" class="inline-action-row"><input type="hidden" name="formId" value="${escapeHtml(form.id)}">${form.open ? '' : '<input type="hidden" name="openOnPublish" value="yes">'}<select name="channelId" aria-label="Salon de publication et de suivi" required>${reviewChannelOptions}</select><button class="button button-small" type="submit">${form.open ? 'Publier sur Discord' : 'Ouvrir et publier sur Discord'}</button></form><form data-action-form="community-toggle-recruitment-form"><input type="hidden" name="formId" value="${escapeHtml(form.id)}"><input type="hidden" name="open" value="${form.open ? 'false' : 'true'}"><button class="button button-small button-ghost" type="submit">${form.open ? 'Fermer' : 'Rouvrir'}</button></form></div></article>`;
+    const formId = `<input type="hidden" name="formId" value="${escapeHtml(form.id)}">`;
+    const confirmation = document.documentElement.lang === 'en'
+      ? `Delete “${form.title}”? This cannot be undone. Existing applications and Discord posts will remain. No new applications will be accepted.`
+      : `Supprimer « ${form.title} » ? Cette action est définitive. Les candidatures reçues et les annonces Discord resteront visibles. Plus personne ne pourra postuler.`;
+    return `<article class="community-compact-record recruitment-campaign">
+      <header><strong>${escapeHtml(form.title)}</strong><small>${escapeHtml(form.questions.length)} question(s) · ${form.open ? 'Ouvert' : 'Fermé'}${reviewChannel ? ` · #${escapeHtml(reviewChannel.name)}` : ''}</small></header>
+      <form data-action-form="community-publish-recruitment-form" class="inline-action-row">
+        ${formId}${form.open ? '' : '<input type="hidden" name="openOnPublish" value="yes">'}
+        <select name="channelId" aria-label="Salon de publication et de suivi" required>${reviewChannelOptions}</select>
+        <button class="button button-small" type="submit">${form.open ? 'Publier sur Discord' : 'Ouvrir et publier sur Discord'}</button>
+      </form>
+      <div class="inline-action-row">
+        <form data-action-form="community-toggle-recruitment-form">
+          ${formId}<input type="hidden" name="open" value="${form.open ? 'false' : 'true'}">
+          <button class="button button-small button-ghost" type="submit">${form.open ? 'Fermer' : 'Rouvrir'}</button>
+        </form>
+        <form data-action-form="community-delete-recruitment-form" data-confirm-message="${escapeHtml(confirmation)}">
+          ${formId}<input type="hidden" name="updatedAt" value="${escapeHtml(form.updatedAt)}">
+          <button class="button button-small button-danger" type="submit">Supprimer</button>
+        </form>
+      </div>
+    </article>`;
   }).join('');
   const shiftRows = planning.shifts.map((shift) => {
     return `

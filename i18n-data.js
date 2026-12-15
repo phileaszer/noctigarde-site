@@ -1,6 +1,9 @@
 (() => {
   const en = {
     'Ouvrir et publier sur Discord': 'Open and post on Discord',
+    'Recrutement supprimé': 'Recruitment campaign deleted',
+    'Recrutement supprimé.': 'Recruitment campaign deleted.',
+    'Actualise la liste des recrutements.': 'Refresh the recruitment list.',
     'Salon de publication et de suivi': 'Announcement and review channel',
     'Avec': 'With',
     'Aucun salon statut choisi.': 'No status channel selected.',

@@ -10732,6 +10732,17 @@ html[lang="en"] .language-fr {
   font-weight: 800;
 }
 
+.community-compact-record.recruitment-campaign {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.recruitment-campaign header { display: grid; gap: 4px; }
+.recruitment-campaign .inline-action-row { min-width: 0; }
+.recruitment-campaign select { flex: 1 1 190px; min-width: 0; }
+.recruitment-campaign form[data-action-form="community-delete-recruitment-form"] { margin-inline-start: auto; }
+
 .community-absence-strip {
   display: grid;
   gap: 7px;

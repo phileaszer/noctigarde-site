@@ -173,6 +173,7 @@ const AUDIT_ACTION_LABELS = {
   'community-create-recruitment-form': 'Recrutement ouvert',
   'community-publish-recruitment-form': 'Recrutement publié',
   'community-toggle-recruitment-form': 'Recrutement mis à jour',
+  'community-delete-recruitment-form': 'Recrutement supprimé',
   'toggle-service': 'Bouton service',
   'start-service': 'Prise de service',
   'end-service': 'Fin de service',
