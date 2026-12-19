@@ -57,6 +57,12 @@
     const normalized = getNormalizedTranslation(value);
     if (normalized) return normalized;
     const normalizedValue = normalizeTranslationKey(value);
+    const planningId = /^(Creneau|Candidature) #(\d+)$/.exec(normalizedValue);
+    if (planningId) return `${planningId[1] === 'Creneau' ? 'Event' : 'Application'} #${planningId[2]}`;
+    const answers = /^(\d+) (disponibles|incertains|indisponibles)$/.exec(normalizedValue);
+    if (answers) return answers[1] + ' ' + ({ disponibles: 'available', incertains: 'maybe', indisponibles: 'unavailable' })[answers[2]];
+    const campaign = /^(\d+) question\(s\) · (Ouvert|Ferme)$/.exec(normalizedValue);
+    if (campaign) return `${campaign[1]} question${campaign[1] === '1' ? '' : 's'} · ${campaign[2] === 'Ouvert' ? 'Open' : 'Closed'}`;
     const devices = /^(\d+) appareil\(s\) connecte\(s\)$/.exec(normalizedValue);
     if (devices) return `${devices[1]} connected device${devices[1] === '1' ? '' : 's'}`;
     const shifts = /^(\d+) creneau\(x\) pret\(s\) a synchroniser dans une feuille unique\.$/.exec(normalizedValue);
