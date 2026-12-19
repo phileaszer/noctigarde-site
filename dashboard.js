@@ -5403,13 +5403,13 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
       <header><div><span>Candidature #${escapeHtml(item.id)}</span><strong>${escapeHtml(item.formTitle || 'Recrutement')}</strong></div>${statusBadge(communityStatusLabel(item.status), item.status === 'accepted')}</header>
       <p>Membre <code>${escapeHtml(item.userId)}</code> · ${escapeHtml(formatAuditDate(item.submittedAt))}</p>
       <details><summary>Lire les réponses</summary><div class="community-answer-list">${item.answers.map(answer => `<p><strong>${escapeHtml(answer.question)}</strong><span>${escapeHtml(answer.answer || 'Sans réponse')}</span></p>`).join('')}</div></details>
-      <form data-action-form="community-review-application" class="operation-form-grid">
+      ${['accepted', 'rejected', 'withdrawn'].includes(item.status) ? '' : `<form data-action-form="community-review-application" class="operation-form-grid">
         <input type="hidden" name="applicationId" value="${escapeHtml(item.id)}">
         <select name="status" required><option value="reviewing">Passer en lecture</option><option value="interview">Prévoir un entretien</option><option value="accepted">Accepter</option><option value="rejected">Refuser</option></select>
         <input type="datetime-local" name="interviewAt" aria-label="Date de l’entretien">
         <textarea name="staffNote" maxlength="2000" placeholder="Réponse visible par la personne"></textarea>
         <button class="button button-small" type="submit">Mettre à jour</button>
-      </form>
+      </form>`}
     </article>`).join('');
   const recruitmentFormRows = recruitment.forms.map((form) => {
     const reviewChannel = resolveChannel(state, form.reviewChannelId);
@@ -5420,10 +5420,17 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
       ? `Delete “${form.title}” and its linked Discord posts? This cannot be undone. Existing applications will be kept.`
       : `Supprimer « ${form.title} » et ses panneaux Discord liés ? Cette action est définitive. Les candidatures reçues seront conservées.`;
     return `<article class="community-compact-record recruitment-campaign">
-      <header><strong>${escapeHtml(form.title)}</strong><small>${escapeHtml(form.questions.length)} question(s) · ${form.open ? 'Ouvert' : 'Fermé'}${reviewChannel ? ` · #${escapeHtml(reviewChannel.name)}` : ''}</small></header>
+      <header><strong>${escapeHtml(form.title)}</strong><small>${escapeHtml(form.questions.length)} question(s) · ${form.open ? 'Ouvert' : 'Fermé'}</small></header>
+      <details>
+        <summary><span>Salon de suivi</span>${reviewChannel ? ` · #${escapeHtml(reviewChannel.name)}` : ''}</summary>
+        <form data-action-form="community-recruitment-review-channel" class="inline-action-row">
+          ${versionedForm}<select name="reviewChannelId" aria-label="Salon de suivi" required>${reviewChannelOptions}</select>
+          <button type="submit" class="button button-small button-ghost">Enregistrer</button>
+        </form>
+      </details>
       <form data-action-form="community-publish-recruitment-form" class="inline-action-row">
         ${formId}${form.open ? '' : '<input type="hidden" name="openOnPublish" value="yes">'}
-        <select name="channelId" aria-label="Salon de publication et de suivi" required>${reviewChannelOptions}</select>
+        <select name="channelId" aria-label="Salon de publication" required>${optionList(state.channels || [], null, 'Salon de publication')}</select>
         <button class="button button-small" type="submit">${form.open ? 'Publier sur Discord' : 'Ouvrir et publier sur Discord'}</button>
       </form>
       <div class="inline-action-row">
@@ -5449,7 +5456,8 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
       <div class="community-response-strip"><span>${escapeHtml(shift.counts.available)} disponibles</span><span>${escapeHtml(shift.counts.maybe)} incertains</span><span>${escapeHtml(shift.counts.unavailable)} indisponibles</span></div>
       <div class="inline-action-row">
         ${shift.status === 'scheduled' ? `<form data-action-form="community-cancel-shift"><input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}"><button class="button button-small button-ghost" type="submit">Annuler ce créneau</button></form>` : ''}
-        <form data-action-form="community-delete-shift" data-confirm-message="Supprimer définitivement ce créneau du planning ?"><input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}"><button class="button button-small button-ghost" type="submit">Supprimer du planning</button></form>
+        <form data-action-form="community-sync-shift"><input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}"><button class="button button-small button-ghost" type="submit">Synchroniser le créneau</button></form>
+        <form data-action-form="community-delete-shift" data-confirm-message="Supprimer ce créneau et ses messages Discord ?"><input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}"><button class="button button-small button-ghost" type="submit">Supprimer du planning</button></form>
       </div>
     </article>`;
   }).join('');
@@ -5500,7 +5508,11 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
         <label><span>Nom du recrutement</span><input name="title" maxlength="100" required placeholder="Ex. Recrutement modération"></label>
         <label><span>Présentation</span><textarea name="description" maxlength="1000" placeholder="Explique le rôle recherché"></textarea></label>
         <label><span>Questions, une par ligne</span><textarea name="questions" required placeholder="Pourquoi souhaites-tu nous rejoindre ?&#10;Quelles sont tes disponibilités ?"></textarea></label>
-        <div class="form-row"><label><span>Rôle après acceptation</span><select name="targetRoleId">${roleOptions}</select></label><label><span>Salon de suivi</span><select name="reviewChannelId" required>${channelOptions}</select><small>L’ouverture du recrutement et les nouvelles candidatures seront signalées ici.</small></label></div>
+        <label><span>Rôle après acceptation</span><select name="targetRoleId">${roleOptions}</select></label>
+        <div class="form-row">
+          <label><span>Salon de publication</span><select name="channelId" required>${channelOptions}</select></label>
+          <label><span>Salon de suivi</span><select name="reviewChannelId" required>${channelOptions}</select><small>Notifications des candidatures reçues</small></label>
+        </div>
         <button class="button" type="submit">Ouvrir le recrutement</button>
       </form><div class="community-record-list">${recruitmentFormRows || emptyPanel('Aucun recrutement créé.')}</div></div>
       <div class="community-record-list community-applications-list">${applicationRows || emptyPanel('Aucune candidature reçue.')}</div>

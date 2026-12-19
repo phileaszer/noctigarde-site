@@ -175,6 +175,8 @@ const AUDIT_ACTION_LABELS = {
   'community-toggle-recruitment-form': 'Recrutement mis à jour',
   'community-delete-recruitment-form': 'Recrutement supprimé',
   'community-sync-recruitment-form': 'Recrutement synchronisé',
+  'community-recruitment-review-channel': 'Salon de suivi modifié',
+  'community-sync-shift': 'Synchronisation du créneau',
   'toggle-service': 'Bouton service',
   'start-service': 'Prise de service',
   'end-service': 'Fin de service',

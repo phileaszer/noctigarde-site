@@ -297,7 +297,11 @@
           const payload = await api('/api/me/community', { method: 'POST', body: JSON.stringify(body) });
           portal = payload.portal;
           render();
-          toast('Choix enregistré.');
+          if (payload.result?.syncFailed) {
+            toast(document.documentElement.lang === 'en'
+              ? 'Saved. Ask staff to sync the event again.'
+              : 'Choix enregistré. Demande au staff de synchroniser le créneau.', 'error');
+          } else toast('Choix enregistré.');
         } catch (error) { toast(error.message, 'error'); }
         finally { button.disabled = false; }
       });
