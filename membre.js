@@ -112,7 +112,7 @@
       const state = shift.status === 'cancelled' ? 'Annulé' : (isPast ? 'Terminé' : 'À venir');
       const canRespond = shift.status === 'scheduled' && !isPast;
       const actions = canRespond ? `<div class="member-community-actions">${[['available', 'Disponible'], ['maybe', 'Peut-être'], ['unavailable', 'Indisponible']].map(([value, label]) => `<button class="button button-small ${shift.ownResponse?.status === value ? '' : 'button-ghost'}" type="button" data-community-click="shift-response" data-guild-id="${escapeHtml(item.guild.id)}" data-shift-id="${escapeHtml(shift.id)}" data-status="${value}">${label}</button>`).join('')}</div>` : '';
-      return `<article class="member-community-item"><span>${escapeHtml(state)} · ${escapeHtml(formatDate(shift.startsAt))}</span><strong>${escapeHtml(shift.title)}</strong><small>${escapeHtml(shift.description || 'Aucune consigne particulière')} · ${escapeHtml(shift.counts.available)} présent(s)${shift.capacity ? ` sur ${escapeHtml(shift.capacity)}` : ''}</small>${actions}</article>`;
+      return `<article class="member-community-item" data-member-shift="${escapeHtml(shift.id)}"><span>${escapeHtml(state)} · ${escapeHtml(formatDate(shift.startsAt))}</span><strong>${escapeHtml(shift.title)}</strong><small>${escapeHtml(shift.description || 'Aucune consigne particulière')} · ${escapeHtml(shift.counts.available)} présent(s)${shift.capacity ? ` sur ${escapeHtml(shift.capacity)}` : ''}</small>${actions}</article>`;
     }).join('');
     const absences = planning.absences.map(absence => `<article class="member-community-item"><span>Absence déclarée</span><strong>${escapeHtml(formatDate(absence.startsAt))} → ${escapeHtml(formatDate(absence.endsAt))}</strong><small>${escapeHtml(absence.reason || 'Aucun motif indiqué')}</small>${absence.status === 'declared' ? `<button class="button button-small button-ghost" type="button" data-community-click="cancel-absence" data-guild-id="${escapeHtml(item.guild.id)}" data-absence-id="${escapeHtml(absence.id)}">Annuler</button>` : ''}</article>`).join('');
     const suggestionItems = suggestions.map(suggestion => `<article class="member-community-item"><span>${escapeHtml(suggestion.status === 'reviewing' ? 'En étude' : (statusLabels[suggestion.status] || suggestion.status))}</span><strong>${escapeHtml(suggestion.title)}</strong><p>${escapeHtml(suggestion.body)}</p>${suggestion.staffResponse ? `<small>Réponse : ${escapeHtml(suggestion.staffResponse)}</small>` : ''}<div class="member-community-actions"><button class="button button-small ${suggestion.viewerVote === 1 ? '' : 'button-ghost'}" type="button" data-community-click="vote-suggestion" data-guild-id="${escapeHtml(item.guild.id)}" data-suggestion-id="${escapeHtml(suggestion.id)}" data-value="1">Utile · ${escapeHtml(suggestion.score)}</button><button class="button button-small button-ghost" type="button" data-community-click="vote-suggestion" data-guild-id="${escapeHtml(item.guild.id)}" data-suggestion-id="${escapeHtml(suggestion.id)}" data-value="-1">Pas prioritaire</button></div></article>`).join('');
@@ -121,7 +121,7 @@
       <div class="member-community-heading"><div><span>Vie du serveur</span><h3>Mon équipe et ma communauté</h3></div><small>Actions liées à ${escapeHtml(item.guild.name)}</small></div>
       <div class="member-community-grid">
         <article class="member-card"><header class="member-section-heading"><div><span>Recrutements</span><h3>Mes candidatures</h3></div><strong>${escapeHtml(recruitment.applications.length)}</strong></header><div class="member-community-list">${applications || emptyMemberState('Aucune candidature envoyée.')}${recruitmentForms || (!recruitment.forms.length ? emptyMemberState('Aucun recrutement ouvert.') : '')}</div></article>
-        <article class="member-card"><header class="member-section-heading"><div><span>Planning</span><h3>Mes créneaux</h3></div><strong>${escapeHtml(planning.shifts.length)}</strong></header><div class="member-community-list">${shifts || emptyMemberState('Aucun créneau enregistré.')}</div><form data-community-action="declare-absence" data-guild-id="${escapeHtml(item.guild.id)}" class="member-community-form member-absence-form"><h4>Déclarer une absence</h4><label><span>Début</span><input type="datetime-local" name="startsAt" required></label><label><span>Fin</span><input type="datetime-local" name="endsAt" required></label><label><span>Motif facultatif</span><input name="reason" maxlength="500"></label><button class="button button-small" type="submit">Enregistrer</button></form><div class="member-community-list">${absences}</div></article>
+        <article class="member-card" data-member-planning><header class="member-section-heading"><div><span>Planning</span><h3>Mes créneaux</h3></div><strong>${escapeHtml(planning.shifts.length)}</strong></header><div class="member-community-list">${shifts || emptyMemberState('Aucun créneau enregistré.')}</div><form data-community-action="declare-absence" data-guild-id="${escapeHtml(item.guild.id)}" class="member-community-form member-absence-form"><h4>Déclarer une absence</h4><label><span>Début</span><input type="datetime-local" name="startsAt" required></label><label><span>Fin</span><input type="datetime-local" name="endsAt" required></label><label><span>Motif facultatif</span><input name="reason" maxlength="500"></label><button class="button button-small" type="submit">Enregistrer</button></form><div class="member-community-list">${absences}</div></article>
         <article class="member-card member-suggestions-card"><header class="member-section-heading"><div><span>Boîte à idées</span><h3>Suggestions de la communauté</h3></div><strong>${escapeHtml(suggestions.length)}</strong></header><form data-community-action="create-suggestion" data-guild-id="${escapeHtml(item.guild.id)}" class="member-community-form"><label><span>Titre</span><input name="title" minlength="5" maxlength="120" required></label><label><span>Proposition</span><textarea name="body" minlength="20" maxlength="3000" required></textarea></label><button class="button button-small" type="submit">Proposer cette idée</button></form><div class="member-community-list">${suggestionItems || emptyMemberState('Aucune suggestion publiée.')}</div></article>
       </div>
     </section>`;
@@ -224,7 +224,22 @@
     content.innerHTML = privacyPanel + (guilds.length
       ? guilds.map(renderGuild).join('')
       : '<div class="empty-state"><img src="assets/noctigarde-icon.png" alt=""><h2>Aucun registre disponible</h2><p>Ton compte Discord n’est membre d’aucun serveur où Noctigarde est installé.</p></div>');
-    focusRequestedRecruitment();
+    focusRequestedSection();
+    for (const { guild, community } of guilds) {
+      if (!community?.planning?.access) continue;
+      const host = content.querySelector(`[data-member-guild-id="${guild.id}"] [data-member-planning]`);
+      NoctigardePlanning.bindMember(host, community.planning, async (action, data, button) => {
+        if (button.disabled || !button.isConnected) return;
+        button.disabled = true;
+        try {
+          const payload = await api('/api/me/community', { method: 'POST', body: JSON.stringify({ ...data, action, guildId: guild.id }) });
+          portal = payload.portal;
+          render();
+          toast(payload.result.message);
+        } catch (error) { toast(error.message, 'error'); }
+        finally { button.disabled = false; }
+      });
+    }
     document.querySelectorAll('[data-preferences]').forEach(form => {
       form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -322,7 +337,7 @@
     });
   }
 
-  function focusRequestedRecruitment() {
+  function focusRequestedSection() {
     if (deepLinkFocused || !requestedGuildId) return;
     const guildPanel = document.querySelector(`[data-member-guild-id="${requestedGuildId}"]`);
     if (!guildPanel) return;
@@ -330,11 +345,12 @@
     const recruitment = requestedRecruitmentId
       ? guildPanel.querySelector(`[data-recruitment-form-id="${requestedRecruitmentId}"]`)
       : null;
-    const target = recruitment || guildPanel;
+    const planning = pageParams.get('planning') === '1' && guildPanel.querySelector('[data-member-planning]');
+    const target = recruitment || planning || guildPanel;
     if (recruitment) recruitment.open = true;
     target.classList.add('is-deep-linked');
     deepLinkFocused = true;
-    window.requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    window.requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: planning ? 'start' : 'center' }));
   }
 
   async function init() {

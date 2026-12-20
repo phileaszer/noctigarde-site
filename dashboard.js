@@ -1339,6 +1339,7 @@ function refreshPlanningTimes(root, shifts) {
       const label = shift.status === 'cancelled' ? 'Annulé' : !active ? 'Terminé' : start <= now ? 'En cours' : 'À venir';
       row.querySelector('[data-shift-badge]').innerHTML = statusBadge(label, active);
       if (!active) row.querySelector('[data-action-form="community-cancel-shift"]')?.remove();
+      if (!active) row.querySelector('[data-edit-shift]')?.remove();
     }
     if (!active) continue;
     if (start <= now) {
