@@ -38,7 +38,12 @@ window.NoctigardeComfort = (() => {
       } catch { window.prompt(link.title, url.href); }
     };
     link.className = 'view-link';
-    root.querySelector('.control-summary p:last-child')?.append(link);
+    const name = root.querySelector('.control-summary p:last-child');
+    if (!name) return;
+    const row = document.createElement('div');
+    row.className = 'view-location';
+    name.replaceWith(row);
+    row.append(name, link);
   }
 
   function undo(id, guildId) {

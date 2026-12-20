@@ -12572,8 +12572,14 @@ h3,
 .selection-actions { margin-block: 8px; }
 .selection-actions .button { width: auto; }
 .toast .button { display: block; margin-top: 8px; }
+.control-summary .view-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+}
+.control-summary .view-location p { margin: 0; overflow-wrap: anywhere; }
 .control-summary .view-link {
-  margin-inline-start: 10px;
   padding: 4px 0;
   border: none;
   background: none;
