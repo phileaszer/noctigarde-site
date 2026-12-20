@@ -4,7 +4,7 @@ window.NoctigardeComposers = (() => {
   // Drafts stay in this tab. Never serialize a whole form, uploads, credentials or member records.
   const allowed = {
     'custom-embed-create': ['title', 'description', 'color', 'footer', 'channelId', 'roleId'],
-    'community-create-shift': ['title', 'description', 'startsAt', 'endsAt', 'capacity', 'roleId', 'channelId', 'reminderMinutes'],
+    'community-create-shift': ['title', 'description', 'startsAt', 'endsAt', 'capacity', 'roleId', 'channelId', 'reminderMinutes', 'weekCount'],
     'community-create-recruitment-form': ['title', 'description', 'questions', 'targetRoleId', 'channelId', 'reviewChannelId'],
     'publish-custom-dossier-panel': ['panelTitle', 'panelDescription', 'channelId', 'panelTypes']
   };
@@ -91,6 +91,7 @@ window.NoctigardeComposers = (() => {
     bar.append(indicator, discard);
     bar.hidden = true;
     form.querySelector('button[type=submit]').before(details, bar);
+    const check = NoctigardePublishing.prepare(form, state);
     const saved = key && read(key);
     const update = () => {
       if (details.open) renderPreview(output, form, state);
@@ -110,7 +111,9 @@ window.NoctigardeComposers = (() => {
       bar.hidden = false;
       indicator.textContent = saved.files ? t('Brouillon restauré. Réimporte tes images.', 'Draft restored. Attach your images again.') : t('Brouillon restauré', 'Draft restored');
     }
-    const save = () => {
+    check();
+    const save = event => {
+      if (event?.target?.matches('[data-reuse]')) return;
       update();
       if (!key) return;
       const data = new FormData(form);

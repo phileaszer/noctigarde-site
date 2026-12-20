@@ -1,5 +1,8 @@
 (() => {
   const en = {
+    'Type de serveur': 'Server type',
+    'La configuration a changé. Consulte l’historique avant de restaurer.': 'Settings have changed. Check the history before restoring.',
+    'Demandes en cours': 'Pending requests',
     'Dernière synchronisation': 'Last sync',
     'Démo interactive': 'Interactive demo',
     'Les outils de ton équipe': 'Tools for your team',

@@ -469,6 +469,8 @@ async function actionFormData(form, action) {
   }
 
   if (action === 'community-create-shift') {
+    if (Number(form.elements.weekCount?.value) > 1) data.weekly = NoctigardePublishing.weekly(form);
+    delete data.weekCount;
     for (const key of ['startsAt', 'endsAt']) {
       const value = new Date(data[key]);
       if (!Number.isNaN(value.getTime())) data[key] = value.toISOString();
@@ -5800,6 +5802,7 @@ function renderDashboard() {
   attachDashboardHandlers();
   NoctigardePersonal.bind(main, state, defaultHomeTasks(state));
   NoctigardeComposers.bind(main, state);
+  NoctigardeComfort.bind(main, state);
   applyDeferredStyles(main);
   refreshPlanningTimes(main, state.community?.planning?.shifts || []);
   window.NoctigardeDashboardBridge = {
@@ -5829,7 +5832,7 @@ async function refreshGuildState() {
   currentState = payload.state;
   currentSiteAccess = currentState.siteAccess || currentSiteAccess;
   canViewCreatorOverview = Boolean(canViewCreatorOverview || currentState.creator?.canViewCreatorOverview || currentState.creator?.canViewPremiumOverview);
-  const view = dashboardHydrating && savedDashboardView();
+  const view = dashboardHydrating && (NoctigardeComfort.linkedView(id) || savedDashboardView());
   dashboardHydrating = false;
   rememberCurrentGuildPreview();
   if (view?.guildId === id && availableDashboardTabs().some(tab => tab.id === view.tab)) {
@@ -6408,6 +6411,7 @@ async function runAction(action, data, button = null) {
     }
     renderGuilds();
     toast(payload.message || 'Action terminée.');
+    if (payload.changeId) NoctigardeComfort.undo(payload.changeId, guildId);
   } catch (error) {
     toast(dashboardErrorMessage(error), 'error');
   } finally {
@@ -6984,6 +6988,7 @@ async function selectGuild(guildId, { restored = false } = {}) {
   selectedUserProfile = null;
   resetTicketSearch();
   ticketInbox = 'new';
+  NoctigardeComfort.restoreFilters();
   dashboardHydrating = true;
   selectedGuildPreview = guild || readCachedGuildPreview(currentUser?.id, guildId);
   currentState = null;

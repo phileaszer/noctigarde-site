@@ -10445,6 +10445,7 @@ code {
   transform: translateY(-160%);
 }
 
+.skip-link:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 .skip-link:focus {
   transform: translateY(0);
 }
@@ -11105,9 +11106,19 @@ h3,
   box-shadow: 0 0 10px rgba(21, 245, 209, 0.5);
 }
 
+[data-demo-profile] {
+  min-width: 0;
+  max-width: 55%;
+  padding: 6px 9px;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
 .product-window-body {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: 134px minmax(0, 1fr);
   min-height: 314px;
 }
 
@@ -11444,6 +11455,10 @@ h3,
     text-align: center;
     font-size: 0.7rem;
   }
+
+  .product-mini-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .product-mini-nav [data-demo-view="overview"] { grid-column: 1 / -1; }
+  .product-mini-nav button { overflow-wrap: anywhere; min-height: 38px; }
 
   .product-mini-main {
     padding: 12px;
@@ -12538,6 +12553,38 @@ h3,
 }
 .personal-footer [data-defaults] { margin-inline-end: auto; }
 .home-task-list:empty { display: none; }
+.dashboard-body [data-reuse], .dashboard-body .publish-notice {
+  grid-column: 1 / -1;
+  max-width: 100%;
+  min-width: 0;
+}
+.publish-notice { color: var(--muted); line-height: 1.5; }
+.publish-notice:empty { display: none; }
+.publish-notice.has-warning, .obsolete-setting { color: #ffbf78; }
+.dashboard-body .automod-control-grid > [hidden], .dashboard-body .batch-check[hidden] { display: none; }
+.dashboard-body input.batch-check {
+  width: 18px; height: 18px; min-height: 18px; margin: 0 8px 0 0;
+  accent-color: var(--cyan); vertical-align: middle;
+}
+.selection-actions, .selection-actions > div:not([hidden]) {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+}
+.selection-actions { margin-block: 8px; }
+.selection-actions .button { width: auto; }
+.toast .button { display: block; margin-top: 8px; }
+.control-summary .view-link {
+  margin-inline-start: 10px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: .82rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.control-summary .view-link:hover { color: var(--cyan); }
 .dashboard-body .composer-preview, .dashboard-body .draft-status {
   grid-column: 1 / -1;
   min-width: 0;

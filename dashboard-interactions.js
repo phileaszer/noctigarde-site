@@ -32,6 +32,7 @@ function bindGuildActionForm(form) {
 async function openDashboardSearchResult(type, id) {
   const selection = ++dashboardSearchSelection;
   const views = {
+    inbox: ['dossiers', 'registry'], attendance: ['service', 'attendance'],
     member: ['audit', 'member'], ticket: ['dossiers', 'registry'], sanction: ['moderation', 'sanctions'],
     language: ['setup', 'base'], roles: ['configuration', 'access'], automod: ['moderation', 'automod'],
     planning: ['community', 'planning'], reports: ['operations', 'reports'], 'audit-log': ['audit', 'journal'],
