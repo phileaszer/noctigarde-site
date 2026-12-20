@@ -217,6 +217,7 @@
     }
   }
 
+  let restoringLanguage = false;
   function applyStoredLanguage(settings) {
     const language = settings?.siteLanguage;
 
@@ -224,7 +225,12 @@
       return;
     }
 
-    window.NoctigardeI18n.setLanguage(language);
+    restoringLanguage = true;
+    try {
+      window.NoctigardeI18n.setLanguage(language);
+    } finally {
+      restoringLanguage = false;
+    }
   }
 
   async function loadSession() {
@@ -447,7 +453,7 @@
       link.textContent = window.NoctigardeI18n.translate(link.dataset.accountLabel);
     });
     document.querySelectorAll('a[href*="/auth/login"]').forEach(link => { link.href = loginUrl(); });
-    saveSettings({ siteLanguage: event.detail?.language || 'fr' });
+    if (!restoringLanguage) saveSettings({ siteLanguage: event.detail?.language || 'fr' });
   });
 
   if (document.readyState === 'loading') {

@@ -25,7 +25,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=9a940cf93bb143ae948c48d75f34131ca7657439">
+  <link rel="stylesheet" href="styles.css?v=92d2c03ed1715594fb93942112872b06961adc0e">
 </head>
 <body>
   <header class="site-header">
@@ -59,79 +59,40 @@
         <div class="hero-actions">
           <a class="button" href="https://discord.com/oauth2/authorize?client_id=1511426423376842922&permissions=1099780189206&integration_type=0&scope=bot+applications.commands">Inviter Noctigarde gratuitement</a>
           <a class="button button-ghost" href="https://dashboard.noctigarde.fr/dashboard">Voir le dashboard</a>
-          <a class="action-link" href="installation.html">Voir l’installation</a>
+          <a class="action-link" href="https://dashboard.noctigarde.fr/membre.html">Mon espace</a>
         </div>
-        <dl class="hero-metrics">
-          <div><dt>Service</dt><dd>Pointage</dd></div>
-          <div><dt>Modération</dt><dd>Sanctions</dd></div>
-          <div><dt>Sécurité</dt><dd>Rôles</dd></div>
-          <div><dt>Dashboard</dt><dd>Web</dd></div>
+        <dl class="public-totals" hidden data-public-totals>
+          <div><dt>Serveurs</dt><dd data-total="guildCount"></dd></div>
+          <div><dt>Événements organisés</dt><dd data-total="events"></dd></div>
+          <div><dt>Tickets traités</dt><dd data-total="tickets"></dd></div>
         </dl>
       </div>
       <div class="hero-preview hero-product-preview" aria-label="Aperçu du dashboard Noctigarde">
         <div class="product-window-bar">
           <span><img src="assets/noctigarde-mark.png" alt="">Noctigarde</span>
-          <small><i aria-hidden="true"></i> Serveur actif</small>
+          <small>Démo interactive</small>
         </div>
-        <div class="product-window-body">
-          <aside class="product-mini-nav" aria-label="Aperçu de la navigation">
-            <span class="is-active">Synthèse</span>
-            <span>Service</span>
-            <span>Modération</span>
-            <span>Planning</span>
-          </aside>
-          <div class="product-mini-main">
-            <header>
-              <div><small>Accueil serveur</small><strong>Communauté Noctigarde</strong></div>
-              <span>En ligne</span>
-            </header>
-            <div class="product-mini-metrics">
-              <article><small>En service</small><strong>3 membres</strong><span>Équipe active</span></article>
-              <article><small>Cette semaine</small><strong>42 h 18</strong><span>Temps cumulé</span></article>
-              <article><small>Tickets</small><strong>2 ouverts</strong><span>Suivi staff</span></article>
-            </div>
-            <div class="product-mini-activity">
-              <div><span class="activity-avatar">F</span><p><strong>Service commencé</strong><small>Fantomenale · à l’instant</small></p><em>Actif</em></div>
-              <div><span class="activity-avatar">N</span><p><strong>Planning mis à jour</strong><small>Événement du vendredi · 8 présents</small></p><em>Prêt</em></div>
-              <div><span class="activity-avatar">S</span><p><strong>Ticket pris en charge</strong><small>Modération · réponse en cours</small></p><em>Suivi</em></div>
-            </div>
+        <div class="product-window-body" id="demo">
+          <div class="product-mini-nav" role="group" aria-label="Aperçu de la navigation">
+            <button type="button" aria-pressed="true" data-demo-view="overview">Synthèse</button>
+            <button type="button" aria-pressed="false" data-demo-view="service">Service</button>
+            <button type="button" aria-pressed="false" data-demo-view="tickets">Tickets</button>
+            <button type="button" aria-pressed="false" data-demo-view="planning">Planning</button>
           </div>
+          <div class="product-mini-main" data-demo-content data-i18n-ignore="true" aria-live="polite"></div>
         </div>
       </div>
     </section>
-
-    <section class="section release-explainer">
-      <div class="section-inner">
-        <div class="section-heading">
-          <p class="eyebrow">Version actuelle</p>
-          <h2>Une démonstration publique avant l’arrivée d’options payantes.</h2>
-          <p>Cette phase permet de tester Noctigarde en conditions réelles, de corriger les problèmes et d’améliorer le service avec les communautés qui l’utilisent.</p>
-        </div>
-        <div class="release-points">
-          <article>
-            <span>01</span>
-            <h3>Aujourd’hui</h3>
-            <p>Toutes les fonctions de cette version sont accessibles sans paiement pendant la démonstration.</p>
-          </article>
-          <article>
-            <span>02</span>
-            <h3>Plus tard</h3>
-            <p>Seules certaines options avancées pourront devenir payantes. Le site et les fonctions essentielles ne deviendront pas entièrement payants : une partie gratuite restera disponible.</p>
-          </article>
-          <article>
-            <span>03</span>
-            <h3>Avant tout changement</h3>
-            <p>Aucun abonnement ne sera activé automatiquement. Chaque serveur sera prévenu clairement et pourra décider de continuer ou non.</p>
-          </article>
-        </div>
-      </div>
-    </section>
+    <details class="section-inner public-pricing" data-release-notice>
+      <summary>Gratuit aujourd’hui. Et après ?</summary>
+      <p>Une démonstration publique avant l’arrivée d’options payantes : une partie gratuite restera disponible. Aucun abonnement ne sera activé automatiquement.</p>
+    </details>
 
     <section class="section section-dark">
       <div class="section-inner">
         <div class="section-heading">
           <p class="eyebrow">Vue d’ensemble</p>
-          <h2>Deux besoins, un seul bot.</h2>
+          <h2>Les outils de ton équipe</h2>
           <p>Noctigarde aide ton équipe à suivre les heures, gérer les sanctions et retrouver les informations importantes sans fouiller partout.</p>
         </div>
         <div class="capability-list">
@@ -184,7 +145,6 @@
         <div class="section-heading">
           <p class="eyebrow">Premiers pas</p>
           <h2>Quatre actions suffisent pour démarrer.</h2>
-          <p>Invite Noctigarde, choisis la langue, règle le rôle de service et publie le bouton pour tes membres.</p>
         </div>
         <div class="start-board">
           <article><span>01</span><strong>Invite Noctigarde</strong><p>Ajoute le bot avec le lien officiel.</p></article>
@@ -192,18 +152,6 @@
           <article><span>03</span><strong>Règle le service</strong><p>Choisis le rôle et le salon de logs.</p></article>
           <article><span>04</span><strong>Publie le bouton</strong><p>Les membres peuvent pointer.</p></article>
           <a class="action-link" href="installation.html">Voir le guide d’installation</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section final-cta">
-      <div class="section-inner">
-        <h2>Installe Noctigarde sur ton serveur.</h2>
-        <p>Invite le bot, choisis la langue du serveur, configure les rôles, puis gère le reste depuis Discord ou le dashboard.</p>
-        <div class="hero-actions center">
-          <a class="button" href="https://discord.com/oauth2/authorize?client_id=1511426423376842922&permissions=1099780189206&integration_type=0&scope=bot+applications.commands">Inviter Noctigarde</a>
-          <a class="button button-ghost" href="https://dashboard.noctigarde.fr/dashboard">Voir le dashboard</a>
-          <a class="action-link" href="installation.html">Voir l’installation</a>
         </div>
       </div>
     </section>
@@ -218,11 +166,12 @@
       <a href="https://github.com/phileaszer/noctigarde-site">GitHub</a>
     </div>
   </footer>
-  <script src="theme.js?v=9a940cf93bb143ae948c48d75f34131ca7657439"></script>
-  <script src="i18n-data.js?v=9a940cf93bb143ae948c48d75f34131ca7657439"></script>
-  <script src="i18n-data-extra.js?v=9a940cf93bb143ae948c48d75f34131ca7657439"></script>
-  <script src="i18n-data-more.js?v=9a940cf93bb143ae948c48d75f34131ca7657439"></script>
-  <script src="i18n.js?v=9a940cf93bb143ae948c48d75f34131ca7657439"></script>
-  <script src="auth.js?v=9a940cf93bb143ae948c48d75f34131ca7657439"></script>
+  <script src="theme.js?v=92d2c03ed1715594fb93942112872b06961adc0e"></script>
+  <script src="i18n-data.js?v=92d2c03ed1715594fb93942112872b06961adc0e"></script>
+  <script src="i18n-data-extra.js?v=92d2c03ed1715594fb93942112872b06961adc0e"></script>
+  <script src="i18n-data-more.js?v=92d2c03ed1715594fb93942112872b06961adc0e"></script>
+  <script src="i18n.js?v=92d2c03ed1715594fb93942112872b06961adc0e"></script>
+  <script src="auth.js?v=92d2c03ed1715594fb93942112872b06961adc0e"></script>
+  <script src="home-demo.js?v=92d2c03ed1715594fb93942112872b06961adc0e"></script>
 </body>
 </html>

@@ -174,7 +174,10 @@ function openTicketEmojiPicker(trigger) {
   search.addEventListener('input', render);
   dialog.addEventListener('click', event => {
     const choice = event.target.closest('[data-emoji-value]');
-    if (choice && input.isConnected) setTicketEmoji(input, choice.dataset.emojiValue);
+    if (choice && input.isConnected) {
+      setTicketEmoji(input, choice.dataset.emojiValue);
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     if (choice || event.target.closest('[data-dismiss]') || event.target === dialog) dialog.close();
   });
   dialog.addEventListener('close', () => dialog.remove(), { once: true });

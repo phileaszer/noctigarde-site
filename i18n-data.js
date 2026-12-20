@@ -1,5 +1,12 @@
 (() => {
   const en = {
+    'Dernière synchronisation': 'Last sync',
+    'Démo interactive': 'Interactive demo',
+    'Les outils de ton équipe': 'Tools for your team',
+    'Gratuit aujourd’hui. Et après ?': 'Free today. What comes next?',
+    'Une démonstration publique avant l’arrivée d’options payantes : une partie gratuite restera disponible. Aucun abonnement ne sera activé automatiquement.': 'The public demo is free. A free version will remain available when paid options arrive. No subscription will start automatically.',
+    'Événements organisés': 'Events held',
+    'Tickets traités': 'Tickets handled',
     'Ouvrir et publier sur Discord': 'Open and post on Discord',
     'Recrutement supprimé': 'Recruitment campaign deleted',
     'Recrutement synchronisé': 'Recruitment synced',

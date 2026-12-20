@@ -5,6 +5,13 @@ function dashboardErrorMessage(input, currentState) {
   const language = document.documentElement.lang === 'en' ? 'en' : 'fr';
   const payload = input && typeof input === 'object' ? input.payload || null : null;
   const message = typeof input === 'string' ? input : input?.message;
+  const guidance = {
+    'Invalid security token.': ['Session expirée. Actualise la page puis reconnecte-toi si nécessaire.', 'Session expired. Refresh the page and sign in again if needed.'],
+    'Rôle du planning introuvable.': ['Le rôle à prévenir n’existe plus. Choisis un autre rôle ou « Aucun rôle ».', 'The notification role no longer exists. Choose another role or “No role”.'],
+    'Choisis une date pour l’entretien.': ['Indique la date et l’heure de l’entretien avant de valider.', 'Set the interview date and time before saving.'],
+    'La fin du créneau doit être après son début.': ['Choisis une fin après le début du créneau.', 'Choose an end after the start of the event.']
+  }[message];
+  if (Array.isArray(guidance)) return guidance[language === 'en' ? 1 : 0];
   const payloadFix = typeof payload?.fix === 'string' && payload.fix.trim()
     ? payload.fix.trim()
     : null;

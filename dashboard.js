@@ -577,6 +577,10 @@ function showPublicDashboardGuide() {
 
   if (publicDashboard) {
     publicDashboard.hidden = false;
+    if (login) {
+      login.classList.remove('button-ghost', 'button-small');
+      publicDashboard.querySelector('.hero-actions')?.prepend(login);
+    }
   }
 
   if (login) {
@@ -1355,30 +1359,36 @@ function refreshPlanningTimes(root, shifts) {
   }, Math.min(2147483647, Math.max(1, boundary - Date.now())));
 }
 
-function renderServerHome(state) {
+function defaultHomeTasks(state) {
   const open = state.dossiers?.openCount;
   const panelCount = state.dossiers?.panelQuota?.used;
   const canManage = Boolean(state.viewerAccess?.canManageGuild);
   const install = canManage && panelCount != null && Number(panelCount) === 0 && !Number(open);
-  const unpaid = Number(state.payroll?.totals?.unpaidCount);
   const active = state.summary?.activeCount;
-  const tasks = [
+  return [
     ['dossiers', install ? 'settings' : 'registry', 'Tickets', install ? 'Panneau non installé' : open == null ? '' : countLabel(open, 'tickets'), install ? 'Installer le panneau' : 'Voir les tickets'],
     ['community', 'planning', 'Planning', '', 'Ouvrir le planning'],
     ['service', 'attendance', 'Services', active == null ? '' : countLabel(active, 'service'), 'Voir les présences'],
     ...(canManage ? [['embeds', 'create', 'Annonces', '', 'Écrire une annonce']] : [])
   ];
+}
+
+function renderServerHome(state) {
+  const unpaid = Number(state.payroll?.totals?.unpaidCount);
+  const tasks = window.NoctigardePersonal.home(state, defaultHomeTasks(state));
   const unread = (state.notifications || []).filter(item => !item.read);
   return `<section class="dashboard-panel server-home home-tasks">
     ${window.NoctigardeModels?.home(state) || ''}
-    <h2>Actions du serveur</h2>
-    <div class="home-task-list">${tasks.filter(([tab]) => window.NoctigardeModels?.visible(state, tab) !== false).map(([tab, subtab, title, detail, action]) => {
+    <div class="personal-heading"><h2>Actions du serveur</h2>
+      <button type="button" class="button button-ghost button-small" data-home-customize>Personnaliser</button>
+    </div>
+    <div class="home-task-list">${tasks.map(([tab, subtab, title, detail, action]) => {
       const task = `
       <button type="button" class="home-task" data-home-task data-dashboard-tab="${tab}" data-open-subtab="${subtab}">
-        <span class="home-task-info"><strong>${escapeHtml(title)}</strong>${tab === 'community' ? '<small data-home-planning></small>' : detail ? `<small>${escapeHtml(detail)}</small>` : ''}</span>
+        <span class="home-task-info"><strong>${escapeHtml(title)}</strong>${subtab === 'planning' ? '<small data-home-planning></small>' : detail ? `<small>${escapeHtml(detail)}</small>` : ''}</span>
         <span class="home-task-action">${escapeHtml(action)} <span aria-hidden="true">→</span></span>
       </button>`;
-      if (tab !== 'service' || !(unpaid > 0)) return task;
+      if (tab !== 'service' || subtab === 'payroll' || !(unpaid > 0)) return task;
       return `<div class="home-service-row">${task}<button type="button" class="home-salaries" data-home-task data-dashboard-tab="service" data-open-subtab="payroll">${escapeHtml(countLabel(unpaid, 'salaries'))}</button></div>`;
     }).join('')}</div>
     ${dashboardResolutionItems(state).length ? resolutionAssistant(state) : ''}
@@ -5684,7 +5694,7 @@ function renderDashboardTabs(state) {
       </div>
       <nav class="task-navigation" aria-label="Sections du dashboard">
         <div class="dashboard-primary-nav">
-          ${(window.NoctigardeModels?.order(state, navOrder) || [...navOrder]).map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}
+          ${NoctigardePersonal.navigation(state, window.NoctigardeModels?.order(state, navOrder) || navOrder).map(id => tabById.get(id)).filter(Boolean).map(renderDashboardNavItem).join('')}
         </div>
       </nav>
     </section>
@@ -5772,7 +5782,7 @@ function renderDashboard() {
 
       ${tabPanel('operations', () => renderOperationsPanel(state, getChannelOptions(), premiumBadge, premiumTag))}
 
-      ${tabPanel('community', () => renderCommunityPanel(state, getRoleOptions(), getChannelOptions()))}
+      ${tabPanel('community', () => renderCommunityPanel(state, optionList(state.roles || [], null, 'Aucun rôle'), optionList(state.channels || [], null, 'Choisir un salon')))}
 
       ${canShowFounderTab(state) ? tabPanel('founder', () => renderFounderPanel()) : ''}
 
@@ -5788,6 +5798,8 @@ function renderDashboard() {
 
   applyDashboardSubtabs(main);
   attachDashboardHandlers();
+  NoctigardePersonal.bind(main, state, defaultHomeTasks(state));
+  NoctigardeComposers.bind(main, state);
   applyDeferredStyles(main);
   refreshPlanningTimes(main, state.community?.planning?.shifts || []);
   window.NoctigardeDashboardBridge = {
@@ -6326,6 +6338,7 @@ async function prepareReportForGoogleSheets(kind, button = null) {
 
 async function runAction(action, data, button = null) {
   if (!selectedGuildId) return;
+  const guildId = selectedGuildId;
   setLoading(button, true);
 
   try {
@@ -6334,6 +6347,8 @@ async function runAction(action, data, button = null) {
       method: 'POST',
       body: JSON.stringify({ action, ...data })
     });
+    NoctigardeComposers.clear(button?.form);
+    if (selectedGuildId !== guildId) return;
     if (dossierArchiveMatches.length) resetTicketSearch();
     const composer = ['create-dossier-type', 'set-dossier-category', 'set-dossier-member-limit', 'edit-dossier-type', 'delete-dossier-type',
       'edit-dossier-panel', 'delete-dossier-panel'].includes(action) && $('[data-action-form="publish-custom-dossier-panel"]');
@@ -6388,6 +6403,7 @@ async function runAction(action, data, button = null) {
           const type = input.dataset.buttonEmoji;
           if (draftEmojis[type] !== undefined && !(action === 'edit-dossier-type' && type === data.dossierType)) setTicketEmoji(input, draftEmojis[type]);
         }
+        NoctigardeComposers.save(form);
       }
     }
     renderGuilds();

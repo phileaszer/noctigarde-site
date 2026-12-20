@@ -105,7 +105,7 @@
     const history = context?.state?.workspaceTools?.configurationHistory || [];
     return history.slice(0, 8).map(item => `
       <article class="workspace-history-row">
-        <div><strong>${escapeHtml(item.action)}</strong><small>${escapeHtml(formatDate(item.createdAt))}</small></div>
+        <div><strong>${escapeHtml(translate(AUDIT_ACTION_LABELS[item.action] || item.action))}</strong><small>${escapeHtml(formatDate(item.createdAt))}</small></div>
         <button type="button" class="button button-small button-ghost" data-restore-config="${item.id}">Restaurer l’état précédent</button>
       </article>
     `).join('') || '<p class="muted">L’historique commencera au prochain changement.</p>';
@@ -211,6 +211,8 @@
         ? '<button class="button button-small" type="button" data-planning-sheets-connect>Lier Google Sheets</button>'
         : '<button class="button button-small button-ghost" type="button" disabled>Configuration Google requise</button>');
     const planningAction = `<div class="workspace-inline-actions">${googleSheetActions}</div>`;
+    const lastSync = googleSheet.lastSyncedAt && !googleSheet.lastError
+      ? `<small><span>Dernière synchronisation</span> · ${escapeHtml(formatDate(googleSheet.lastSyncedAt))}</small>` : '';
     panel.innerHTML = `
       <div class="workspace-commandbar">
         <label class="workspace-search"><span class="visually-hidden">Rechercher un membre, rôle, ticket ou réglage</span><input type="search" data-workspace-search placeholder="Rechercher dans ce serveur"></label>
@@ -250,7 +252,7 @@
             </div>
             <div class="workspace-view-panel" data-workspace-view-panel="planning" hidden>
               <div class="workspace-action-list">
-                <article><div><strong>Planning Google Sheets</strong><small>${googleSheet.linked ? (googleSheet.lastError ? 'La dernière synchronisation a échoué. Tu peux la relancer.' : 'Une seule feuille liée à ce serveur, mise à jour après chaque changement.') : (planningShifts.length ? `${planningShifts.length} créneau(x) prêt(s) à synchroniser dans une feuille unique.` : 'Lie une feuille maintenant : elle restera prête pour les prochains créneaux.')}</small></div>${planningAction}</article>
+                <article><div><strong>Planning Google Sheets</strong><small>${googleSheet.linked ? (googleSheet.lastError ? 'La dernière synchronisation a échoué. Tu peux la relancer.' : 'Une seule feuille liée à ce serveur, mise à jour après chaque changement.') : (planningShifts.length ? `${planningShifts.length} créneau(x) prêt(s) à synchroniser dans une feuille unique.` : 'Lie une feuille maintenant : elle restera prête pour les prochains créneaux.')}</small>${lastSync}</div>${planningAction}</article>
               <article><div><strong>Planning partagé</strong><small>Un lien simple à ouvrir, toujours à jour et sans fichier à télécharger.</small></div><button class="button button-small button-ghost" type="button" data-calendar-link>Créer le planning</button></article>
               </div>
               <div class="workspace-generated-link" data-workspace-generated-link="calendar" hidden></div>

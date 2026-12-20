@@ -11041,6 +11041,20 @@ h3,
   opacity: 0.42;
 }
 
+.public-totals:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 26px;
+  margin: 24px 0 0;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--line);
+}
+.public-totals > div { display: flex; flex-direction: column-reverse; gap: 3px; }
+.public-totals dd { margin: 0; color: var(--text); font-weight: 800; font-size: 1.25rem; }
+.public-totals dt, .public-pricing { font-size: .88rem; color: var(--muted); }
+.public-pricing { padding-block: 15px; border-block: 1px solid var(--line); }
+.public-pricing summary { cursor: pointer; font-weight: 650; }
+.public-pricing p { margin: 12px 0 0; }
 .hero-product-preview {
   width: min(100%, 660px);
   overflow: hidden;
@@ -11094,7 +11108,7 @@ h3,
 .product-window-body {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);
-  min-height: 390px;
+  min-height: 314px;
 }
 
 .product-mini-nav {
@@ -11106,7 +11120,13 @@ h3,
   background: rgba(4, 7, 12, 0.66);
 }
 
-.product-mini-nav span {
+.product-mini-nav button {
+  min-height: 44px;
+  font-family: inherit;
+  cursor: pointer;
+  background: none;
+  text-align: left;
+  border: none;
   padding: 10px;
   color: var(--muted);
   border-left: 2px solid transparent;
@@ -11114,7 +11134,7 @@ h3,
   font-weight: 750;
 }
 
-.product-mini-nav span.is-active {
+.product-mini-nav button:is(:hover, [aria-pressed="true"]) {
   color: var(--text);
   border-left-color: var(--cyan);
   background: rgba(23, 231, 255, 0.07);
@@ -11124,6 +11144,7 @@ h3,
   min-width: 0;
   padding: 18px;
 }
+.product-mini-main [data-demo-toggle] { margin-top: 20px; max-width: 100%; white-space: normal; }
 
 .product-mini-main > header {
   display: flex;
@@ -11223,7 +11244,7 @@ h3,
 
 .product-mini-activity em {
   color: var(--cyan);
-  font-size: 0.64rem;
+  font-size: 1.05rem;
   font-style: normal;
   font-weight: 800;
 }
@@ -11407,17 +11428,21 @@ h3,
   }
 
   .product-window-body {
-    grid-template-columns: 82px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     min-height: 350px;
   }
 
   .product-mini-nav {
-    padding: 10px 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: 0;
   }
 
-  .product-mini-nav span {
-    padding: 9px 6px;
-    font-size: 0.62rem;
+  .product-mini-nav button {
+    padding: 8px 0;
+    text-align: center;
+    font-size: 0.7rem;
   }
 
   .product-mini-main {
@@ -11432,9 +11457,6 @@ h3,
     display: none;
   }
 
-  .product-mini-activity > div:nth-child(n + 3) {
-    display: none;
-  }
 
   .capability-list {
     grid-template-columns: 1fr;
@@ -12458,7 +12480,96 @@ h3,
 }
 .home-task:hover { background: var(--surface-2, rgba(125,145,160,.12)); }
 .home-tasks { display: grid; gap: 16px; }
-.home-tasks > h2 { margin: 0; font-size: 1.2rem; }
+.dashboard-shell:has(.dashboard-control-panel) .dashboard-hero > div:has(.dashboard-quick-actions) { display: none; }
+.dashboard-shell:has(.dashboard-control-panel) .dashboard-hero {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0 10px;
+}
+.dashboard-shell:has(.dashboard-control-panel) .dashboard-user {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+}
+.personal-heading, .personal-footer, .draft-status:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.personal-heading h2, .home-customize h2 { margin: 0; font-size: 1.2rem; }
+.home-customize {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 22px;
+  width: min(570px, calc(100% - 24px));
+  max-height: 90dvh;
+}
+.home-customize::backdrop { background: rgb(0 0 0 / 65%); }
+.home-customize form { display: flex; flex-direction: column; gap: 16px; max-height: calc(90dvh - 46px); }
+.personal-options { overflow-y: auto; overscroll-behavior: contain; padding: 5px; }
+.personal-footer { flex-shrink: 0; }
+.personal-options label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 8px;
+  padding-block: 7px;
+  border-block-end: 1px solid var(--line);
+  font-size: .9rem;
+}
+.personal-options select {
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  height: 40px;
+  min-width: 0;
+  padding-inline: 8px;
+  font: inherit;
+}
+.personal-footer [data-defaults] { margin-inline-end: auto; }
+.home-task-list:empty { display: none; }
+.dashboard-body .composer-preview, .dashboard-body .draft-status {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: .84rem;
+}
+.composer-preview summary { padding: 9px 0; color: var(--text); cursor: pointer; font-weight: 650; }
+.composer-preview .preview-message {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  color: var(--text);
+  border-inline-start: 3px solid var(--cyan);
+  background: var(--bg-2);
+  overflow-wrap: anywhere;
+}
+.preview-message p { margin: 0; white-space: pre-wrap; }
+.preview-message small, .planning-delivery { color: var(--muted); font-size: .82rem; }
+.preview-message > div { display: flex; gap: 6px; flex-wrap: wrap; }
+.preview-message span { color: var(--text); background: var(--steel); border-radius: 4px; padding: 6px 9px; }
+.preview-message img { max-width: 100%; max-height: 140px; object-fit: contain; }
+.dashboard-body .draft-status button {
+  width: auto; min-height: 32px; border: 0; background: none;
+  color: var(--muted); text-decoration: underline; font: inherit; cursor: pointer;
+}
+@media (max-width: 540px) {
+  .personal-options label { grid-template-columns: 1fr; }
+  .home-customize { padding: 14px; }
+  .personal-footer { gap: 5px; }
+  .personal-footer .button { padding-inline: 8px; }
+}
 .home-task-list { border-block: 1px solid var(--line); }
 .home-task {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
