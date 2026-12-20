@@ -23,9 +23,12 @@ window.NoctigardeComfort = (() => {
   }
 
   function share(root) {
-    const link = button(t('Copier le lien', 'Copy link'));
+    const link = button('');
     link.dataset.copyView = '';
-    link.title = t('Lien vers cette rubrique', 'Link to this section');
+    NoctigardeI18n.bind(link, () => {
+      link.textContent = t('Copier le lien', 'Copy link');
+      link.title = t('Lien vers cette rubrique', 'Link to this section');
+    });
     link.onclick = async () => {
       const url = new URL('/dashboard', location.origin);
       url.searchParams.set('guild', selectedGuildId);
@@ -155,8 +158,11 @@ window.NoctigardeComfort = (() => {
       if (!select || !config[field] || [...select.options].some(o => o.value === config[field])) continue;
       const warning = document.createElement('small');
       warning.className = 'obsolete-setting';
-      warning.textContent = field.endsWith('RoleId') ? t('Rôle indisponible. Choisis un autre rôle.', 'Role unavailable. Choose a replacement.')
-        : t('Salon indisponible. Choisis un autre salon.', 'Channel unavailable. Choose a replacement.');
+      warning.dataset.i18nIgnore = 'true';
+      NoctigardeI18n.bind(warning, () => {
+        warning.textContent = field.endsWith('RoleId') ? t('Rôle indisponible. Choisis un autre rôle.', 'Role unavailable. Choose a replacement.')
+          : t('Salon indisponible. Choisis un autre salon.', 'Channel unavailable. Choose a replacement.');
+      });
       select.after(warning);
       select.addEventListener('change', () => { warning.hidden = Boolean(select.value); });
     }
@@ -175,7 +181,8 @@ window.NoctigardeComfort = (() => {
       input.type = 'checkbox';
       input.value = id;
       input.hidden = true;
-      input.setAttribute('aria-label', start.textContent + ' : ' + target.innerText.slice(0, 100));
+      input.dataset.i18nIgnore = 'true';
+      NoctigardeI18n.bind(input, () => input.setAttribute('aria-label', t('Sélectionner', 'Select') + ' : ' + target.innerText.slice(0, 100)));
       target.prepend(input);
       return input;
     });
@@ -193,12 +200,13 @@ window.NoctigardeComfort = (() => {
     };
     for (const box of boxes) box.onchange = sync;
     const options = kind === 'priority' ? [['normal','Normal'],['important','Important'],['urgent','Urgent']]
-      : [['read',t('Marquer comme lu', 'Mark as read')],['dismiss',t('Retirer', 'Dismiss')]];
-    for (const [value, label] of options) {
-      const action = button(label);
+      : [['read','Marquer comme lu','Mark as read'],['dismiss','Retirer','Dismiss']];
+    for (const [value, label, english = label] of options) {
+      const action = button('');
+      NoctigardeI18n.bind(action, () => { action.textContent = t(label, english); });
       action.onclick = async () => {
         const ids = checked().map(box => box.value);
-        if (!ids.length || !confirm(label + ' · ' + ids.length + ' ?')) return;
+        if (!ids.length || !confirm(action.textContent + ' · ' + ids.length + ' ?')) return;
         for (const btn of bar.querySelectorAll('button,input')) btn.disabled = true;
         for (const box of boxes) box.disabled = true;
         await runAction('dashboard-selection', { kind, value, ids }, action);
@@ -208,6 +216,7 @@ window.NoctigardeComfort = (() => {
       controls.append(action);
     }
     bar.append(start, controls);
+    NoctigardeI18n.bind(start, sync);
     host.before(bar);
   }
 

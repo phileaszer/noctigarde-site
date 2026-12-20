@@ -247,7 +247,7 @@ function renderDashboardLoadingState(preview = selectedGuildPreview) {
 
   return `
     <div class="empty-state dashboard-loading-state">
-      <img src="assets/noctigarde-mark.png" alt="">
+      <img src="assets/noctigarde-icon.png" alt="">
       <span class="status-badge is-site">Dernier serveur</span>
       <h2>${escapeHtml(serverName)}</h2>
       <div class="dashboard-loading-server">${serverIcon}<strong>Réouverture du dashboard</strong></div>
@@ -287,7 +287,8 @@ async function api(path, options = {}) {
     if (!headers.has('Accept')) headers.set('Accept', 'application/json');
     if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     if (csrfToken && !['GET', 'HEAD', 'OPTIONS'].includes(method)) headers.set('X-Noctigarde-CSRF', csrfToken);
-    response = await fetch(path, {
+    const request = path === '/api/session' && window.NoctigardeAuth?.fetchSession || fetch;
+    response = await request(path, {
       credentials: 'include',
       headers,
       ...fetchOptions,
@@ -5726,7 +5727,7 @@ function renderDashboard() {
       ? renderDashboardLoadingState()
       : `
         <div class="empty-state">
-          <img src="assets/noctigarde-mark.png" alt="">
+          <img src="assets/noctigarde-icon.png" alt="">
           <h2>Sélectionne un serveur</h2>
           <p>Choisis un serveur pour voir les réglages et les actions disponibles.</p>
         </div>

@@ -30,7 +30,8 @@
 
   async function api(path, options = {}) {
     const method = options.method || 'GET';
-    const response = await fetch(path, {
+    const request = path === '/api/session' && window.NoctigardeAuth?.fetchSession || fetch;
+    const response = await request(path, {
       credentials: 'include',
       headers: {
         Accept: 'application/json',
@@ -222,7 +223,7 @@
     const privacyPanel = `<section class="dashboard-panel member-guild-panel"><div class="panel-heading"><p class="eyebrow">Tes données Noctigarde</p><h2>Confidentialité</h2><p class="muted">Télécharge une copie lisible de tes données ou demande leur suppression. Une suppression est toujours contrôlée avant exécution.</p></div><div class="member-detail-grid"><article class="inline-form"><h3>Copie de mes données</h3><p class="muted">Le rapport PDF est prêt à lire. Le fichier JSON contient la copie technique complète.</p><div class="split-actions"><a class="button button-small" href="/api/me/privacy/export?format=pdf">Télécharger le rapport PDF</a><a class="button button-small button-ghost" href="/api/me/privacy/export?format=json">Format technique JSON</a></div></article><article class="inline-form"><h3>Demande de suppression</h3><form data-member-delete><label><span>Motif facultatif</span><textarea name="reason" maxlength="1000" placeholder="Précise les éléments concernés si nécessaire."></textarea></label><button class="button button-small button-ghost" type="submit">Envoyer la demande</button></form>${privacyRequests.length ? `<div class="member-list">${privacyRequests.map(item => `<article><span>${escapeHtml(item.requestKey)}</span><strong>${escapeHtml(item.status === 'pending' ? 'En cours de contrôle' : item.status)}</strong><small>${escapeHtml(formatDate(item.createdAt))}</small></article>`).join('')}</div>` : ''}</article></div></section>`;
     content.innerHTML = privacyPanel + (guilds.length
       ? guilds.map(renderGuild).join('')
-      : '<div class="empty-state"><img src="assets/noctigarde-mark.png" alt=""><h2>Aucun registre disponible</h2><p>Ton compte Discord n’est membre d’aucun serveur où Noctigarde est installé.</p></div>');
+      : '<div class="empty-state"><img src="assets/noctigarde-icon.png" alt=""><h2>Aucun registre disponible</h2><p>Ton compte Discord n’est membre d’aucun serveur où Noctigarde est installé.</p></div>');
     focusRequestedRecruitment();
     document.querySelectorAll('[data-preferences]').forEach(form => {
       form.addEventListener('submit', async event => {
@@ -353,7 +354,7 @@
         window.location.replace(loginUrl.toString());
         return;
       }
-      content.innerHTML = `<div class="empty-state"><img src="assets/noctigarde-mark.png" alt=""><h2>Espace momentanément indisponible</h2><p>${escapeHtml(error.message || 'Le registre personnel n’a pas pu être chargé.')}</p><button class="button" type="button" data-retry-member>Réessayer</button></div>`;
+      content.innerHTML = `<div class="empty-state"><img src="assets/noctigarde-icon.png" alt=""><h2>Espace momentanément indisponible</h2><p>${escapeHtml(error.message || 'Le registre personnel n’a pas pu être chargé.')}</p><button class="button" type="button" data-retry-member>Réessayer</button></div>`;
       document.querySelector('[data-retry-member]')?.addEventListener('click', () => window.location.reload());
     }
   }

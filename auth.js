@@ -187,7 +187,6 @@
     notice.setAttribute('role', 'status');
     notice.innerHTML = `<span>Connecté en tant que</span> <strong data-i18n-ignore="true">${escapeHtml(displayName(user))}</strong>`;
     document.body.append(notice);
-    window.NoctigardeI18n?.apply();
     window.setTimeout(() => notice.remove(), 5000);
   }
 
@@ -233,20 +232,31 @@
     }
   }
 
-  async function loadSession() {
+  // The dashboard and member page start their own request before DOMContentLoaded.
+  // Share only that response with the header, never a later refresh or CSRF retry.
+  let initialSession;
+  async function fetchSession(path, options) {
+    const request = fetch(path, options);
+    if (document.readyState === 'loading') {
+      initialSession = request.then(response => response.clone()).catch(() => null);
+    }
+    return request;
+  }
+
+  async function loadSession(initial = null) {
     if (!isBackendPage()) {
       return null;
     }
 
     try {
-      const response = await fetch('/api/session', {
+      const response = await (initial || fetch('/api/session', {
         credentials: 'include',
         headers: {
           Accept: 'application/json'
         }
-      });
+      }));
 
-      if (!response.ok) {
+      if (!response?.ok) {
         return null;
       }
 
@@ -438,11 +448,13 @@
     const refreshHeaderMenu = initHeaderMenu();
     decorateLoginLinks();
     attachCopyCommands();
-    loadSession().finally(() => refreshHeaderMenu?.());
+    loadSession(initialSession).finally(() => refreshHeaderMenu?.());
+    initialSession = null;
   }
 
   window.NoctigardeAuth = {
-    refresh: loadSession,
+    refresh: () => loadSession(),
+    fetchSession,
     saveSettings,
     decorateLoginLinks,
     logoutUrl

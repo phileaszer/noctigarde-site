@@ -255,33 +255,28 @@
     return Boolean(element.closest('script, style, .language-switch, [data-i18n-ignore]'));
   }
 
-  function translateTextNodes(language) {
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  function translateText(node, language) {
+    if (!node.nodeValue.trim() || shouldSkip(node)) return;
+    if (!textOriginals.has(node)) textOriginals.set(node, node.nodeValue);
+    const original = textOriginals.get(node);
+    const next = language === 'fr' ? original : preserveWhitespace(original, translateValue(original.trim(), language));
+    if (node.nodeValue !== next) node.nodeValue = next;
+  }
+
+  function translateTextNodes(language, root = document.body) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node = walker.nextNode();
 
     while (node) {
-      if (!shouldSkip(node)) {
-        if (!textOriginals.has(node)) {
-          textOriginals.set(node, node.nodeValue);
-        }
-
-        const original = textOriginals.get(node);
-        const trimmed = original.trim();
-
-        if (trimmed) {
-          node.nodeValue = language === 'fr'
-            ? original
-            : preserveWhitespace(original, translateValue(trimmed, language));
-        }
-      }
-
+      translateText(node, language);
       node = walker.nextNode();
     }
   }
 
-  function translateAttributes(language) {
+  function translateAttributes(language, root = document) {
     const attrs = ['placeholder', 'aria-label', 'alt', 'title', 'content', 'data-tooltip', 'label'];
-    document.querySelectorAll('[placeholder], [aria-label], [alt], [title], meta[content], [data-tooltip], optgroup[label]').forEach((element) => {
+    const selector = '[placeholder], [aria-label], [alt], [title], meta[content], [data-tooltip], optgroup[label]';
+    const translate = element => {
       if (shouldSkip(element)) return;
       attrs.forEach((attr) => {
         if (!element.hasAttribute(attr)) return;
@@ -292,9 +287,12 @@
         }
 
         const original = element.dataset[key];
-        element.setAttribute(attr, language === 'fr' ? original : translateValue(original, language));
+        const next = language === 'fr' ? original : translateValue(original, language);
+        if (element.getAttribute(attr) !== next) element.setAttribute(attr, next);
       });
-    });
+    };
+    if (root.matches?.(selector)) translate(root);
+    root.querySelectorAll(selector).forEach(translate);
   }
 
   function renderLanguageSwitch(language) {
@@ -346,23 +344,52 @@
     }));
   }
 
-  let scheduled = false;
-  function scheduleTranslation() {
-    if (scheduled || isTranslating) return;
-    scheduled = true;
+  const pending = new Set();
+  function scheduleTranslation(records) {
+    const scheduled = pending.size > 0;
+    for (const record of records) {
+      if (!record.addedNodes.length || shouldSkip(record.target)) continue;
+      for (const node of record.addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE) pending.add(node);
+      }
+    }
+    if (scheduled || !pending.size) return;
     requestAnimationFrame(() => {
-      scheduled = false;
-      applyLanguage(currentLanguage());
+      const language = currentLanguage();
+      const batch = new Set(pending);
+      pending.clear();
+      for (const node of batch) {
+        if (!node.isConnected) continue;
+        let parent = node.parentElement;
+        while (parent && !batch.has(parent)) parent = parent.parentElement;
+        if (parent) continue;
+        if (node.nodeType === Node.TEXT_NODE) translateText(node, language);
+        else if (!shouldSkip(node)) {
+          translateAttributes(language, node);
+          translateTextNodes(language, node);
+        }
+      }
     });
   }
 
+  // Dynamic widgets own their labels and user-entered content. Only keep live bindings.
+  const localized = new WeakMap();
   window.NoctigardeI18n = {
+    bind(element, render) {
+      element.dataset.localized = '';
+      localized.set(element, render);
+      render();
+    },
     apply: () => applyLanguage(currentLanguage()),
     setLanguage,
     translate: (value) => translateValue(value, currentLanguage())
   };
 
   applyLanguage(currentLanguage());
+
+  window.addEventListener('sentinel:site-language-change', () => {
+    document.querySelectorAll('[data-localized]').forEach(element => localized.get(element)?.());
+  });
 
   const observer = new MutationObserver(scheduleTranslation);
   observer.observe(document.body, {

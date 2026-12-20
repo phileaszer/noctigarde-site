@@ -79,14 +79,14 @@ window.NoctigardeComposers = (() => {
     const details = document.createElement('details');
     details.className = 'composer-preview';
     details.dataset.i18nIgnore = 'true';
-    const summary = node('summary', t('Aperçu Discord', 'Discord preview'));
+    const summary = node('summary', '');
     const output = node('div', '');
     details.append(summary, output);
     const bar = node('div', '');
     bar.className = 'draft-status';
     bar.dataset.i18nIgnore = 'true';
     const indicator = node('small', '');
-    const discard = node('button', t('Effacer le brouillon', 'Discard draft'));
+    const discard = node('button', '');
     discard.type = 'button';
     bar.append(indicator, discard);
     bar.hidden = true;
@@ -97,6 +97,11 @@ window.NoctigardeComposers = (() => {
       if (details.open) renderPreview(output, form, state);
     };
     details.ontoggle = update;
+    let message;
+    const renderStatus = () => {
+      const text = message ? t(...message) : '';
+      if (indicator.textContent !== text) indicator.textContent = text;
+    };
     if (saved?.fields) {
       for (const input of form.querySelectorAll('[data-button-emoji]')) {
         const emoji = saved.emojis?.[input.dataset.buttonEmoji];
@@ -109,9 +114,15 @@ window.NoctigardeComposers = (() => {
         else if (input.tagName !== 'SELECT' || [...input.options].some(o => o.value === value[0])) input.value = value[0] || '';
       }
       bar.hidden = false;
-      indicator.textContent = saved.files ? t('Brouillon restauré. Réimporte tes images.', 'Draft restored. Attach your images again.') : t('Brouillon restauré', 'Draft restored');
+      message = saved.files ? ['Brouillon restauré. Réimporte tes images.', 'Draft restored. Attach your images again.'] : ['Brouillon restauré', 'Draft restored'];
     }
-    check();
+    NoctigardeI18n.bind(bar, () => {
+      summary.textContent = t('Aperçu Discord', 'Discord preview');
+      discard.textContent = t('Effacer le brouillon', 'Discard draft');
+      renderStatus();
+      check();
+      update();
+    });
     const save = event => {
       if (event?.target?.matches('[data-reuse]')) return;
       update();
@@ -123,10 +134,11 @@ window.NoctigardeComposers = (() => {
       try {
         const emojis = form.elements.panelTitle ? ticketEmojiValues(form) : undefined;
         sessionStorage.setItem(key, JSON.stringify({ fields, files, emojis, updated: Date.now() }));
-        indicator.textContent = t('Brouillon dans cet onglet', 'Draft in this tab');
+        message = ['Brouillon dans cet onglet', 'Draft in this tab'];
       } catch {
-        indicator.textContent = t('Brouillon non enregistré', 'Draft not saved');
+        message = ['Brouillon non enregistré', 'Draft not saved'];
       }
+      renderStatus();
     };
     const clear = () => {
       try { if (key) sessionStorage.removeItem(key); } catch {}
@@ -153,7 +165,7 @@ window.NoctigardeComposers = (() => {
         ? t('Choisis une fin après le début du créneau.', 'Choose an end after the start of the event.') : '');
       planning.addEventListener('input', checkDates);
       planning.addEventListener('change', checkDates);
-      checkDates();
+      NoctigardeI18n.bind(endsAt, checkDates);
       planning.elements.capacity.closest('label').querySelector('span').insertAdjacentHTML('beforeend', helpTip(t(
         'Une réponse « Présent » réserve une place. Une réponse « Absent » la libère.',
         'Attending reserves a place. Not attending releases it.')));
@@ -170,9 +182,11 @@ window.NoctigardeComposers = (() => {
       if (shift.status === 'cancelled') return;
       const posted = shift.announcementMessageId || shift.launchMessageId || shift.reminderMessageId;
       const pending = Date.parse(shift.endsAt) > Date.now();
-      const label = posted ? t('Publié sur Discord', 'Posted on Discord')
-        : pending ? t('Publication en attente', 'Publication pending') : t('Aucune publication liée', 'No linked post');
-      const status = node('small', label);
+      const status = node('small', '');
+      NoctigardeI18n.bind(status, () => {
+        status.textContent = posted ? t('Publié sur Discord', 'Posted on Discord')
+          : pending ? t('Publication en attente', 'Publication pending') : t('Aucune publication liée', 'No linked post');
+      });
       status.className = 'planning-delivery';
       status.dataset.i18nIgnore = 'true';
       row.querySelector('.inline-action-row')?.before(status);

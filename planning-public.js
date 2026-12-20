@@ -125,7 +125,9 @@
     shifts.forEach(item => eventsHost.append(renderEvent(item)));
   }
 
+  let loading = false;
   async function load() {
+    if (loading) return;
     if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) {
       title.textContent = text.unavailable;
       summary.textContent = text.retry;
@@ -133,6 +135,7 @@
       eventsHost.replaceChildren();
       return;
     }
+    loading = true;
     refreshButton.disabled = true;
     status.textContent = text.loading;
     try {
@@ -151,6 +154,7 @@
       status.textContent = '';
       eventsHost.replaceChildren(element('div', 'public-planning-empty is-error', text.unavailable));
     } finally {
+      loading = false;
       refreshButton.disabled = false;
     }
   }
@@ -166,6 +170,6 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) load();
   });
-  setInterval(load, 5 * 60 * 1000);
-  load();
+  setInterval(() => { if (!document.hidden) load(); }, 5 * 60 * 1000);
+  if (!document.hidden) load();
 })();

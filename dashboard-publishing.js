@@ -30,11 +30,16 @@ window.NoctigardePublishing = (() => {
   function copyFrom(form, items) {
     const select = document.createElement('select');
     select.dataset.reuse = '';
-    select.setAttribute('aria-label', t('Reprendre un modèle', 'Start from a copy'));
-    select.add(new Option(t('Reprendre un modèle…', 'Start from a copy…'), ''));
-    items.forEach((item, index) => {
-      const suffix = item.startsAt ? day(item.startsAt) : '#' + (item.id || item.messageId);
-      select.add(new Option(item.title + ' · ' + suffix, String(index)));
+    select.dataset.i18nIgnore = 'true';
+    select.add(new Option('', ''));
+    items.forEach((_, index) => select.add(new Option('', String(index))));
+    NoctigardeI18n.bind(select, () => {
+      select.setAttribute('aria-label', t('Reprendre un modèle', 'Start from a copy'));
+      select.options[0].text = t('Reprendre un modèle…', 'Start from a copy…');
+      items.forEach((item, index) => {
+        const suffix = item.startsAt ? day(item.startsAt) : '#' + (item.id || item.messageId);
+        select.options[index + 1].text = item.title + ' · ' + suffix;
+      });
     });
     select.addEventListener('change', () => {
       const item = items[select.value];
@@ -87,12 +92,17 @@ window.NoctigardePublishing = (() => {
     form.querySelector('.composer-preview').before(note);
     if (events) {
       const label = document.createElement('label');
-      label.textContent = t('Répétition', 'Repeat');
+      label.dataset.i18nIgnore = 'true';
+      const caption = document.createTextNode('');
       const select = document.createElement('select');
       select.name = 'weekCount';
-      select.add(new Option(t('Une seule fois', 'Once'), '1'));
-      for (let n = 2; n <= 8; n++) select.add(new Option(t('Chaque semaine · ' + n + ' dates', 'Weekly · ' + n + ' dates'), String(n)));
-      label.append(select);
+      for (let n = 1; n <= 8; n++) select.add(new Option('', String(n)));
+      NoctigardeI18n.bind(label, () => {
+        caption.nodeValue = t('Répétition', 'Repeat');
+        select.options[0].text = t('Une seule fois', 'Once');
+        for (let n = 2; n <= 8; n++) select.options[n - 1].text = t('Chaque semaine · ' + n + ' dates', 'Weekly · ' + n + ' dates');
+      });
+      label.append(caption, select);
       form.elements.endsAt.closest('label').after(label);
     }
 
@@ -133,7 +143,8 @@ window.NoctigardePublishing = (() => {
         return !events || slots.some(time => Math.abs(time - Date.parse(item.startsAt)) < 3600000);
       });
       const warning = duplicate ? t('Une publication similaire existe déjà.', 'A similar post already exists.') : '';
-      note.textContent = [error, warning, dates].filter(Boolean).join(' ');
+      const message = [error, warning, dates].filter(Boolean).join(' ');
+      if (note.textContent !== message) note.textContent = message;
       note.classList.toggle('has-warning', Boolean(error || warning));
       return { error, warning, dates };
     }

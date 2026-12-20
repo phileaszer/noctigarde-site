@@ -203,6 +203,24 @@
     const panel = document.createElement('section');
     panel.className = 'workspace-tools';
     panel.dataset.workspaceTools = '';
+    panel.innerHTML = `
+      <div class="workspace-commandbar">
+        <label class="workspace-search"><span class="visually-hidden">Rechercher un membre, rôle, ticket ou réglage</span><input type="search" data-workspace-search placeholder="Rechercher dans ce serveur"></label>
+      </div>
+      <div class="workspace-search-results" data-workspace-search-results hidden></div>
+    `;
+    const controlPanel = document.querySelector('.dashboard-control-panel');
+    if (controlPanel) controlPanel.append(panel);
+    else stage.before(panel);
+    addToolShortcut(controlPanel?.querySelector('.control-status') || panel, '', 'Outils');
+    addToolShortcut(stage.querySelector('.config-hub > .panel-heading'), 'configuration', 'Modèles et historique');
+    addToolShortcut(stage.querySelector('.community-planning .community-section-heading'), 'planning', 'Partager le planning');
+    addToolShortcut(stage.querySelector('.diagnostics-panel .panel-mini-heading > div'), 'access', 'Accès et diagnostic');
+    bindTools(panel);
+  }
+
+  function mountDialog(root) {
+    if (root.querySelector('[data-workspace-dialog]')) return;
     const planningShifts = context.state?.community?.planning?.shifts || [];
     const googleSheet = context.state?.community?.planning?.googleSheet || {};
     const googleSheetActions = googleSheet.linked
@@ -213,11 +231,7 @@
     const planningAction = `<div class="workspace-inline-actions">${googleSheetActions}</div>`;
     const lastSync = googleSheet.lastSyncedAt && !googleSheet.lastError
       ? `<small><span>Dernière synchronisation</span> · ${escapeHtml(formatDate(googleSheet.lastSyncedAt))}</small>` : '';
-    panel.innerHTML = `
-      <div class="workspace-commandbar">
-        <label class="workspace-search"><span class="visually-hidden">Rechercher un membre, rôle, ticket ou réglage</span><input type="search" data-workspace-search placeholder="Rechercher dans ce serveur"></label>
-      </div>
-      <div class="workspace-search-results" data-workspace-search-results hidden></div>
+    root.insertAdjacentHTML('beforeend', `
       <dialog class="workspace-dialog" data-workspace-dialog aria-labelledby="workspace-title">
         <div class="workspace-dialog-shell">
           <header class="workspace-dialog-header">
@@ -263,45 +277,8 @@
           </div>
         </div>
       </dialog>
-    `;
-    const controlPanel = document.querySelector('.dashboard-control-panel');
-    if (controlPanel) controlPanel.append(panel);
-    else stage.before(panel);
-    window.NoctigardeModels?.mount(panel.querySelector('[data-model-editor]'), context, toast);
-    addToolShortcut(controlPanel?.querySelector('.control-status') || panel, '', 'Outils');
-    addToolShortcut(stage.querySelector('.config-hub > .panel-heading'), 'configuration', 'Modèles et historique');
-    addToolShortcut(stage.querySelector('.community-planning .community-section-heading'), 'planning', 'Partager le planning');
-    addToolShortcut(stage.querySelector('.diagnostics-panel .panel-mini-heading > div'), 'access', 'Accès et diagnostic');
-    bindTools(panel);
-  }
-
-  async function updateSecurity(action, payload = {}) {
-    const response = await request('/api/me/security', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action, ...payload })
-    });
-    security = response.security || security;
-    const host = document.querySelector('[data-security-content]');
-    if (host) { host.innerHTML = renderSecurity(); bindTools(document.querySelector('[data-workspace-tools]')); }
-    return response.result;
-  }
-
-  async function registerPasskey() {
-    if (!window.PublicKeyCredential) throw new Error('Ce navigateur ne prend pas en charge les passkeys.');
-    const defaultName = translate('Mon appareil');
-    const name = window.prompt(translate('Nom de cette passkey'), defaultName) || defaultName;
-    const options = await updateSecurity('passkey-register-options');
-    options.challenge = decodeBase64Url(options.challenge);
-    options.user.id = decodeBase64Url(options.user.id);
-    options.excludeCredentials = (options.excludeCredentials || []).map(item => ({ ...item, id: decodeBase64Url(item.id) }));
-    const credential = await navigator.credentials.create({ publicKey: options });
-    await updateSecurity('passkey-register-finish', { name, response: credentialJson(credential) });
-    toast('Passkey ajoutée et vérifiée.');
-  }
-
-  function bindTools(root) {
-    if (!root || root.dataset.bound === 'true') return;
-    root.dataset.bound = 'true';
+    `);
+    window.NoctigardeModels?.mount(root.querySelector('[data-model-editor]'), context, toast);
     const tabs = [...root.querySelectorAll('[data-workspace-view]')];
     tabs.forEach(tab => {
       const view = tab.dataset.workspaceView;
@@ -322,6 +299,47 @@
       selectWorkspaceView(root, tab.dataset.workspaceView);
       tab.focus();
     });
+    root.querySelector('[data-permission-simulator]')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const body = Object.fromEntries(new FormData(event.currentTarget));
+      const host = root.querySelector('[data-permission-result]');
+      try {
+        const payload = await request(`/api/guilds/${context.guildId}/permission-simulator`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        host.innerHTML = `<div class="workspace-result ${payload.result.allowed ? 'is-ok' : 'is-warning'}"><strong>${payload.result.allowed ? 'Accès autorisé' : 'Accès refusé'}</strong><p>${payload.result.reasons.map(reason => `<span>${escapeHtml(reason)}</span>`).join(' ')}</p></div>`;
+      } catch (error) { host.innerHTML = `<div class="workspace-result is-warning"><strong>Vérification impossible</strong><p>${escapeHtml(error.message)}</p></div>`; }
+    });
+    root.querySelector('[data-workspace-dialog]')?.addEventListener('click', event => {
+      if (event.target === event.currentTarget) event.currentTarget.close();
+    });
+  }
+
+  async function updateSecurity(action, payload = {}) {
+    const response = await request('/api/me/security', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action, ...payload })
+    });
+    security = response.security || security;
+    const host = document.querySelector('[data-security-content]');
+    if (host) host.innerHTML = renderSecurity();
+    return response.result;
+  }
+
+  async function registerPasskey() {
+    if (!window.PublicKeyCredential) throw new Error('Ce navigateur ne prend pas en charge les passkeys.');
+    const defaultName = translate('Mon appareil');
+    const name = window.prompt(translate('Nom de cette passkey'), defaultName) || defaultName;
+    const options = await updateSecurity('passkey-register-options');
+    options.challenge = decodeBase64Url(options.challenge);
+    options.user.id = decodeBase64Url(options.user.id);
+    options.excludeCredentials = (options.excludeCredentials || []).map(item => ({ ...item, id: decodeBase64Url(item.id) }));
+    const credential = await navigator.credentials.create({ publicKey: options });
+    await updateSecurity('passkey-register-finish', { name, response: credentialJson(credential) });
+    toast('Passkey ajoutée et vérifiée.');
+  }
+
+  function bindTools(root) {
+    if (!root || root.dataset.bound === 'true') return;
+    root.dataset.bound = 'true';
     let searchRevision = 0;
     root.querySelector('[data-workspace-search]')?.addEventListener('input', event => {
       const revision = ++searchRevision;
@@ -465,18 +483,6 @@
       if (revokeSession) { try { await updateSecurity('session-revoke', { sessionId: revokeSession.dataset.revokeSession }); toast('Session fermée.'); } catch (error) { toast(error.message, 'error'); } return; }
       if (event.target.closest('[data-revoke-other-sessions]')) { try { await updateSecurity('sessions-revoke-others'); toast('Toutes les autres sessions sont fermées.'); } catch (error) { toast(error.message, 'error'); } }
     });
-    root.querySelector('[data-permission-simulator]')?.addEventListener('submit', async event => {
-      event.preventDefault();
-      const body = Object.fromEntries(new FormData(event.currentTarget));
-      const host = root.querySelector('[data-permission-result]');
-      try {
-        const payload = await request(`/api/guilds/${context.guildId}/permission-simulator`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-        host.innerHTML = `<div class="workspace-result ${payload.result.allowed ? 'is-ok' : 'is-warning'}"><strong>${payload.result.allowed ? 'Accès autorisé' : 'Accès refusé'}</strong><p>${payload.result.reasons.map(reason => `<span>${escapeHtml(reason)}</span>`).join(' ')}</p></div>`;
-      } catch (error) { host.innerHTML = `<div class="workspace-result is-warning"><strong>Vérification impossible</strong><p>${escapeHtml(error.message)}</p></div>`; }
-    });
-    root.querySelector('[data-workspace-dialog]')?.addEventListener('click', event => {
-      if (event.target === event.currentTarget) event.currentTarget.close();
-    });
   }
 
   function receiveDashboardContext(nextContext) {
@@ -489,7 +495,9 @@
     const opener = event.target.closest('[data-open-workspace-tools]');
     if (!opener) return;
     const root = document.querySelector('[data-workspace-tools]');
-    const dialog = root?.querySelector('[data-workspace-dialog]');
+    if (!root) return;
+    mountDialog(root);
+    const dialog = root.querySelector('[data-workspace-dialog]');
     if (!dialog) return;
     const view = opener.dataset.openWorkspaceTools || 'configuration';
     root.querySelector('[data-workspace-search-results]').hidden = true;

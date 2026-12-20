@@ -253,7 +253,9 @@
   });
 
   if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost')) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => null));
+    const version = new URL(document.currentScript.src).searchParams.get('v');
+    const worker = version ? 'sw.js?v=' + encodeURIComponent(version) : 'sw.js';
+    window.addEventListener('load', () => navigator.serviceWorker.register(worker, { scope: './' }).catch(() => null));
   }
 
   applyRootTheme(readTheme());

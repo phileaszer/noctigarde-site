@@ -1954,7 +1954,7 @@ h3 {
   background:
     linear-gradient(90deg, rgba(7, 5, 3, 0.95) 0%, rgba(10, 7, 4, 0.84) 35%, rgba(10, 7, 4, 0.42) 62%, rgba(7, 5, 3, 0.8) 100%),
     linear-gradient(180deg, rgba(7, 5, 3, 0.28), rgba(7, 5, 3, 0.94)),
-    url("assets/western-rp-office.png") center right / cover no-repeat,
+    url("assets/western-rp-office.webp") center right / cover no-repeat,
     #0b0704;
 }
 
@@ -2015,7 +2015,7 @@ h3 {
   border-radius: 22px;
   background:
     linear-gradient(180deg, rgba(255, 239, 202, 0.05), rgba(0, 0, 0, 0.12)),
-    url("assets/western-rp-office.png") center right / cover no-repeat;
+    url("assets/western-rp-office.webp") center right / cover no-repeat;
   box-shadow:
     inset 0 0 0 1px rgba(255, 239, 202, 0.08),
     0 24px 52px rgba(0, 0, 0, 0.42);
@@ -2139,7 +2139,7 @@ h3 {
 :root[data-theme="western"] .page-hero {
   background:
     linear-gradient(90deg, rgba(7, 5, 3, 0.93), rgba(19, 12, 7, 0.72), rgba(7, 5, 3, 0.82)),
-    url("assets/western-rp-office.png") center right / cover no-repeat,
+    url("assets/western-rp-office.webp") center right / cover no-repeat,
     #0b0704;
   border-bottom: 2px solid rgba(145, 91, 43, 0.32);
 }
@@ -9676,7 +9676,7 @@ code {
   background:
     linear-gradient(90deg, rgba(8, 6, 4, 0.97) 0%, rgba(12, 9, 6, 0.89) 35%, rgba(11, 9, 6, 0.34) 72%, rgba(7, 6, 4, 0.68) 100%),
     linear-gradient(180deg, rgba(12, 9, 6, 0.08), rgba(8, 6, 4, 0.66)),
-    url("assets/western-rp-office.png") center 56% / cover no-repeat,
+    url("assets/western-rp-office.webp") center 56% / cover no-repeat,
     #120d08;
 }
 
