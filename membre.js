@@ -1,6 +1,10 @@
 (() => {
   const content = document.querySelector('[data-member-content]');
   const userCard = document.querySelector('[data-member-user]');
+  const picker = document.querySelector('[data-member-picker]');
+  const choices = picker.querySelector('[data-member-choices]');
+  const search = picker.querySelector('[data-member-search]');
+  const noResults = picker.querySelector('[data-member-no-results]');
   const toasts = document.querySelector('[data-toasts]');
   const pageParams = new URLSearchParams(window.location.search);
   const requestedGuildId = /^\d{17,20}$/.test(pageParams.get('guild') || '') ? pageParams.get('guild') : null;
@@ -8,6 +12,8 @@
   let csrfToken = null;
   let portal = null;
   let deepLinkFocused = false;
+  let userId;
+  let selectedGuildId;
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
@@ -145,7 +151,7 @@
           icon: 'assets/noctigarde-mark.png',
           badge: 'assets/noctigarde-mark.png',
           tag: key,
-          data: { url: 'membre.html' }
+          data: { url: 'membre.html?guild=' + encodeURIComponent(item.guild.id) }
         };
         if (registration) await registration.showNotification(notification.title, options);
         else new Notification(notification.title, options);
@@ -171,8 +177,63 @@
     });
   }
 
+  function guildIcon(guild) {
+    const icon = safeImage(guild.icon);
+    const initial = Array.from(guild.name.trim())[0] || 'N';
+    return icon ? `<img src="${escapeHtml(icon)}" alt="" loading="lazy">`
+      : `<span class="guild-fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;
+  }
+
+  function searchKey(name) {
+    return name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  }
+
+  function showPicker() {
+    const guilds = [...portal.guilds].sort((a, b) => a.guild.name.localeCompare(b.guild.name));
+    search.hidden = guilds.length <= 5;
+    search.value = '';
+    noResults.hidden = true;
+    choices.innerHTML = guilds.map(({ guild }) => `
+      <button type="button" class="member-choice" data-member-choice="${escapeHtml(guild.id)}"
+        aria-current="${guild.id === selectedGuildId}" data-i18n-ignore="true">
+        ${guildIcon(guild)}<span dir="auto">${escapeHtml(guild.name)}</span>
+      </button>`).join('');
+    picker.hidden = false;
+    choices.scrollTop = 0;
+  }
+
+  search.addEventListener('input', () => {
+    const query = searchKey(search.value);
+    for (const button of choices.children) {
+      button.hidden = !searchKey(button.lastElementChild.textContent).includes(query);
+    }
+    noResults.hidden = Boolean(choices.querySelector('button:not([hidden])'));
+  });
+
+  function rememberSelection() {
+    const url = new URL(location.href);
+    if (url.searchParams.has('guild') && url.searchParams.get('guild') !== selectedGuildId) {
+      for (const key of ['guild', 'recruitment', 'planning']) url.searchParams.delete(key);
+    }
+    history.replaceState({ ...history.state, memberView: { userId, guildId: selectedGuildId } }, '', url);
+  }
+
+  choices.addEventListener('click', event => {
+    const id = event.target.closest('[data-member-choice]')?.dataset.memberChoice;
+    if (!id || !portal.guilds.some(item => item.guild.id === id)) return;
+    const panel = content.querySelector('[data-member-guild-id]');
+    if (panel && id === selectedGuildId) {
+      panel.hidden = false;
+      picker.hidden = true;
+      choices.replaceChildren();
+    } else {
+      selectedGuildId = id;
+      render();
+    }
+    content.querySelector('[data-change-member-guild]')?.focus();
+  });
+
   function renderGuild(item) {
-    const icon = safeImage(item.guild.icon);
     const line = item.payroll.line;
     const sessions = item.service.sessions || [];
     const dossiers = item.dossiers || [];
@@ -187,8 +248,8 @@
     return `
       <section class="dashboard-panel member-guild-panel" data-member-guild-id="${escapeHtml(item.guild.id)}">
         <div class="member-guild-heading">
-          <div class="member-server-identity">${icon ? `<img src="${escapeHtml(icon)}" alt="">` : '<span class="guild-fallback">S</span>'}<div><p class="eyebrow">Serveur Discord</p><h2>${escapeHtml(item.guild.name)}</h2><p>Ton activité et tes informations personnelles sur ce serveur.</p></div></div>
-          <span class="member-sync-state"><i aria-hidden="true"></i>Données à jour</span>
+          <div class="member-server-identity">${guildIcon(item.guild)}<div><p class="eyebrow">Serveur Discord</p><h2 data-i18n-ignore="true" dir="auto">${escapeHtml(item.guild.name)}</h2></div></div>
+          ${portal.guilds.length > 1 ? '<button class="button button-small button-ghost" type="button" data-change-member-guild>Changer de serveur</button>' : '<span class="member-sync-state"><i aria-hidden="true"></i>Données à jour</span>'}
         </div>
         <div class="dashboard-metrics member-metrics">
           <article class="member-metric is-cyan"><span>Temps total</span><strong>${escapeHtml(item.service.totalTimeLabel)}</strong><small>${item.service.active ? 'Service en cours' : 'Hors service'}</small></article>
@@ -220,13 +281,25 @@
   function render() {
     const guilds = portal?.guilds || [];
     const privacyRequests = portal?.privacyRequests || [];
-    const privacyPanel = `<section class="dashboard-panel member-guild-panel"><div class="panel-heading"><p class="eyebrow">Tes données Noctigarde</p><h2>Confidentialité</h2><p class="muted">Télécharge une copie lisible de tes données ou demande leur suppression. Une suppression est toujours contrôlée avant exécution.</p></div><div class="member-detail-grid"><article class="inline-form"><h3>Copie de mes données</h3><p class="muted">Le rapport PDF est prêt à lire. Le fichier JSON contient la copie technique complète.</p><div class="split-actions"><a class="button button-small" href="/api/me/privacy/export?format=pdf">Télécharger le rapport PDF</a><a class="button button-small button-ghost" href="/api/me/privacy/export?format=json">Format technique JSON</a></div></article><article class="inline-form"><h3>Demande de suppression</h3><form data-member-delete><label><span>Motif facultatif</span><textarea name="reason" maxlength="1000" placeholder="Précise les éléments concernés si nécessaire."></textarea></label><button class="button button-small button-ghost" type="submit">Envoyer la demande</button></form>${privacyRequests.length ? `<div class="member-list">${privacyRequests.map(item => `<article><span>${escapeHtml(item.requestKey)}</span><strong>${escapeHtml(item.status === 'pending' ? 'En cours de contrôle' : item.status)}</strong><small>${escapeHtml(formatDate(item.createdAt))}</small></article>`).join('')}</div>` : ''}</article></div></section>`;
-    content.innerHTML = privacyPanel + (guilds.length
-      ? guilds.map(renderGuild).join('')
-      : '<div class="empty-state"><img src="assets/noctigarde-icon.png" alt=""><h2>Aucun registre disponible</h2><p>Ton compte Discord n’est membre d’aucun serveur où Noctigarde est installé.</p></div>');
+    const privacyPanel = `<section class="dashboard-panel member-guild-panel"><div class="panel-heading"><h2>Confidentialité</h2><p class="muted">Télécharge une copie lisible de tes données ou demande leur suppression. Une suppression est toujours contrôlée avant exécution.</p></div><div class="member-detail-grid"><article class="inline-form"><h3>Copie de mes données</h3><p class="muted">Le rapport PDF est prêt à lire. Le fichier JSON contient la copie technique complète.</p><div class="split-actions"><a class="button button-small" href="/api/me/privacy/export?format=pdf">Télécharger le rapport PDF</a><a class="button button-small button-ghost" href="/api/me/privacy/export?format=json">Format technique JSON</a></div></article><article class="inline-form"><h3>Demande de suppression</h3><form data-member-delete><label><span>Motif facultatif</span><textarea name="reason" maxlength="1000" placeholder="Précise les éléments concernés si nécessaire."></textarea></label><button class="button button-small button-ghost" type="submit">Envoyer la demande</button></form>${privacyRequests.length ? `<div class="member-list">${privacyRequests.map(item => `<article><span>${escapeHtml(item.requestKey)}</span><strong>${escapeHtml(item.status === 'pending' ? 'En cours de contrôle' : item.status)}</strong><small>${escapeHtml(formatDate(item.createdAt))}</small></article>`).join('')}</div>` : ''}</article></div></section>`;
+    const selected = guilds.find(item => item.guild.id === selectedGuildId) || (guilds.length === 1 ? guilds[0] : null);
+    selectedGuildId = selected?.guild.id || null;
+    rememberSelection();
+    picker.hidden = true;
+    if (!selected && guilds.length) showPicker();
+    else choices.replaceChildren();
+    const empty = '<div class="empty-state"><img src="assets/noctigarde-icon.png" alt=""><h2>Aucun registre disponible</h2><p>Ton compte Discord n’est membre d’aucun serveur où Noctigarde est installé.</p></div>';
+    const privacyOpen = content.querySelector('.member-privacy')?.open;
+    const register = selected ? renderGuild(selected) : (guilds.length ? '' : empty);
+    content.innerHTML = register + `<details class="member-privacy" ${privacyOpen ? 'open' : ''}><summary>Tes données Noctigarde</summary>${privacyPanel}</details>`;
+    content.querySelector('[data-change-member-guild]')?.addEventListener('click', () => {
+      content.querySelector('[data-member-guild-id]').hidden = true;
+      showPicker();
+      (search.hidden ? choices.querySelector('[aria-current="true"]') : search)?.focus();
+    });
     focusRequestedSection();
-    for (const { guild, community } of guilds) {
-      if (!community?.planning?.access) continue;
+    if (selected?.community?.planning?.access) {
+      const { guild, community } = selected;
       const host = content.querySelector(`[data-member-guild-id="${guild.id}"] [data-member-planning]`);
       NoctigardePlanning.bindMember(host, community.planning, async (action, data, button) => {
         if (button.disabled || !button.isConnected) return;
@@ -350,13 +423,16 @@
     if (recruitment) recruitment.open = true;
     target.classList.add('is-deep-linked');
     deepLinkFocused = true;
-    window.requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: planning ? 'start' : 'center' }));
+    window.requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: recruitment ? 'center' : 'start' }));
   }
 
   async function init() {
     try {
       const session = await api('/api/session');
       csrfToken = session.csrfToken;
+      userId = session.user.id;
+      const saved = history.state?.memberView;
+      selectedGuildId = requestedGuildId || (saved?.userId === userId ? saved?.guildId : null);
       userCard.innerHTML = `<strong>${escapeHtml(session.user.globalName || session.user.username)}</strong><small>Compte Discord vérifié</small><button class="button button-small button-ghost" type="button" data-enable-browser-notifications>Activer les notifications</button>`;
       portal = (await api('/api/me/portal')).portal;
       render();

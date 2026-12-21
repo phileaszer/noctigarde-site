@@ -541,6 +541,7 @@ Object.assign(en, {
     "Quota par serveur": "Per-server quota",
     "Rapports automatiques": "Automated reports",
     "Rechercher un serveur": "Search for a server",
+    "Aucun serveur trouvé.": "No servers found.",
     "Régie": "Control room",
     "Régie actualisée.": "Control room refreshed.",
     "Régie Noctigarde": "Noctigarde control room",

@@ -19,7 +19,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=0cf7653fe58fe7d997f4accd5c3189c3069b87c1">
+  <link rel="stylesheet" href="styles.css?v=c858ab2a83aa4d735953a6ee290f5030328bc44e">
 </head>
 <body class="dashboard-body member-body">
   <header class="site-header dashboard-header">
@@ -40,19 +40,27 @@
       <div><p class="eyebrow">Espace personnel</p><h1>Mon registre Noctigarde</h1><p>Heures, salaire, tickets et avertissements visibles uniquement depuis ton compte Discord.</p></div>
       <div class="dashboard-user" data-member-user><span>Vérification de la session</span></div>
     </section>
+    <section class="member-picker" data-member-picker aria-labelledby="member-picker-title" hidden>
+      <div class="member-picker-heading">
+        <h2 id="member-picker-title">Choisir un serveur</h2>
+        <input type="search" data-member-search aria-label="Rechercher un serveur" placeholder="Rechercher un serveur" autocomplete="off">
+      </div>
+      <div class="member-choices" data-member-choices></div>
+      <p class="muted" role="status" data-member-no-results hidden>Aucun serveur trouvé.</p>
+    </section>
     <section class="member-content" data-member-content>
       <div class="empty-state dashboard-loading-state"><img src="assets/noctigarde-icon.png" alt=""><h2>Ouverture du registre</h2><p>Noctigarde rassemble tes informations personnelles.</p><div class="dashboard-loading-bar" aria-hidden="true"><span></span></div></div>
     </section>
   </main>
 
   <div class="toast-stack" data-toasts></div>
-  <script src="theme.js?v=0cf7653fe58fe7d997f4accd5c3189c3069b87c1"></script>
-  <script src="i18n-data.js?v=0cf7653fe58fe7d997f4accd5c3189c3069b87c1"></script>
-  <script src="i18n-data-extra.js?v=0cf7653fe58fe7d997f4accd5c3189c3069b87c1"></script>
-  <script src="i18n-data-more.js?v=0cf7653fe58fe7d997f4accd5c3189c3069b87c1"></script>
-  <script src="i18n.js?v=0cf7653fe58fe7d997f4accd5c3189c3069b87c1"></script>
-  <script src="planning-editor.js?v=0cf7653fe58fe7d997f4accd5c3189c3069b87c1"></script>
-  <script src="auth.js?v=0cf7653fe58fe7d997f4accd5c3189c3069b87c1"></script>
-  <script src="membre.js?v=0cf7653fe58fe7d997f4accd5c3189c3069b87c1"></script>
+  <script src="theme.js?v=c858ab2a83aa4d735953a6ee290f5030328bc44e"></script>
+  <script src="i18n-data.js?v=c858ab2a83aa4d735953a6ee290f5030328bc44e"></script>
+  <script src="i18n-data-extra.js?v=c858ab2a83aa4d735953a6ee290f5030328bc44e"></script>
+  <script src="i18n-data-more.js?v=c858ab2a83aa4d735953a6ee290f5030328bc44e"></script>
+  <script src="i18n.js?v=c858ab2a83aa4d735953a6ee290f5030328bc44e"></script>
+  <script src="planning-editor.js?v=c858ab2a83aa4d735953a6ee290f5030328bc44e"></script>
+  <script src="auth.js?v=c858ab2a83aa4d735953a6ee290f5030328bc44e"></script>
+  <script src="membre.js?v=c858ab2a83aa4d735953a6ee290f5030328bc44e"></script>
 </body>
 </html>
