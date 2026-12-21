@@ -278,10 +278,43 @@
     `;
   }
 
+  function memberPrivacyPanel(guilds, privacyRequests) {
+    const options = [...guilds].sort((a, b) => a.guild.name.localeCompare(b.guild.name))
+      .map(({ guild }) => `<option value="${escapeHtml(guild.id)}" data-i18n-ignore="true"
+          ${guild.id === selectedGuildId ? 'selected' : ''}>${escapeHtml(guild.name)}</option>`).join('');
+    return `
+      <section class="dashboard-panel member-guild-panel">
+        <div class="member-detail-grid">
+          <article class="inline-form member-export">
+            <h3>Copie de mes données</h3>
+            <label>
+              <span>Données à télécharger</span>
+              <select data-member-export-scope>
+                <option value="">Toutes mes données (compte et serveurs)</option>
+                ${options}
+              </select>
+            </label>
+            <div class="split-actions">
+              <a class="button button-small" data-member-export="pdf">Télécharger le rapport PDF</a>
+              <a class="button button-small button-ghost" data-member-export="json">Format technique JSON</a>
+            </div>
+          </article>
+          <article class="inline-form">
+            <h3>Demande de suppression</h3>
+            <p class="muted">Cette demande concerne l’ensemble de tes données, quel que soit le serveur choisi pour la copie.</p>
+            <form data-member-delete>
+              <label><span>Motif facultatif</span><textarea name="reason" maxlength="1000" placeholder="Précise les éléments concernés si nécessaire."></textarea></label>
+              <button class="button button-small button-ghost" type="submit">Envoyer la demande</button>
+            </form>
+            ${privacyRequests.length ? `<div class="member-list">${privacyRequests.map(item => `<article><span>${escapeHtml(item.requestKey)}</span><strong>${escapeHtml(item.status === 'pending' ? 'En cours de contrôle' : item.status)}</strong><small>${escapeHtml(formatDate(item.createdAt))}</small></article>`).join('')}</div>` : ''}
+          </article>
+        </div>
+      </section>`;
+  }
+
   function render() {
     const guilds = portal?.guilds || [];
     const privacyRequests = portal?.privacyRequests || [];
-    const privacyPanel = `<section class="dashboard-panel member-guild-panel"><div class="panel-heading"><h2>Confidentialité</h2><p class="muted">Télécharge une copie lisible de tes données ou demande leur suppression. Une suppression est toujours contrôlée avant exécution.</p></div><div class="member-detail-grid"><article class="inline-form"><h3>Copie de mes données</h3><p class="muted">Le rapport PDF est prêt à lire. Le fichier JSON contient la copie technique complète.</p><div class="split-actions"><a class="button button-small" href="/api/me/privacy/export?format=pdf">Télécharger le rapport PDF</a><a class="button button-small button-ghost" href="/api/me/privacy/export?format=json">Format technique JSON</a></div></article><article class="inline-form"><h3>Demande de suppression</h3><form data-member-delete><label><span>Motif facultatif</span><textarea name="reason" maxlength="1000" placeholder="Précise les éléments concernés si nécessaire."></textarea></label><button class="button button-small button-ghost" type="submit">Envoyer la demande</button></form>${privacyRequests.length ? `<div class="member-list">${privacyRequests.map(item => `<article><span>${escapeHtml(item.requestKey)}</span><strong>${escapeHtml(item.status === 'pending' ? 'En cours de contrôle' : item.status)}</strong><small>${escapeHtml(formatDate(item.createdAt))}</small></article>`).join('')}</div>` : ''}</article></div></section>`;
     const selected = guilds.find(item => item.guild.id === selectedGuildId) || (guilds.length === 1 ? guilds[0] : null);
     selectedGuildId = selected?.guild.id || null;
     rememberSelection();
@@ -291,7 +324,17 @@
     const empty = '<div class="empty-state"><img src="assets/noctigarde-icon.png" alt=""><h2>Aucun registre disponible</h2><p>Ton compte Discord n’est membre d’aucun serveur où Noctigarde est installé.</p></div>';
     const privacyOpen = content.querySelector('.member-privacy')?.open;
     const register = selected ? renderGuild(selected) : (guilds.length ? '' : empty);
-    content.innerHTML = register + `<details class="member-privacy" ${privacyOpen ? 'open' : ''}><summary>Tes données Noctigarde</summary>${privacyPanel}</details>`;
+    content.innerHTML = register + `<details class="member-privacy" ${privacyOpen ? 'open' : ''}><summary>Tes données Noctigarde</summary>${memberPrivacyPanel(guilds, privacyRequests)}</details>`;
+    const scope = content.querySelector('[data-member-export-scope]');
+    function updateExportLinks() {
+      for (const link of content.querySelectorAll('[data-member-export]')) {
+        const params = new URLSearchParams({ format: link.dataset.memberExport });
+        if (scope.value) params.set('guildId', scope.value);
+        link.href = '/api/me/privacy/export?' + params;
+      }
+    }
+    scope.addEventListener('change', updateExportLinks);
+    updateExportLinks();
     content.querySelector('[data-change-member-guild]')?.addEventListener('click', () => {
       content.querySelector('[data-member-guild-id]').hidden = true;
       showPicker();

@@ -557,6 +557,17 @@
 .member-privacy { border-top: 1px solid var(--line); padding-top: 18px; }
 .member-privacy > summary { cursor: pointer; font-weight: 650; color: var(--muted); }
 .member-privacy[open] > summary { margin-bottom: 16px; }
+.member-privacy .inline-form, .member-privacy label, .member-privacy form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 12px;
+  align-content: start;
+}
+.member-privacy .inline-form :is(h3, p) { margin: 0; }
+.member-privacy .member-export select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+.member-export .split-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.member-export .split-actions .button { width: auto; flex: 1 1 auto; }
 @media (max-width: 700px) {
   .member-shell .member-hero { padding: 0 0 20px; gap: 14px; }
   .member-shell .member-hero h1 { margin: 0; font-size: 1.45rem; }
