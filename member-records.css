@@ -1,0 +1,110 @@
+.member-shell [hidden] { display: none !important; }
+.member-tabs, .member-server-actions, .record-tools, .record-range, .quiet-fields > div:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.member-server-actions { justify-content: flex-end; gap: 16px; }
+.member-tabs {
+  gap: 4px;
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+  padding-top: 6px;
+}
+.member-tabs button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.member-tabs button:hover { color: var(--text); }
+.member-tabs [aria-pressed=true] {
+  border-color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 7%, transparent);
+  color: var(--text);
+}
+.member-choice { position: relative; }
+.member-choice:has(.member-star) { padding-right: 42px; }
+.member-star { position: absolute; right: 12px; color: var(--cyan); }
+.member-picker[aria-busy=true] { cursor: progress; opacity: .8; }
+.member-body .member-server-actions label, .member-body .record-types label, .member-body .quiet-fields > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 550;
+  font-size: .88rem;
+  cursor: pointer;
+}
+.member-body .member-shell input[type=checkbox]:not(.member-preference-toggle input) {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--cyan);
+}
+.member-shell .member-card { padding: 16px; min-width: 0; }
+.member-shell .member-community-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.member-shell .member-suggestions-card { grid-column: auto; }
+.member-shell .member-next, .member-notice > div, .record-row > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.member-next small, .record-row small, .quiet-fields small { color: var(--muted); }
+.member-shell .member-list .member-notice, .record-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.member-shell .member-list .member-notice { padding: 14px; }
+.member-notice[data-read=true] { color: var(--muted); }
+.record-tools, .record-range { align-items: end; }
+.record-tools { padding-block: 0 16px; border-bottom: 1px solid var(--line); }
+.record-tools h3 { margin: 0 auto 0 0; align-self: center; }
+.member-shell .record-tools label, .member-privacy .record-range label, .record-row form, .quiet-fields div label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 600;
+}
+.record-range label, .quiet-fields div label { flex: 1 1 130px; }
+.member-shell :is(.record-tools, .record-range, .quiet-fields) :is(input, select) { min-width: 0; width: 100%; }
+.member-shell .record-conflict { color: #ffb264; font-weight: 650; }
+.record-row summary, .record-types summary { cursor: pointer; color: var(--cyan); font-size: .92rem; }
+.correction[open] { flex: 1 1 100%; }
+.correction form { padding-top: 12px; }
+.correction button { justify-self: end; }
+.record-types > div { display: flex; flex-wrap: wrap; gap: 14px; padding: 14px 0; }
+.member-export a[aria-disabled=true] { opacity: .5; pointer-events: none; }
+.quiet-fields { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); }
+.quiet-fields > div { margin-top: 12px; }
+.member-body .member-shell .member-guild-panel { background: transparent; }
+.member-privacy[data-member-page] { border: 0; padding: 0; }
+@media (max-width: 850px) {
+  .member-shell .member-community-grid { grid-template-columns: minmax(0, 1fr); }
+  .member-server-actions { justify-content: flex-start; }
+  .member-tabs { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; }
+  .member-tabs button { grid-column: span 3; font-size: .84rem; padding: 6px 2px; overflow-wrap: anywhere; }
+  .member-tabs button:nth-child(n+5) { grid-column: span 4; }
+  .record-tools > :is(label, h3, .record-range), .member-server-actions { width: 100%; }
+  .record-range label:first-child { flex-basis: 100%; }
+}
+@media (max-width: 355px) {
+  .member-tabs button { font-size: .75rem; }
+}

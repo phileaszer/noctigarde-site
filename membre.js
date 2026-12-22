@@ -14,6 +14,29 @@
   let deepLinkFocused = false;
   let userId;
   let selectedGuildId;
+  let activeTab = 'home';
+  let requestId = 0;
+  let defaults = {};
+  const records = createMemberRecords({ api, escapeHtml, formatDate, toast });
+  const tabs = { home: 'Accueil', services: 'Services', salaries: 'Salaires', planning: 'Planning',
+    tickets: 'Mes tickets', community: 'Communauté', data: 'Mes données' };
+
+  function localValue(key, fallback) {
+    try { return JSON.parse(localStorage.getItem('noctigarde:member:' + userId + ':' + key)) ?? fallback; }
+    catch { return fallback; }
+  }
+
+  function storeLocal(key, value) {
+    try { localStorage.setItem('noctigarde:member:' + userId + ':' + key, JSON.stringify(value)); }
+    catch { toast('Stockage local indisponible.', 'error'); }
+  }
+
+  function quietNow(hours) {
+    if (!hours) return false;
+    const time = new Date().toLocaleTimeString('fr-FR', { timeZone: hours.zone, hour: '2-digit', minute: '2-digit' });
+    return hours.start < hours.end ? time >= hours.start && time < hours.end : time >= hours.start || time < hours.end;
+  }
+
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
@@ -83,15 +106,35 @@
     }).join('')}</div>`;
   }
 
-  function dossierList(items) {
-    if (!items.length) return emptyMemberState('Aucun ticket ouvert avec Noctigarde.');
-    return `<div class="member-list">${items.map(item => `<article><span>Ticket #${escapeHtml(item.id)} · ${escapeHtml(item.type)}</span><strong>${escapeHtml(item.subject || 'Sans sujet')}</strong><small>${escapeHtml(item.status)} · ${escapeHtml(formatDate(item.createdAt))}</small></article>`).join('')}</div>`;
+  function notificationKey(item) {
+    return item.key + ':' + (item.createdAt || '') + ':' + item.title;
   }
 
   function notificationList(items) {
     if (!items.length) return emptyMemberState('Aucune notification pour ce serveur.');
-    return `<div class="member-list">${items.map(item => `<article><span>${escapeHtml(item.title)}</span><strong>${escapeHtml(item.detail)}</strong>${item.createdAt ? `<small>${escapeHtml(formatDate(item.createdAt))}</small>` : ''}</article>`).join('')}</div>`;
+    const seen = localValue('seen:' + selectedGuildId, []);
+    return `<div class="member-list">${items.map((item, index) => {
+      const read = seen.includes(notificationKey(item));
+      return `<article class="member-notice" data-read="${read}"><div><strong>${escapeHtml(item.title)}</strong>
+        <span>${escapeHtml(item.detail)}</span><small>${escapeHtml(formatDate(item.createdAt))}</small></div>
+        <button type="button" class="button button-small button-ghost" data-read-index="${index}" ${read ? 'disabled' : ''}>${read ? 'Lu' : 'Marquer comme lu'}</button>
+      </article>`;
+    }).join('')}</div>`;
   }
+
+  function schedule(item) {
+    const { shifts = [], absences = [] } = item.community?.planning || {};
+    const current = shifts.filter(shift => shift.status === 'scheduled' && Date.parse(shift.endsAt) > Date.now());
+    const confirmed = current.filter(shift => shift.ownResponse?.status === 'available');
+    const overlaps = (a, b) => Date.parse(a.startsAt) < Date.parse(b.endsAt) && Date.parse(b.startsAt) < Date.parse(a.endsAt);
+    const conflicts = new Map(current.map(shift => {
+      const clash = confirmed.find(other => other !== shift && overlaps(other, shift));
+      const absence = absences.some(a => a.status === 'declared' && overlaps(a, shift));
+      return [shift.id, absence ? 'Absence déclarée' : clash ? clash.title : null];
+    }));
+    return { current, confirmed, conflicts };
+  }
+
 
   function memberCommunityPanel(item) {
     const community = item.community || {};
@@ -112,24 +155,26 @@
         </form>
       </details>`).join('');
     const applications = recruitment.applications.map(application => `<article class="member-community-item"><span>${escapeHtml(application.formTitle || 'Recrutement')}</span><strong>${escapeHtml(statusLabels[application.status] || application.status)}</strong>${application.interviewAt ? `<small>Entretien : ${escapeHtml(formatDate(application.interviewAt))}</small>` : ''}${application.staffNote ? `<p>${escapeHtml(application.staffNote)}</p>` : ''}${!['accepted', 'rejected', 'withdrawn'].includes(application.status) ? `<button class="button button-small button-ghost" type="button" data-community-click="withdraw-application" data-guild-id="${escapeHtml(item.guild.id)}" data-application-id="${escapeHtml(application.id)}">Retirer ma candidature</button>` : ''}</article>`).join('');
+    const { conflicts } = schedule(item);
     const now = Date.now();
     const shifts = planning.shifts.map(shift => {
       const isPast = new Date(shift.endsAt).getTime() < now;
-      const state = shift.status === 'cancelled' ? 'Annulé' : (isPast ? 'Terminé' : 'À venir');
+      const state = shift.status === 'cancelled' ? 'Annulé' : isPast ? 'Terminé' : Date.parse(shift.startsAt) <= now ? 'En cours' : 'À venir';
+      const confirmed = shift.ownResponse?.status === 'available';
+      const clash = conflicts.get(shift.id);
       const canRespond = shift.status === 'scheduled' && !isPast;
       const actions = canRespond ? `<div class="member-community-actions">${[['available', 'Disponible'], ['maybe', 'Peut-être'], ['unavailable', 'Indisponible']].map(([value, label]) => `<button class="button button-small ${shift.ownResponse?.status === value ? '' : 'button-ghost'}" type="button" data-community-click="shift-response" data-guild-id="${escapeHtml(item.guild.id)}" data-shift-id="${escapeHtml(shift.id)}" data-status="${value}">${label}</button>`).join('')}</div>` : '';
-      return `<article class="member-community-item" data-member-shift="${escapeHtml(shift.id)}"><span>${escapeHtml(state)} · ${escapeHtml(formatDate(shift.startsAt))}</span><strong>${escapeHtml(shift.title)}</strong><small>${escapeHtml(shift.description || 'Aucune consigne particulière')} · ${escapeHtml(shift.counts.available)} présent(s)${shift.capacity ? ` sur ${escapeHtml(shift.capacity)}` : ''}</small>${actions}</article>`;
+      return `<article class="member-community-item" data-member-shift="${escapeHtml(shift.id)}" data-upcoming="${canRespond}" data-confirmed="${confirmed}"><span>${escapeHtml(state)} · ${escapeHtml(formatDate(shift.startsAt))}</span><strong>${escapeHtml(shift.title)}</strong><small>${escapeHtml(shift.description || 'Aucune consigne particulière')} · ${escapeHtml(shift.counts.available)} présent(s)${shift.capacity ? ` sur ${escapeHtml(shift.capacity)}` : ''}</small>${clash ? `<small class="record-conflict"><span>Conflit horaire</span> : ${escapeHtml(clash)}</small>` : ''}${actions}</article>`;
     }).join('');
     const absences = planning.absences.map(absence => `<article class="member-community-item"><span>Absence déclarée</span><strong>${escapeHtml(formatDate(absence.startsAt))} → ${escapeHtml(formatDate(absence.endsAt))}</strong><small>${escapeHtml(absence.reason || 'Aucun motif indiqué')}</small>${absence.status === 'declared' ? `<button class="button button-small button-ghost" type="button" data-community-click="cancel-absence" data-guild-id="${escapeHtml(item.guild.id)}" data-absence-id="${escapeHtml(absence.id)}">Annuler</button>` : ''}</article>`).join('');
     const suggestionItems = suggestions.map(suggestion => `<article class="member-community-item"><span>${escapeHtml(suggestion.status === 'reviewing' ? 'En étude' : (statusLabels[suggestion.status] || suggestion.status))}</span><strong>${escapeHtml(suggestion.title)}</strong><p>${escapeHtml(suggestion.body)}</p>${suggestion.staffResponse ? `<small>Réponse : ${escapeHtml(suggestion.staffResponse)}</small>` : ''}<div class="member-community-actions"><button class="button button-small ${suggestion.viewerVote === 1 ? '' : 'button-ghost'}" type="button" data-community-click="vote-suggestion" data-guild-id="${escapeHtml(item.guild.id)}" data-suggestion-id="${escapeHtml(suggestion.id)}" data-value="1">Utile · ${escapeHtml(suggestion.score)}</button><button class="button button-small button-ghost" type="button" data-community-click="vote-suggestion" data-guild-id="${escapeHtml(item.guild.id)}" data-suggestion-id="${escapeHtml(suggestion.id)}" data-value="-1">Pas prioritaire</button></div></article>`).join('');
 
-    return `<section class="member-community-suite">
-      <div class="member-community-heading"><div><span>Vie du serveur</span><h3>Mon équipe et ma communauté</h3></div><small>Actions liées à ${escapeHtml(item.guild.name)}</small></div>
-      <div class="member-community-grid">
-        <article class="member-card"><header class="member-section-heading"><div><span>Recrutements</span><h3>Mes candidatures</h3></div><strong>${escapeHtml(recruitment.applications.length)}</strong></header><div class="member-community-list">${applications || emptyMemberState('Aucune candidature envoyée.')}${recruitmentForms || (!recruitment.forms.length ? emptyMemberState('Aucun recrutement ouvert.') : '')}</div></article>
-        <article class="member-card" data-member-planning><header class="member-section-heading"><div><span>Planning</span><h3>Mes créneaux</h3></div><strong>${escapeHtml(planning.shifts.length)}</strong></header><div class="member-community-list">${shifts || emptyMemberState('Aucun créneau enregistré.')}</div><form data-community-action="declare-absence" data-guild-id="${escapeHtml(item.guild.id)}" class="member-community-form member-absence-form"><h4>Déclarer une absence</h4><label><span>Début</span><input type="datetime-local" name="startsAt" required></label><label><span>Fin</span><input type="datetime-local" name="endsAt" required></label><label><span>Motif facultatif</span><input name="reason" maxlength="500"></label><button class="button button-small" type="submit">Enregistrer</button></form><div class="member-community-list">${absences}</div></article>
-        <article class="member-card member-suggestions-card"><header class="member-section-heading"><div><span>Boîte à idées</span><h3>Suggestions de la communauté</h3></div><strong>${escapeHtml(suggestions.length)}</strong></header><form data-community-action="create-suggestion" data-guild-id="${escapeHtml(item.guild.id)}" class="member-community-form"><label><span>Titre</span><input name="title" minlength="5" maxlength="120" required></label><label><span>Proposition</span><textarea name="body" minlength="20" maxlength="3000" required></textarea></label><button class="button button-small" type="submit">Proposer cette idée</button></form><div class="member-community-list">${suggestionItems || emptyMemberState('Aucune suggestion publiée.')}</div></article>
-      </div>
+    return `<section data-member-page="planning" hidden>
+      <article class="member-card" data-member-planning><header class="member-section-heading"><div><span>Planning</span><h3>Mes créneaux</h3></div><strong>${escapeHtml(planning.shifts.length)}</strong></header><div class="record-tools"><label>Événements<select data-shift-filter><option value="upcoming">À venir</option><option value="confirmed">Mes participations</option><option value="all">Tout l’historique</option></select></label></div><p data-no-shifts hidden>Aucun créneau pour ce filtre.</p><div class="member-community-list">${shifts || emptyMemberState('Aucun créneau enregistré.')}</div><form data-community-action="declare-absence" data-guild-id="${escapeHtml(item.guild.id)}" class="member-community-form member-absence-form"><h4>Déclarer une absence</h4><label><span>Début</span><input type="datetime-local" name="startsAt" required></label><label><span>Fin</span><input type="datetime-local" name="endsAt" required></label><label><span>Motif facultatif</span><input name="reason" maxlength="500"></label><button class="button button-small" type="submit">Enregistrer</button></form><div class="member-community-list">${absences}</div></article>
+    </section>
+    <section data-member-page="community" class="member-community-grid" hidden>
+      <article class="member-card"><header class="member-section-heading"><div><span>Recrutements</span><h3>Mes candidatures</h3></div><strong>${escapeHtml(recruitment.applications.length)}</strong></header><div class="member-community-list">${applications || emptyMemberState('Aucune candidature envoyée.')}${recruitmentForms || (!recruitment.forms.length ? emptyMemberState('Aucun recrutement ouvert.') : '')}</div></article>
+      <article class="member-card member-suggestions-card"><header class="member-section-heading"><div><span>Boîte à idées</span><h3>Suggestions de la communauté</h3></div><strong>${escapeHtml(suggestions.length)}</strong></header><form data-community-action="create-suggestion" data-guild-id="${escapeHtml(item.guild.id)}" class="member-community-form"><label><span>Titre</span><input name="title" minlength="5" maxlength="120" required></label><label><span>Proposition</span><textarea name="body" minlength="20" maxlength="3000" required></textarea></label><button class="button button-small" type="submit">Proposer cette idée</button></form><div class="member-community-list">${suggestionItems || emptyMemberState('Aucune suggestion publiée.')}</div></article>
     </section>`;
   }
 
@@ -143,8 +188,11 @@
     if (!('Notification' in window) || Notification.permission !== 'granted' || !portal?.guilds?.length) return;
     const registration = await navigator.serviceWorker?.ready?.catch(() => null);
     for (const item of portal.guilds) {
+      if (item.guild.id !== selectedGuildId || quietNow(item.preferences?.quietHours)) continue;
+      const seen = localValue('seen:' + selectedGuildId, []);
       for (const notification of (item.notifications || []).slice(0, 5)) {
-        const key = `sentinel-browser-notification:${item.guild.id}:${notification.key}:${notification.createdAt || ''}`;
+        if (seen.includes(notificationKey(notification))) continue;
+        const key = `sentinel-browser-notification:${userId}:${item.guild.id}:${notificationKey(notification)}`;
         if (localStorage.getItem(key)) continue;
         const options = {
           body: `${item.guild.name} · ${notification.detail}`,
@@ -189,7 +237,8 @@
   }
 
   function showPicker() {
-    const guilds = [...portal.guilds].sort((a, b) => a.guild.name.localeCompare(b.guild.name));
+    const rank = id => id === defaults.primary ? 2 : Number(defaults.favorites.includes(id));
+    const guilds = [...portal.guilds].sort((a, b) => rank(b.guild.id) - rank(a.guild.id) || a.guild.name.localeCompare(b.guild.name));
     search.hidden = guilds.length <= 5;
     search.value = '';
     noResults.hidden = true;
@@ -197,6 +246,7 @@
       <button type="button" class="member-choice" data-member-choice="${escapeHtml(guild.id)}"
         aria-current="${guild.id === selectedGuildId}" data-i18n-ignore="true">
         ${guildIcon(guild)}<span dir="auto">${escapeHtml(guild.name)}</span>
+        ${rank(guild.id) ? '<span aria-hidden="true" class="member-star">★</span>' : ''}
       </button>`).join('');
     picker.hidden = false;
     choices.scrollTop = 0;
@@ -205,7 +255,7 @@
   search.addEventListener('input', () => {
     const query = searchKey(search.value);
     for (const button of choices.children) {
-      button.hidden = !searchKey(button.lastElementChild.textContent).includes(query);
+      button.hidden = !searchKey(button.querySelector('[dir=auto]').textContent).includes(query);
     }
     noResults.hidden = Boolean(choices.querySelector('button:not([hidden])'));
   });
@@ -215,28 +265,80 @@
     if (url.searchParams.has('guild') && url.searchParams.get('guild') !== selectedGuildId) {
       for (const key of ['guild', 'recruitment', 'planning']) url.searchParams.delete(key);
     }
-    history.replaceState({ ...history.state, memberView: { userId, guildId: selectedGuildId } }, '', url);
+    history.replaceState({ ...history.state, memberView: { userId, guildId: selectedGuildId, tab: activeTab } }, '', url);
   }
 
-  choices.addEventListener('click', event => {
+  async function loadGuild(id, { refresh = false, response = null } = {}) {
+    const slot = portal.guilds.findIndex(item => item.guild.id === id);
+    if (slot < 0) return render();
+    const version = ++requestId;
+    picker.setAttribute('aria-busy', 'true');
+    try {
+      const known = portal.guilds[slot];
+      const incoming = response?.item || response?.portal?.guilds?.find(item => item.guild.id === id);
+      const item = incoming || (!refresh && known.service ? known : (await api('/api/me/records/' + id + '/register')).item);
+      if (version !== requestId || item.guild.id !== id) return;
+      if (selectedGuildId && selectedGuildId !== id) {
+        const previous = portal.guilds.find(entry => entry.guild.id === selectedGuildId);
+        if (previous && portal.directoryOnly) portal.guilds[portal.guilds.indexOf(previous)] = { guild: previous.guild };
+      }
+      portal.guilds[slot] = item;
+      selectedGuildId = id;
+      render();
+      showNewBrowserNotifications().catch(() => {});
+    } catch (error) {
+      if (version !== requestId) return;
+      if (refresh) throw error;
+      selectedGuildId = null;
+      activeTab = 'home';
+      render();
+      showPicker();
+      toast(error.message, 'error');
+    } finally {
+      if (version === requestId) picker.removeAttribute('aria-busy');
+    }
+  }
+
+  choices.addEventListener('click', async event => {
     const id = event.target.closest('[data-member-choice]')?.dataset.memberChoice;
     if (!id || !portal.guilds.some(item => item.guild.id === id)) return;
     const panel = content.querySelector('[data-member-guild-id]');
     if (panel && id === selectedGuildId) {
+      ++requestId;
+      picker.removeAttribute('aria-busy');
       panel.hidden = false;
       picker.hidden = true;
       choices.replaceChildren();
+      activateTab(activeTab);
     } else {
-      selectedGuildId = id;
-      render();
+      activeTab = content.querySelector('.member-privacy')?.open ? 'data' : 'home';
+      await loadGuild(id);
     }
     content.querySelector('[data-change-member-guild]')?.focus();
   });
 
+  function activateTab(tab) {
+    activeTab = Object.hasOwn(tabs, tab) ? tab : 'home';
+    for (const page of content.querySelectorAll('[data-member-page]')) page.hidden = page.dataset.memberPage !== activeTab;
+    for (const button of content.querySelectorAll('[data-member-tab]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.memberTab === activeTab));
+    }
+    const host = content.querySelector('[data-history="' + activeTab + '"]');
+    if (host) records.startHistory(host, selectedGuildId);
+    if (activeTab !== 'community' && activeTab !== 'planning' || deepLinkFocused) {
+      const url = new URL(location.href);
+      if (url.searchParams.has('planning') && activeTab !== 'planning') url.searchParams.delete('planning');
+      if (url.searchParams.has('recruitment') && activeTab !== 'community') url.searchParams.delete('recruitment');
+      history.replaceState(history.state, '', url);
+    }
+    rememberSelection();
+  }
+
   function renderGuild(item) {
     const line = item.payroll.line;
-    const sessions = item.service.sessions || [];
-    const dossiers = item.dossiers || [];
+    const { current, confirmed, conflicts } = schedule(item);
+    const next = confirmed[0] || current[0];
+    const quiet = item.preferences.quietHours;
     const notifications = item.notifications || [];
     const digests = item.digestHistory || [];
     const preferences = [
@@ -249,8 +351,16 @@
       <section class="dashboard-panel member-guild-panel" data-member-guild-id="${escapeHtml(item.guild.id)}">
         <div class="member-guild-heading">
           <div class="member-server-identity">${guildIcon(item.guild)}<div><p class="eyebrow">Serveur Discord</p><h2 data-i18n-ignore="true" dir="auto">${escapeHtml(item.guild.name)}</h2></div></div>
-          ${portal.guilds.length > 1 ? '<button class="button button-small button-ghost" type="button" data-change-member-guild>Changer de serveur</button>' : '<span class="member-sync-state"><i aria-hidden="true"></i>Données à jour</span>'}
+          <div class="member-server-actions">
+            <label><input type="checkbox" data-favorite ${defaults.favorites.includes(item.guild.id) ? 'checked' : ''}>Favori</label>
+            <label><input type="checkbox" data-primary ${defaults.primary === item.guild.id ? 'checked' : ''}>Par défaut</label>
+            ${portal.guilds.length > 1 ? '<button class="button button-small button-ghost" type="button" data-change-member-guild>Changer de serveur</button>' : ''}
+          </div>
         </div>
+        <nav class="member-tabs" aria-label="Mon espace">
+          ${Object.entries(tabs).map(([key, title]) => `<button type="button" data-member-tab="${key}">${title}</button>`).join('')}
+        </nav>
+        <section data-member-page="home">
         <div class="dashboard-metrics member-metrics">
           <article class="member-metric is-cyan"><span>Temps total</span><strong>${escapeHtml(item.service.totalTimeLabel)}</strong><small>${item.service.active ? 'Service en cours' : 'Hors service'}</small></article>
           <article class="member-metric is-mint"><span>Sessions</span><strong>${escapeHtml(item.service.sessionCount)}</strong><small>${Number(item.service.sessionCount) === 1 ? 'Session enregistrée' : 'Sessions enregistrées'}</small></article>
@@ -259,20 +369,33 @@
         </div>
         <div class="member-detail-columns">
           <div class="member-detail-column">
-            <article class="member-card"><header class="member-section-heading"><div><span>Activité</span><h3>Mes derniers services</h3></div><strong>${escapeHtml(sessions.length)}</strong></header>${sessions.length ? `<div class="member-list">${sessions.map(session => `<article><strong>${escapeHtml(session.durationLabel)}</strong><small>${escapeHtml(formatDate(session.date))}</small></article>`).join('')}</div>` : emptyMemberState('Aucune session enregistrée.')}</article>
+            <article class="member-card"><header class="member-section-heading"><h3>Prochain événement</h3><button type="button" data-open-planning class="button button-small button-ghost">Planning</button></header>
+              ${next ? `<div class="member-next"><strong data-i18n-ignore>${escapeHtml(next.title)}</strong><small>${escapeHtml(formatDate(next.startsAt))} · <span>${next === confirmed[0] ? 'Participation confirmée' : 'À venir'}</span></small>
+                ${conflicts.get(next.id) ? '<small class="record-conflict">Conflit horaire</small>' : ''}</div>` : emptyMemberState('Aucun créneau à venir.')}
+            </article>
             <article class="member-card"><header class="member-section-heading"><div><span>Modération</span><h3>Mon registre disciplinaire</h3></div><strong>${escapeHtml(item.warnings.items.length)}</strong></header>${warningList(item.warnings, item.appeals, item.guild.id)}</article>
             <article class="member-card"><header class="member-section-heading"><div><span>Discord</span><h3>Résumés reçus</h3></div><strong>${escapeHtml(digests.length)}</strong></header>${digestHistory(digests)}</article>
           </div>
           <div class="member-detail-column">
-            <article class="member-card"><header class="member-section-heading"><div><span>Support</span><h3>Mes tickets</h3></div><strong>${escapeHtml(dossiers.length)}</strong></header>${dossierList(dossiers)}</article>
             <article class="member-card"><header class="member-section-heading"><div><span>Suivi</span><h3>Mes notifications</h3></div><strong>${escapeHtml(notifications.length)}</strong></header>${notificationList(notifications)}</article>
             <article class="member-card member-preferences-card"><header class="member-section-heading"><div><span>Préférences</span><h3>Mes alertes</h3></div></header><form data-preferences data-guild-id="${escapeHtml(item.guild.id)}" class="member-preferences">
               <div class="member-preference-grid">${preferences.map(([key, label, detail]) => `<label class="member-preference-toggle"><input type="checkbox" name="${key}" ${item.preferences[key] ? 'checked' : ''}><span class="member-switch" aria-hidden="true"></span><span class="member-preference-copy"><strong>${label}</strong><small>${detail}</small></span></label>`).join('')}</div>
               <label class="member-digest-setting"><span><strong>Résumé privé Discord</strong><small>Reçois un récapitulatif directement en message privé.</small></span><select name="digestFrequency"><option value="none" ${item.preferences.digestFrequency === 'none' ? 'selected' : ''}>Désactivé</option><option value="daily" ${item.preferences.digestFrequency === 'daily' ? 'selected' : ''}>Chaque jour</option><option value="weekly" ${item.preferences.digestFrequency === 'weekly' ? 'selected' : ''}>Chaque semaine</option></select></label>
+              <fieldset class="quiet-fields">
+                <legend>Heures calmes</legend>
+                <label><input type="checkbox" name="quiet" ${quiet ? 'checked' : ''}>Suspendre les alertes et les résumés privés</label>
+                <div ${quiet ? '' : 'hidden'}>
+                  <label>De<input type="time" name="quietStart" value="${escapeHtml(quiet?.start || '22:00')}" required></label>
+                  <label>À<input type="time" name="quietEnd" value="${escapeHtml(quiet?.end || '08:00')}" required></label>
+                  <small>${escapeHtml(Intl.DateTimeFormat().resolvedOptions().timeZone)}</small>
+                </div>
+              </fieldset>
               <button class="button member-preferences-save" type="submit">Enregistrer mes préférences</button>
             </form></article>
           </div>
         </div>
+        </section>
+        ${['services', 'salaries', 'tickets'].map(kind => `<section data-member-page="${kind}" hidden>${records.historyPanel(kind)}</section>`).join('')}
         ${memberCommunityPanel(item)}
       </section>
     `;
@@ -294,6 +417,7 @@
                 ${options}
               </select>
             </label>
+            ${records.exportControls()}
             <div class="split-actions">
               <a class="button button-small" data-member-export="pdf">Télécharger le rapport PDF</a>
               <a class="button button-small button-ghost" data-member-export="json">Format technique JSON</a>
@@ -312,31 +436,61 @@
       </section>`;
   }
 
+  function bindRegister(selected) {
+    const id = selected.guild.id;
+    content.querySelectorAll('[data-member-tab]').forEach(button => {
+      button.addEventListener('click', () => activateTab(button.dataset.memberTab));
+    });
+    content.querySelector('[data-open-planning]').addEventListener('click', () => activateTab('planning'));
+    content.querySelector('[data-favorite]').addEventListener('change', event => {
+      defaults.favorites = defaults.favorites.filter(item => item !== id);
+      if (event.target.checked) defaults.favorites.push(id);
+      storeLocal('defaults', defaults);
+    });
+    content.querySelector('[data-primary]').addEventListener('change', event => {
+      defaults.primary = event.target.checked ? id : null;
+      storeLocal('defaults', defaults);
+    });
+    content.querySelectorAll('[data-read-index]').forEach(button => button.addEventListener('click', () => {
+      const key = 'seen:' + id;
+      const seen = localValue(key, []);
+      seen.push(notificationKey(selected.notifications[button.dataset.readIndex]));
+      storeLocal(key, seen.slice(-100));
+      button.disabled = true;
+      button.textContent = 'Lu';
+      button.closest('article').dataset.read = 'true';
+    }));
+    const filter = content.querySelector('[data-shift-filter]');
+    const filterShifts = () => {
+      const rows = [...content.querySelectorAll('[data-member-shift]')];
+      for (const row of rows) {
+        row.hidden = filter.value !== 'all' && (row.dataset.upcoming !== 'true'
+          || (filter.value === 'confirmed' && row.dataset.confirmed !== 'true'));
+      }
+      content.querySelector('[data-no-shifts]').hidden = !rows.length || rows.some(row => !row.hidden);
+    };
+    filter.addEventListener('change', filterShifts);
+    filterShifts();
+    activateTab(activeTab);
+  }
+
   function render() {
     const guilds = portal?.guilds || [];
-    const privacyRequests = portal?.privacyRequests || [];
-    const selected = guilds.find(item => item.guild.id === selectedGuildId) || (guilds.length === 1 ? guilds[0] : null);
-    selectedGuildId = selected?.guild.id || null;
-    rememberSelection();
+    const selected = guilds.find(item => item.guild.id === selectedGuildId && item.service);
     picker.hidden = true;
     if (!selected && guilds.length) showPicker();
     else choices.replaceChildren();
     const empty = '<div class="empty-state"><img src="assets/noctigarde-icon.png" alt=""><h2>Aucun registre disponible</h2><p>Ton compte Discord n’est membre d’aucun serveur où Noctigarde est installé.</p></div>';
-    const privacyOpen = content.querySelector('.member-privacy')?.open;
-    const register = selected ? renderGuild(selected) : (guilds.length ? '' : empty);
-    content.innerHTML = register + `<details class="member-privacy" ${privacyOpen ? 'open' : ''}><summary>Tes données Noctigarde</summary>${memberPrivacyPanel(guilds, privacyRequests)}</details>`;
-    const scope = content.querySelector('[data-member-export-scope]');
-    function updateExportLinks() {
-      for (const link of content.querySelectorAll('[data-member-export]')) {
-        const params = new URLSearchParams({ format: link.dataset.memberExport });
-        if (scope.value) params.set('guildId', scope.value);
-        link.href = '/api/me/privacy/export?' + params;
-      }
-    }
-    scope.addEventListener('change', updateExportLinks);
-    updateExportLinks();
+    const privacy = memberPrivacyPanel(guilds, portal.privacyRequests || []);
+    content.innerHTML = selected
+      ? renderGuild(selected) + `<section class="member-privacy" data-member-page="data" hidden>${privacy}</section>`
+      : (guilds.length ? '' : empty) + `<details class="member-privacy" ${activeTab === 'data' ? 'open' : ''}><summary>Tes données Noctigarde</summary>${privacy}</details>`;
+    records.bindExport(content.querySelector('.member-export'));
+    if (selected) bindRegister(selected);
     content.querySelector('[data-change-member-guild]')?.addEventListener('click', () => {
+      ++requestId;
       content.querySelector('[data-member-guild-id]').hidden = true;
+      content.querySelector('[data-member-page=data]').hidden = true;
       showPicker();
       (search.hidden ? choices.querySelector('[aria-current="true"]') : search)?.focus();
     });
@@ -349,20 +503,30 @@
         button.disabled = true;
         try {
           const payload = await api('/api/me/community', { method: 'POST', body: JSON.stringify({ ...data, action, guildId: guild.id }) });
-          portal = payload.portal;
-          render();
+          if (!button.isConnected || !picker.hidden) return;
+          await loadGuild(guild.id, { refresh: true, response: payload });
           toast(payload.result.message);
         } catch (error) { toast(error.message, 'error'); }
         finally { button.disabled = false; }
       });
     }
     document.querySelectorAll('[data-preferences]').forEach(form => {
+      const quiet = form.elements.quiet;
+      const fields = form.querySelector('.quiet-fields div');
+      function toggleQuiet() {
+        fields.hidden = !quiet.checked;
+        fields.querySelectorAll('input').forEach(input => { input.disabled = !quiet.checked; });
+      }
+      quiet.addEventListener('change', toggleQuiet);
+      toggleQuiet();
       form.addEventListener('submit', async event => {
         event.preventDefault();
         const button = form.querySelector('button');
         button.disabled = true;
         const body = { guildId: form.dataset.guildId };
-        form.querySelectorAll('input[type="checkbox"]').forEach(input => { body[input.name] = input.checked; });
+        form.querySelectorAll('.member-preference-toggle input').forEach(input => { body[input.name] = input.checked; });
+        body.quietHours = quiet.checked ? { start: form.elements.quietStart.value, end: form.elements.quietEnd.value,
+          zone: Intl.DateTimeFormat().resolvedOptions().timeZone } : null;
         body.digestFrequency = form.elements.digestFrequency?.value || 'none';
         try {
           const payload = await api('/api/me/preferences', { method: 'POST', body: JSON.stringify(body) });
@@ -380,8 +544,7 @@
         button.disabled = true;
         try {
           await api('/api/me/appeals', { method: 'POST', body: JSON.stringify({ guildId: form.dataset.guildId, caseId: form.dataset.caseId, statement: form.elements.statement.value }) });
-          portal = (await api('/api/me/portal')).portal;
-          render();
+          if (form.isConnected && picker.hidden) await loadGuild(form.dataset.guildId, { refresh: true });
           toast('Demande de révision transmise.');
         } catch (error) { toast(error.message, 'error'); }
         finally { button.disabled = false; }
@@ -405,8 +568,8 @@
         }
         try {
           const payload = await api('/api/me/community', { method: 'POST', body: JSON.stringify(body) });
-          portal = payload.portal;
-          render();
+          if (!form.isConnected || !picker.hidden) return;
+          await loadGuild(body.guildId, { refresh: true, response: payload });
           toast('Ton espace a été mis à jour.');
         } catch (error) { toast(error.message, 'error'); }
         finally { button.disabled = false; }
@@ -427,8 +590,8 @@
         };
         try {
           const payload = await api('/api/me/community', { method: 'POST', body: JSON.stringify(body) });
-          portal = payload.portal;
-          render();
+          if (!button.isConnected || !picker.hidden) return;
+          await loadGuild(body.guildId, { refresh: true, response: payload });
           if (payload.result?.syncFailed) {
             toast(document.documentElement.lang === 'en'
               ? 'Saved. Ask staff to sync the event again.'
@@ -445,7 +608,9 @@
       button.disabled = true;
       try {
         await api('/api/me/privacy/request-delete', { method: 'POST', body: JSON.stringify({ reason: form.elements.reason.value }) });
-        portal = (await api('/api/me/portal')).portal;
+        portal.privacyRequests = (await api('/api/me/portal')).portal.privacyRequests;
+        if (!form.isConnected) return;
+        activeTab = 'data';
         render();
         toast('Demande de suppression enregistrée.');
       } catch (error) { toast(error.message, 'error'); }
@@ -475,12 +640,21 @@
       csrfToken = session.csrfToken;
       userId = session.user.id;
       const saved = history.state?.memberView;
-      selectedGuildId = requestedGuildId || (saved?.userId === userId ? saved?.guildId : null);
+      const stored = localValue('defaults', {});
+      defaults = { primary: stored.primary, favorites: Array.isArray(stored.favorites) ? stored.favorites : [] };
       userCard.innerHTML = `<strong>${escapeHtml(session.user.globalName || session.user.username)}</strong><small>Compte Discord vérifié</small><button class="button button-small button-ghost" type="button" data-enable-browser-notifications>Activer les notifications</button>`;
       portal = (await api('/api/me/portal')).portal;
-      render();
+      portal.directoryOnly = portal.guilds.every(item => !item.service);
+      const accessible = id => portal.guilds.some(item => item.guild.id === id);
+      const previous = saved?.userId === userId ? saved : null;
+      const id = [requestedGuildId, previous?.guildId, defaults.primary].find(accessible)
+        || (portal.guilds.length === 1 ? portal.guilds[0].guild.id : null);
+      activeTab = id && id === requestedGuildId && requestedRecruitmentId ? 'community'
+        : id && id === requestedGuildId && pageParams.get('planning') === '1' ? 'planning'
+        : previous?.guildId === id ? previous.tab : 'home';
+      if (id) await loadGuild(id);
+      else render();
       attachNotificationControl();
-      showNewBrowserNotifications();
     } catch (error) {
       if (error.status === 401) {
         const loginUrl = new URL('/auth/login', window.location.origin);
