@@ -126,7 +126,8 @@
         ['Changer de compte', loginUrl()],
         ['Déconnexion', logoutUrl()]
       ];
-      if (!host.querySelector('a[href$="/dashboard"]:not([data-discord-login])')) {
+      const header = host.closest('.site-header') || host;
+      if (!header.querySelector('a:is([href$="/dashboard"], [href$="dashboard.html"]):not([data-discord-login])')) {
         links.unshift(['Voir le dashboard', link.href]);
       }
       for (const [label, href] of links) {

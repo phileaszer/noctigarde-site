@@ -1,6 +1,5 @@
 (() => {
   const content = document.querySelector('[data-member-content]');
-  const userCard = document.querySelector('[data-member-user]');
   const picker = document.querySelector('[data-member-picker]');
   const choices = picker.querySelector('[data-member-choices]');
   const search = picker.querySelector('[data-member-search]');
@@ -369,7 +368,7 @@
         </div>
         <div class="member-detail-columns">
           <div class="member-detail-column">
-            <article class="member-card"><header class="member-section-heading"><h3>Prochain événement</h3><button type="button" data-open-planning class="button button-small button-ghost">Planning</button></header>
+            <article class="member-card"><header class="member-section-heading"><h3>Prochain événement</h3></header>
               ${next ? `<div class="member-next"><strong data-i18n-ignore>${escapeHtml(next.title)}</strong><small>${escapeHtml(formatDate(next.startsAt))} · <span>${next === confirmed[0] ? 'Participation confirmée' : 'À venir'}</span></small>
                 ${conflicts.get(next.id) ? '<small class="record-conflict">Conflit horaire</small>' : ''}</div>` : emptyMemberState('Aucun créneau à venir.')}
             </article>
@@ -378,7 +377,7 @@
           </div>
           <div class="member-detail-column">
             <article class="member-card"><header class="member-section-heading"><div><span>Suivi</span><h3>Mes notifications</h3></div><strong>${escapeHtml(notifications.length)}</strong></header>${notificationList(notifications)}</article>
-            <article class="member-card member-preferences-card"><header class="member-section-heading"><div><span>Préférences</span><h3>Mes alertes</h3></div></header><form data-preferences data-guild-id="${escapeHtml(item.guild.id)}" class="member-preferences">
+            <article class="member-card member-preferences-card"><header class="member-section-heading"><div><span>Préférences</span><h3>Mes alertes</h3></div><button class="button button-small button-ghost" type="button" data-enable-browser-notifications>Activer les notifications</button></header><form data-preferences data-guild-id="${escapeHtml(item.guild.id)}" class="member-preferences">
               <div class="member-preference-grid">${preferences.map(([key, label, detail]) => `<label class="member-preference-toggle"><input type="checkbox" name="${key}" ${item.preferences[key] ? 'checked' : ''}><span class="member-switch" aria-hidden="true"></span><span class="member-preference-copy"><strong>${label}</strong><small>${detail}</small></span></label>`).join('')}</div>
               <label class="member-digest-setting"><span><strong>Résumé privé Discord</strong><small>Reçois un récapitulatif directement en message privé.</small></span><select name="digestFrequency"><option value="none" ${item.preferences.digestFrequency === 'none' ? 'selected' : ''}>Désactivé</option><option value="daily" ${item.preferences.digestFrequency === 'daily' ? 'selected' : ''}>Chaque jour</option><option value="weekly" ${item.preferences.digestFrequency === 'weekly' ? 'selected' : ''}>Chaque semaine</option></select></label>
               <fieldset class="quiet-fields">
@@ -441,7 +440,7 @@
     content.querySelectorAll('[data-member-tab]').forEach(button => {
       button.addEventListener('click', () => activateTab(button.dataset.memberTab));
     });
-    content.querySelector('[data-open-planning]').addEventListener('click', () => activateTab('planning'));
+    attachNotificationControl();
     content.querySelector('[data-favorite]').addEventListener('change', event => {
       defaults.favorites = defaults.favorites.filter(item => item !== id);
       if (event.target.checked) defaults.favorites.push(id);
@@ -642,7 +641,6 @@
       const saved = history.state?.memberView;
       const stored = localValue('defaults', {});
       defaults = { primary: stored.primary, favorites: Array.isArray(stored.favorites) ? stored.favorites : [] };
-      userCard.innerHTML = `<strong>${escapeHtml(session.user.globalName || session.user.username)}</strong><small>Compte Discord vérifié</small><button class="button button-small button-ghost" type="button" data-enable-browser-notifications>Activer les notifications</button>`;
       portal = (await api('/api/me/portal')).portal;
       portal.directoryOnly = portal.guilds.every(item => !item.service);
       const accessible = id => portal.guilds.some(item => item.guild.id === id);
@@ -654,7 +652,6 @@
         : previous?.guildId === id ? previous.tab : 'home';
       if (id) await loadGuild(id);
       else render();
-      attachNotificationControl();
     } catch (error) {
       if (error.status === 401) {
         const loginUrl = new URL('/auth/login', window.location.origin);

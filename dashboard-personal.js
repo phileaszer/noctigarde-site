@@ -6,7 +6,14 @@ window.NoctigardePersonal = (() => {
     ? 'noctigarde:home:v1:' + currentUser.id + ':' + state.guild.id : null;
 
   function read(state) {
-    try { return JSON.parse(localStorage.getItem(key(state))) || {}; }
+    try {
+      const saved = JSON.parse(localStorage.getItem(key(state))) || {};
+      // Preserve a former setup favorite, but never let it hide the merged settings.
+      if (!saved.configuration && saved.setup && saved.setup !== 'hidden') saved.configuration = 'base';
+      if (['channels', 'profile'].includes(saved.configuration)) saved.configuration = 'base';
+      delete saved.setup;
+      return saved;
+    }
     catch { return {}; }
   }
 

@@ -232,13 +232,6 @@ const DASHBOARD_TABS = [
     description: 'État, alertes et actions récentes'
   },
   {
-    id: 'setup',
-    label: 'Premiers pas',
-    eyebrow: 'Guide',
-    title: 'Configuration guidée',
-    description: 'Installer dans le bon ordre'
-  },
-  {
     id: 'configuration',
     label: 'Configuration',
     eyebrow: 'Base',
@@ -305,7 +298,7 @@ const DASHBOARD_TABS = [
 
 const COMMUNITY_HELP_ITEMS = [
   ['Installation', 'Configurer Noctigarde', 'Choisis la langue, le rôle de service, le salon des registres et les rôles staff.'],
-  ['Service', 'Publier le panneau', 'Dans Configuration, ouvre Général puis choisis le salon du bureau de service.'],
+  ['Service', 'Publier le panneau', 'Dans Configuration, ouvre Panneaux Discord puis choisis le salon du bureau de service.'],
   ['Tickets', 'Recevoir les demandes', 'Configure les responsables par type, puis publie le bureau d’accueil dans un salon public.'],
   ['Modération', 'Protéger le serveur', 'Vérifie d’abord le diagnostic des permissions, puis active seulement les règles utiles.'],
   ['Recrutement', 'Ouvrir une campagne', 'Crée un formulaire ici. Les membres répondront depuis leur espace personnel.'],
@@ -316,15 +309,11 @@ const COMMUNITY_HELP_ITEMS = [
 
 const DASHBOARD_SUBTABS = {
   overview: [],
-  setup: [
-    { id: 'base', label: 'Base', description: 'Langue et rôle de service', selectors: ['.onboarding-verification', '.setup-steps > .setup-step:nth-child(1)', '.setup-steps > .setup-step:nth-child(2)'] },
-    { id: 'channels', label: 'Salons et accès', description: 'Logs, staff et nouveautés', selectors: ['.setup-steps > .setup-step:nth-child(3)', '.setup-steps > .setup-step:nth-child(4)', '.setup-steps > .setup-step:nth-child(5)'] },
-    { id: 'profile', label: 'Profil', description: 'Conseils adaptés au serveur', selectors: ['.server-preset-panel', '.setup-footer'] }
-  ],
   configuration: [
-    { id: 'general', label: 'Général', description: 'Réglages et panneaux Discord', selectors: ['.config-hub-grid'] },
+    { id: 'base', label: 'Premiers pas', description: 'Langue, rôle de service, logs et staff', selectors: ['.setup-assistant', '.setup-heading'] },
+    { id: 'general', label: 'Panneaux Discord', description: 'Service et statut', selectors: ['.config-hub-grid'] },
     { id: 'updates', label: 'Nouveautés', description: 'Livraison des annonces officielles', selectors: ['.config-updates-card', '.official-update-history'] },
-    { id: 'access', label: 'Accès et réparation', description: 'Rôles staff et références Discord', selectors: ['.staff-permissions-panel', '.repair-center-panel'] },
+    { id: 'access', label: 'Réparation', description: 'Références Discord', selectors: ['.repair-center-panel'] },
     { id: 'privacy', label: 'Données', description: 'Conservation, export et suppression', selectors: ['.privacy-center-panel'] }
   ],
   service: [
@@ -376,7 +365,7 @@ const DASHBOARD_SUBTABS = {
 };
 
 const DASHBOARD_NAV_GROUPS = [
-  { id: 'start', label: 'Démarrer', tabs: ['overview', 'setup', 'configuration'] },
+  { id: 'start', label: 'Démarrer', tabs: ['overview', 'configuration'] },
   { id: 'manage', label: 'Gestion', tabs: ['service', 'dossiers', 'community'] },
   { id: 'security', label: 'Sécurité', tabs: ['moderation', 'embeds'] },
   { id: 'control', label: 'Pilotage', tabs: ['audit', 'operations'] },

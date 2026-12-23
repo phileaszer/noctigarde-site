@@ -34,7 +34,7 @@ async function openDashboardSearchResult(type, id) {
   const views = {
     inbox: ['dossiers', 'registry'], attendance: ['service', 'attendance'],
     member: ['audit', 'member'], ticket: ['dossiers', 'registry'], sanction: ['moderation', 'sanctions'],
-    language: ['setup', 'base'], roles: ['configuration', 'access'], automod: ['moderation', 'automod'],
+    language: ['configuration', 'base'], roles: ['configuration', 'base'], automod: ['moderation', 'automod'],
     planning: ['community', 'planning'], reports: ['operations', 'reports'], 'audit-log': ['audit', 'journal'],
     payroll: ['service', 'payroll'], drafts: ['operations', 'announcements'], alerts: ['operations', 'alerts'],
     recruitment: ['community', 'recruitment'], suggestions: ['community', 'suggestions'], analytics: ['community', 'analytics'],
