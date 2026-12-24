@@ -141,16 +141,20 @@
       renderStatus(status);
     } catch (error) {
       lastStatus = null;
-      setDot('bot', false);
-      setDot('dashboard', false);
-      setText('[data-status-bot]', t('unavailable'));
-      setText('[data-status-dashboard]', t('unavailable'));
-      setText('[data-status-bot-detail]', t('statusReadFailed'));
-      setText('[data-status-dashboard-detail]', t('dashboardReadFailed'));
-      setText('[data-status-guilds]', t('unavailable'));
+      showUnavailable();
     } finally {
       statusRequestInFlight = false;
     }
+  }
+
+  function showUnavailable() {
+    setDot('bot', false);
+    setDot('dashboard', false);
+    setText('[data-status-bot]', t('unavailable'));
+    setText('[data-status-dashboard]', t('unavailable'));
+    setText('[data-status-bot-detail]', t('statusReadFailed'));
+    setText('[data-status-dashboard-detail]', t('dashboardReadFailed'));
+    setText('[data-status-guilds]', t('unavailable'));
   }
 
   function startStatusPolling() {
@@ -181,9 +185,8 @@
   });
 
   window.addEventListener('sentinel:site-language-change', () => {
-    if (lastStatus) {
-      renderStatus(lastStatus);
-    }
+    if (lastStatus) renderStatus(lastStatus);
+    else if (!statusRequestInFlight) showUnavailable();
   });
 
   loadStatus();

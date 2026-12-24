@@ -600,11 +600,11 @@ function showPublicDashboardGuide() {
 
   $$('[data-copy]').forEach((button) => {
     button.addEventListener('click', async () => {
-      const value = button.dataset.copy;
+      const value = window.NoctigardeI18n.translate(button.dataset.copy);
 
       try {
         await navigator.clipboard.writeText(value);
-        toast(`Commande copiee : ${value}`);
+        toast(`Commande copiée : ${value}`);
       } catch (error) {
         toast(value, 'success');
       }
@@ -1717,157 +1717,80 @@ function personalHistory(state) {
 }
 
 function payrollCopy() {
-  const isEnglish = document.documentElement.lang === 'en';
-
-  return isEnglish
-    ? {
-        eyebrow: 'Salaries',
-        title: 'Weekly salary register',
-        description: 'Set the hourly salary and mark which salaries have been issued.',
-        rateLabel: 'Hourly amount',
-        rateHelp: 'Amount used to calculate the estimated salary from completed sessions and current duty time.',
-        currencyLabel: 'Currency / unit',
-        currencyHelp: 'Short label displayed after the amount, for example $, €, credits, or SA$.',
-        update: 'Update salary settings',
-        roleRates: 'Role rates',
-        roleRatesHelp: 'A member uses the highest configured rate among their current Discord roles. If no role matches, Noctigarde uses the global rate.',
-        roleLabel: 'Discord role',
-        roleRateLabel: 'Role hourly amount',
-        setRoleRate: 'Save role rate',
-        removeRoleRate: 'Remove',
-        roleRatesEmpty: 'No specific role rate yet.',
-        adjustments: 'Adjustments',
-        adjustmentsHelp: 'Add a bonus, deduction, or correction for the current week without changing the recorded hours.',
-        userId: 'User ID',
-        type: 'Type',
-        bonus: 'Bonus',
-        deduction: 'Deduction',
-        correction: 'Correction',
-        amount: 'Amount',
-        reason: 'Reason',
-        addAdjustment: 'Add adjustment',
-        adjustmentsEmpty: 'No adjustment for this week.',
-        archive: 'Archive week',
-        archiveHelp: 'Saves a snapshot of the current week: hours, amounts, paid status, and adjustments.',
-        archiveButton: 'Archive this week',
-        updateArchiveButton: 'Refresh this archive',
-        currentArchive: 'This week was archived on',
-        historyTitle: 'Salary archives',
-        historyEyebrow: 'Ledger',
-        historyHelp: 'Review prior periods, find an agent, and continue salary tracking without changing frozen hours or amounts.',
-        historySearch: 'Search by period, agent, or Discord ID',
-        historyStatus: 'Salary status',
-        historyAll: 'All periods',
-        historyOpen: 'Salaries pending',
-        historySettled: 'Fully issued',
-        historyCount: 'archived period(s)',
-        historyEmpty: 'No salary period has been archived yet.',
-        historyNoMatch: 'No archive matches these filters.',
-        archivedOn: 'Archived on',
-        archivedBy: 'Archived by',
-        lastActivity: 'Last activity',
-        paymentProgress: 'Salary progress',
-        paymentJournal: 'Salary journal',
-        paymentJournalEmpty: 'No status change has been recorded for this period yet.',
-        markedPaid: 'marked the salary as issued for',
-        markedUnpaid: 'returned the salary to pending for',
-        clearFilters: 'Clear filters',
-        filterButton: 'Filter',
-        loadMoreArchives: 'Load older periods',
-        summary: 'Weekly summary',
-        week: 'Current week',
-        agents: 'Agents',
-        totalHours: 'Total hours',
-        hourlyRate: 'Rate',
-        basePay: 'Base salary',
-        adjustmentTotal: 'Adjustments',
-        estimatedPay: 'Estimated salary',
-        toPay: 'To issue',
-        alreadyPaid: 'Already issued',
-        status: 'Status',
-        paid: 'Issued',
-        unpaid: 'To issue',
-        markPaid: 'Mark issued',
-        markUnpaid: 'Return to pending',
-        paidBy: 'Issued by',
-        empty: 'No service time recorded for the current week.',
-        note: 'Administrative salary register for the server.',
-        premiumOnly: 'Advanced option'
-      }
-    : {
-        eyebrow: 'Salaires',
-        title: 'Registre hebdomadaire des salaires',
-        description: 'Règle le salaire horaire et indique quels salaires ont été versés.',
-        rateLabel: 'Salaire par heure',
-        rateHelp: 'Montant utilisé pour calculer le salaire estimé à partir des sessions terminées et du service en cours.',
-        currencyLabel: 'Devise / unité',
-        currencyHelp: 'Texte court affiché après le montant, par exemple $, €, crédits ou SA$.',
-        update: 'Mettre à jour les salaires',
-        roleRates: 'Taux par rôle',
-        roleRatesHelp: 'Un membre utilise le meilleur taux configuré parmi ses rôles Discord actuels. Si aucun rôle ne correspond, Noctigarde utilise le taux global.',
-        roleLabel: 'Rôle Discord',
-        roleRateLabel: 'Salaire par heure du rôle',
-        setRoleRate: 'Enregistrer le taux',
-        removeRoleRate: 'Retirer',
-        roleRatesEmpty: 'Aucun taux spécifique configuré pour le moment.',
-        adjustments: 'Ajustements',
-        adjustmentsHelp: 'Ajoute une prime, une retenue ou une correction sur la semaine en cours sans modifier les heures enregistrées.',
-        userId: 'ID utilisateur',
-        type: 'Type',
-        bonus: 'Prime',
-        deduction: 'Retenue',
-        correction: 'Correction',
-        amount: 'Montant',
-        reason: 'Raison',
-        addAdjustment: 'Ajouter l’ajustement',
-        adjustmentsEmpty: 'Aucun ajustement sur cette semaine.',
-        archive: 'Archiver la semaine',
-        archiveHelp: 'Enregistre une capture de la semaine : heures, montants, salaires versés ou à verser et ajustements.',
-        archiveButton: 'Archiver cette semaine',
-        updateArchiveButton: 'Actualiser cette archive',
-        currentArchive: 'Cette semaine a été archivée le',
-        historyTitle: 'Archives des salaires',
-        historyEyebrow: 'Registre',
-        historyHelp: 'Retrouve les périodes précédentes, cherche un agent et poursuis le suivi des salaires sans modifier les heures ni les montants figés.',
-        historySearch: 'Rechercher une période, un agent ou un ID Discord',
-        historyStatus: 'État des salaires',
-        historyAll: 'Toutes les périodes',
-        historyOpen: 'Salaires à verser',
-        historySettled: 'Salaires versés',
-        historyCount: 'période(s) archivée(s)',
-        historyEmpty: 'Aucune période de salaire n’a encore été archivée.',
-        historyNoMatch: 'Aucune archive ne correspond à ces filtres.',
-        archivedOn: 'Archivée le',
-        archivedBy: 'Archivée par',
-        lastActivity: 'Dernière activité',
-        paymentProgress: 'Avancement des salaires',
-        paymentJournal: 'Journal des salaires',
-        paymentJournalEmpty: 'Aucun changement d’état n’a encore été enregistré pour cette période.',
-        markedPaid: 'a marqué le salaire comme versé pour',
-        markedUnpaid: 'a remis le salaire en attente pour',
-        clearFilters: 'Effacer les filtres',
-        filterButton: 'Filtrer',
-        loadMoreArchives: 'Charger les périodes plus anciennes',
-        summary: 'Résumé semaine',
-        week: 'Semaine en cours',
-        agents: 'Agents',
-        totalHours: 'Heures totales',
-        hourlyRate: 'Taux',
-        basePay: 'Salaire de base',
-        adjustmentTotal: 'Ajustements',
-        estimatedPay: 'Salaire estimé',
-        toPay: 'À verser',
-        alreadyPaid: 'Déjà versé',
-        status: 'État',
-        paid: 'Versé',
-        unpaid: 'À verser',
-        markPaid: 'Marquer versé',
-        markUnpaid: 'Remettre en attente',
-        paidBy: 'Versé par',
-        empty: 'Aucune heure de service enregistrée sur la semaine en cours.',
-        note: 'Registre administratif des salaires du serveur.',
-        premiumOnly: 'Option avancée'
-      };
+  return {
+    eyebrow: 'Salaires',
+    title: 'Registre hebdomadaire des salaires',
+    description: 'Règle le salaire horaire et indique quels salaires ont été versés.',
+    rateLabel: 'Salaire par heure',
+    rateHelp: 'Montant utilisé pour calculer le salaire estimé à partir des sessions terminées et du service en cours.',
+    currencyLabel: 'Devise / unité',
+    currencyHelp: 'Texte court affiché après le montant, par exemple $, €, crédits ou SA$.',
+    update: 'Mettre à jour les salaires',
+    roleRates: 'Taux par rôle',
+    roleRatesHelp: 'Un membre utilise le meilleur taux configuré parmi ses rôles Discord actuels. Si aucun rôle ne correspond, Noctigarde utilise le taux global.',
+    roleLabel: 'Rôle Discord',
+    roleRateLabel: 'Salaire par heure du rôle',
+    setRoleRate: 'Enregistrer le taux',
+    removeRoleRate: 'Retirer',
+    roleRatesEmpty: 'Aucun taux spécifique configuré pour le moment.',
+    adjustments: 'Ajustements',
+    adjustmentsHelp: 'Ajoute une prime, une retenue ou une correction sur la semaine en cours sans modifier les heures enregistrées.',
+    userId: 'ID utilisateur',
+    type: 'Type',
+    bonus: 'Prime',
+    deduction: 'Retenue',
+    correction: 'Correction',
+    amount: 'Montant',
+    reason: 'Raison',
+    addAdjustment: 'Ajouter l’ajustement',
+    adjustmentsEmpty: 'Aucun ajustement sur cette semaine.',
+    archive: 'Archiver la semaine',
+    archiveHelp: 'Enregistre une capture de la semaine : heures, montants, salaires versés ou à verser et ajustements.',
+    archiveButton: 'Archiver cette semaine',
+    updateArchiveButton: 'Actualiser cette archive',
+    currentArchive: 'Cette semaine a été archivée le',
+    historyTitle: 'Archives des salaires',
+    historyEyebrow: 'Registre',
+    historyHelp: 'Retrouve les périodes précédentes, cherche un agent et poursuis le suivi des salaires sans modifier les heures ni les montants figés.',
+    historySearch: 'Rechercher une période, un agent ou un ID Discord',
+    historyStatus: 'État des salaires',
+    historyAll: 'Toutes les périodes',
+    historyOpen: 'Salaires à verser',
+    historySettled: 'Salaires versés',
+    historyCount: 'période(s) archivée(s)',
+    historyEmpty: 'Aucune période de salaire n’a encore été archivée.',
+    historyNoMatch: 'Aucune archive ne correspond à ces filtres.',
+    archivedOn: 'Archivée le',
+    archivedBy: 'Archivée par',
+    lastActivity: 'Dernière activité',
+    paymentProgress: 'Avancement des salaires',
+    paymentJournal: 'Journal des salaires',
+    paymentJournalEmpty: 'Aucun changement d’état n’a encore été enregistré pour cette période.',
+    markedPaid: 'a marqué le salaire comme versé pour',
+    markedUnpaid: 'a remis le salaire en attente pour',
+    clearFilters: 'Effacer les filtres',
+    filterButton: 'Filtrer',
+    loadMoreArchives: 'Charger les périodes plus anciennes',
+    summary: 'Résumé semaine',
+    week: 'Semaine en cours',
+    agents: 'Agents',
+    totalHours: 'Heures totales',
+    hourlyRate: 'Taux',
+    basePay: 'Salaire de base',
+    adjustmentTotal: 'Ajustements',
+    estimatedPay: 'Salaire estimé',
+    toPay: 'À verser',
+    alreadyPaid: 'Déjà versé',
+    status: 'État',
+    paid: 'Versé',
+    unpaid: 'À verser',
+    markPaid: 'Marquer versé',
+    markUnpaid: 'Remettre en attente',
+    paidBy: 'Versé par',
+    empty: 'Aucune heure de service enregistrée sur la semaine en cours.',
+    note: 'Registre administratif des salaires du serveur.',
+    premiumOnly: 'Option avancée'
+  };
 }
 
 function payrollSummaryCards(payroll, copy) {
@@ -1938,7 +1861,7 @@ function payrollTable(payroll, copy) {
                 <td>
                   ${statusBadge(item.paid ? copy.paid : copy.unpaid, item.paid)}
                   ${item.paidAt ? `<small>${escapeHtml(formatSessionDate(item.paidAt))}</small>` : ''}
-                  ${item.paidByUserId ? `<small>${escapeHtml(copy.paidBy)} : ${escapeHtml(item.paidByUserId)}</small>` : ''}
+                  ${item.paidByUserId ? `<small><span>${escapeHtml(copy.paidBy)}</span> : ${escapeHtml(item.paidByUserId)}</small>` : ''}
                 </td>
                 <td>
                   <form class="table-action-form payroll-action-form" data-action-form="toggle-payroll-paid">
@@ -2053,7 +1976,7 @@ function payrollArchiveTable(archive, copy) {
                 <td>
                   ${statusBadge(item.paid ? copy.paid : copy.unpaid, item.paid)}
                   ${item.updatedAt ? `<small>${escapeHtml(formatSessionDate(item.updatedAt))}</small>` : ''}
-                  ${item.statusChangedByUserId ? `<small>${escapeHtml(copy.paidBy)} : ${escapeHtml(item.statusChangedByUserId)}</small>` : ''}
+                  ${item.statusChangedByUserId ? `<small><span>${escapeHtml(copy.paidBy)}</span> : ${escapeHtml(item.statusChangedByUserId)}</small>` : ''}
                 </td>
                 <td>
                   <form class="table-action-form payroll-action-form" data-action-form="toggle-payroll-paid" data-payroll-archive-week="${escapeHtml(archive.weekStart)}">
@@ -2175,11 +2098,11 @@ function payrollArchiveHistory(history, copy) {
               <summary>
                 <span>
                   <strong>${escapeHtml(archive.weekStart)} → ${escapeHtml(archive.weekEnd)}</strong>
-                  <small>${escapeHtml(copy.archivedOn)} ${escapeHtml(formatSessionDate(archive.archivedAt))}</small>
+                  <small><span>${escapeHtml(copy.archivedOn)}</span> ${escapeHtml(formatSessionDate(archive.archivedAt))}</small>
                 </span>
                 <span class="payroll-history-period-totals">
                   <strong>${escapeHtml(totals.totalAmountLabel || '')}</strong>
-                  <small>${escapeHtml(totals.paidCount || 0)}/${escapeHtml(totals.userCount || 0)} ${escapeHtml(copy.paid.toLowerCase())}</small>
+                  <small>${escapeHtml(totals.paidCount || 0)}/${escapeHtml(totals.userCount || 0)} <span>${escapeHtml(copy.paid.toLowerCase())}</span></small>
                   ${statusBadge(settled ? copy.historySettled : copy.historyOpen, settled)}
                 </span>
               </summary>
@@ -2191,8 +2114,8 @@ function payrollArchiveHistory(history, copy) {
                   <div><span>${escapeHtml(copy.paymentProgress)}</span><strong>${escapeHtml(totals.completionPercent || 0)}%</strong></div>
                 </div>
                 <p class="payroll-history-context">
-                  ${archive.archivedByUserId ? `${escapeHtml(copy.archivedBy)} <strong>${escapeHtml(archive.archivedByDisplayName || archive.archivedByUserId)}</strong> · ` : ''}
-                  ${escapeHtml(copy.lastActivity)} ${escapeHtml(formatSessionDate(archive.lastActivityAt))}
+                  ${archive.archivedByUserId ? `<span>${escapeHtml(copy.archivedBy)}</span> <strong>${escapeHtml(archive.archivedByDisplayName || archive.archivedByUserId)}</strong> · ` : ''}
+                  <span>${escapeHtml(copy.lastActivity)}</span> ${escapeHtml(formatSessionDate(archive.lastActivityAt))}
                 </p>
                 ${payrollArchiveTable(archive, copy)}
                 <div class="payroll-event-log">
@@ -2247,7 +2170,7 @@ function renderPayrollPanel(state) {
       <form class="payroll-archive-form" data-action-form="archive-payroll">
         <div>
           ${labelHelp(copy.archive, copy.archiveHelp)}
-          ${currentArchive ? `<small>${escapeHtml(copy.currentArchive)} ${escapeHtml(formatSessionDate(currentArchive.archivedAt))}</small>` : ''}
+          ${currentArchive ? `<small><span>${escapeHtml(copy.currentArchive)}</span> ${escapeHtml(formatSessionDate(currentArchive.archivedAt))}</small>` : ''}
         </div>
         <button class="button button-ghost" type="submit">${escapeHtml(currentArchive ? copy.updateArchiveButton : copy.archiveButton)}</button>
       </form>
@@ -2399,21 +2322,9 @@ function renderServicePanel(state, premiumBadge, premiumTag) {
 
 function customEmbedQuota(state) {
   const quota = state.customEmbeds?.quota;
-  const language = document.documentElement.lang === 'en' ? 'en' : 'fr';
-
-  if (!quota) {
-    return language === 'en' ? 'Quota unavailable' : 'Quota indisponible';
-  }
-
-  if (quota.unlimited) {
-    return language === 'en'
-      ? 'Unlimited creations, edits, deletions, and media.'
-      : 'Créations, modifications, suppressions et médias sans limite.';
-  }
-
-  return language === 'en'
-    ? `${quota.used}/${quota.limit} active embeds used. Remaining: ${quota.remaining}. Edits are unlimited.`
-    : `${quota.used}/${quota.limit} embeds actifs utilisés. Restant : ${quota.remaining}. Les modifications sont illimitées.`;
+  if (!quota) return 'Quota indisponible';
+  if (quota.unlimited) return 'Créations, modifications, suppressions et médias sans limite.';
+  return `Embeds actifs : ${quota.used}/${quota.limit}. Disponibles : ${quota.remaining}. Modifications illimitées.`;
 }
 
 function customEmbedList(state) {
@@ -2546,21 +2457,9 @@ function dossierPriorityLabel(priority) {
 
 function dossierQuotaText(state) {
   const quota = state.dossiers?.panelQuota;
-  const language = document.documentElement.lang === 'en' ? 'en' : 'fr';
-
-  if (!quota) {
-    return language === 'en' ? 'Quota unavailable' : 'Quota indisponible';
-  }
-
-  if (quota.unlimited) {
-    return language === 'en'
-      ? 'Unlimited reception panels, complete history, forms, routing, and prepared replies.'
-      : 'Bureaux illimités, historique complet, formulaires, routage et réponses préparées.';
-  }
-
-  return language === 'en'
-    ? `${quota.used}/${quota.limit} published panel. ${quota.remaining} remaining. Visible history: ${state.dossiers?.historyLimit || 10} tickets.`
-    : `${quota.used}/${quota.limit} panneau publié. ${quota.remaining} restant. Historique visible : ${state.dossiers?.historyLimit || 10} tickets.`;
+  if (!quota) return 'Quota indisponible';
+  if (quota.unlimited) return 'Panneaux illimités, historique complet, formulaires, routage et réponses préparées.';
+  return `Panneaux publiés : ${quota.used}/${quota.limit}. Disponibles : ${quota.remaining}. Historique visible : ${state.dossiers?.historyLimit || 10} tickets.`;
 }
 
 function ticketRouting(state) {
@@ -5177,9 +5076,7 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
     const reviewChannelOptions = optionList(state.channels || [], form.reviewChannelId, 'Choisir un salon');
     const formId = `<input type="hidden" name="formId" value="${escapeHtml(form.id)}">`;
     const versionedForm = `${formId}<input type="hidden" name="updatedAt" value="${escapeHtml(form.updatedAt)}">`;
-    const confirmation = document.documentElement.lang === 'en'
-      ? `Delete “${form.title}” and its linked Discord posts? This cannot be undone. Existing applications will be kept.`
-      : `Supprimer « ${form.title} » et ses panneaux Discord liés ? Cette action est définitive. Les candidatures reçues seront conservées.`;
+    const confirmation = 'Supprimer « {title} » et ses panneaux Discord liés ? Cette action est définitive. Les candidatures reçues seront conservées.';
     return `<article class="community-compact-record recruitment-campaign">
       <header><strong>${escapeHtml(form.title)}</strong><small>${escapeHtml(form.questions.length)} question(s) · ${form.open ? 'Ouvert' : 'Fermé'}</small></header>
       <details>
@@ -5202,7 +5099,7 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
         ${form.reviewChannelId ? `<form data-action-form="community-sync-recruitment-form">
           ${versionedForm}<button class="button button-small button-ghost" type="submit">Synchroniser Discord</button>
         </form>` : ''}
-        <form data-action-form="community-delete-recruitment-form" data-confirm-message="${escapeHtml(confirmation)}">
+        <form data-action-form="community-delete-recruitment-form" data-confirm-message="${escapeHtml(confirmation)}" data-confirm-title="${escapeHtml(form.title)}">
           ${versionedForm}
           <button class="button button-small button-danger" type="submit">Supprimer</button>
         </form>

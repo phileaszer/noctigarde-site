@@ -115,8 +115,7 @@ function ticketEmojiIcon(value) {
 }
 
 function ticketEmojiFace(emoji, compact) {
-  const en = document.documentElement.lang === 'en';
-  return emoji ? ticketEmojiIcon(emoji) : (compact ? 'Emoji' : (en ? 'Choose' : 'Choisir'));
+  return emoji ? ticketEmojiIcon(emoji) : (compact ? 'Emoji' : 'Choisir');
 }
 
 function setTicketEmoji(input, emoji) {
@@ -125,10 +124,10 @@ function setTicketEmoji(input, emoji) {
 }
 
 function ticketEmojiControl(emoji = '', type = '') {
-  const title = window.NoctigardeI18n.translate('Choisir un emoji');
+  const title = 'Choisir un emoji';
   const key = type ? `data-button-emoji="${escapeHtml(type)}"` : 'name="typeEmoji"';
   const control = `<input type="hidden" ${key} value="${escapeHtml(emoji)}">
-    <button class="ticket-emoji" type="button" aria-haspopup="dialog" aria-label="${title}" title="${title}" data-i18n-ignore>${ticketEmojiFace(emoji, type)}</button>`;
+    <button class="ticket-emoji" type="button" aria-haspopup="dialog" aria-label="${title}" title="${title}">${ticketEmojiFace(emoji, type)}</button>`;
   return type ? control : `<div class="ticket-emoji-field"><span>Emoji facultatif</span>${control}</div>`;
 }
 

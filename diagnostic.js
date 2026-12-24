@@ -12,7 +12,7 @@
     if (!response.ok) throw new Error(payload.error || 'Ce diagnostic a expiré.');
     const report = payload.report;
     host.innerHTML = `
-      <div class="panel-heading"><div><p class="eyebrow">Serveur analysé</p><h2>${escapeHtml(report.server)}</h2></div><span class="status-badge is-ready">Rapport anonyme</span></div>
+      <div class="panel-heading"><div><p class="eyebrow">Serveur analysé</p><h2 data-i18n-ignore>${escapeHtml(report.server)}</h2></div><span class="status-badge is-ready">Rapport anonyme</span></div>
       <div class="diagnostic-public-summary">
         <article><span>Profil</span><strong>${escapeHtml(report.configuration.preset)}</strong><small><span>Langue :</span> ${escapeHtml(report.configuration.language)}</small></article>
         <article><span>Accès responsables</span><strong>${Number(report.configuration.rolesConfigured)}</strong><small>rôle(s) configuré(s)</small></article>

@@ -47,6 +47,10 @@
     if (counted) {
       const plurals = {
         'membre(s)': ['member', 'members'],
+        'question(s)': ['question', 'questions'],
+        'ticket(s)': ['ticket', 'tickets'],
+        'session(s)': ['session', 'sessions'],
+        'période(s) archivée(s)': ['archived period', 'archived periods'],
         'idée(s)': ['idea', 'ideas'],
         'détection(s) aujourd’hui': ['detection today', 'detections today']
       }[counted[2]];
@@ -57,6 +61,14 @@
     const normalized = getNormalizedTranslation(value);
     if (normalized) return normalized;
     const normalizedValue = normalizeTranslationKey(value);
+    const embeds = /^Embeds actifs : (\d+\/\d+)\. Disponibles : (\d+)\. Modifications illimitées\.$/.exec(value);
+    if (embeds) return `Active embeds: ${embeds[1]}. Remaining: ${embeds[2]}. Unlimited edits.`;
+    const panels = /^Panneaux publiés : (\d+\/\d+)\. Disponibles : (\d+)\. Historique visible : (\d+) tickets\.$/.exec(value);
+    if (panels) return `Published panels: ${panels[1]}. Remaining: ${panels[2]}. Visible history: ${panels[3]} tickets.`;
+    const incident = /^Incident technique (INC-[A-Z0-9-]+) en cours d'analyse\.$/.exec(normalizedValue);
+    if (incident) return `Technical incident ${incident[1]} is under investigation.`;
+    const archiveCount = /^(\d+ \/ \d+) période\(s\) archivée\(s\)$/.exec(value);
+    if (archiveCount) return archiveCount[1] + ' archived periods';
     const planningId = /^(Creneau|Candidature) #(\d+)$/.exec(normalizedValue);
     if (planningId) return `${planningId[1] === 'Creneau' ? 'Event' : 'Application'} #${planningId[2]}`;
     const answers = /^(\d+) (disponibles|incertains|indisponibles)$/.exec(normalizedValue);
@@ -297,14 +309,13 @@
 
   function renderLanguageSwitch(language) {
     let switcher = document.querySelector('.language-switch');
-    const host = document.querySelector('.header-actions') || document.querySelector('.not-found');
+    const host = document.querySelector('.header-actions, .not-found, .public-planning-header, .diagnostic-public-shell');
 
     if (!host) return;
 
     if (!switcher) {
       switcher = document.createElement('div');
       switcher.className = 'language-switch';
-      switcher.setAttribute('aria-label', 'Language');
       switcher.innerHTML = `
         <button type="button" data-lang-choice="fr">FR</button>
         <button type="button" data-lang-choice="en">EN</button>
@@ -317,6 +328,7 @@
       });
     }
 
+    switcher.setAttribute('aria-label', language === 'en' ? 'Language' : 'Langue');
     switcher.querySelectorAll('[data-lang-choice]').forEach((button) => {
       button.classList.toggle('is-active', button.dataset.langChoice === language);
       button.setAttribute('aria-pressed', String(button.dataset.langChoice === language));

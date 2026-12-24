@@ -1,38 +1,6 @@
 'use strict';
 
 (() => {
-  const copy = {
-    fr: {
-      live: 'Planning en ligne', eyebrow: 'Planning partagé', refresh: 'Actualiser',
-      upcoming: 'À venir', all: 'Tous', past: 'Passés', automatic: 'Ce planning se met à jour automatiquement.',
-      loadingTitle: 'Chargement du planning…', loadingSummary: 'Les événements vont apparaître ici.',
-      loading: 'Connexion au planning…', updated: 'Mis à jour à', empty: 'Aucun événement dans cette vue.',
-      unavailable: 'Ce planning est indisponible ou son lien n’est plus valide.', retry: 'Réessaie dans quelques instants.',
-      cancelled: 'Annulé', full: 'Complet', places: 'places', present: 'présent(s)', absent: 'absent(s)', maybe: 'peut-être',
-      from: 'de', to: 'à', eventCount: 'événement(s) enregistré(s)'
-    },
-    en: {
-      live: 'Online schedule', eyebrow: 'Shared schedule', refresh: 'Refresh',
-      upcoming: 'Upcoming', all: 'All', past: 'Past', automatic: 'This schedule updates automatically.',
-      loadingTitle: 'Loading schedule…', loadingSummary: 'Events will appear here.',
-      loading: 'Connecting to schedule…', updated: 'Updated at', empty: 'No events in this view.',
-      unavailable: 'This schedule is unavailable or its link is no longer valid.', retry: 'Try again in a moment.',
-      cancelled: 'Cancelled', full: 'Full', places: 'spots', present: 'attending', absent: 'not attending', maybe: 'maybe',
-      from: 'from', to: 'to', eventCount: 'saved event(s)'
-    }
-  };
-
-  function language() {
-    try {
-      const stored = localStorage.getItem('sentinel-site-language');
-      if (stored === 'en' || stored === 'fr') return stored;
-    } catch {}
-    return navigator.language?.toLowerCase().startsWith('en') ? 'en' : 'fr';
-  }
-
-  const lang = language();
-  const text = copy[lang];
-  const locale = lang === 'en' ? 'en-GB' : 'fr-FR';
   const token = new URLSearchParams(location.search).get('token') || '';
   const title = document.querySelector('[data-planning-title]');
   const summary = document.querySelector('[data-planning-summary]');
@@ -41,20 +9,6 @@
   const refreshButton = document.querySelector('[data-planning-refresh]');
   let calendar = null;
   let activeFilter = 'upcoming';
-
-  document.documentElement.lang = lang;
-  document.querySelectorAll('[data-copy]').forEach(element => {
-    element.textContent = text[element.dataset.copy] || element.textContent;
-  });
-  title.textContent = text.loadingTitle;
-  summary.textContent = text.loadingSummary;
-  status.textContent = text.loading;
-
-  const fullDate = new Intl.DateTimeFormat(locale, {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-  });
-  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
-  const shortMonth = new Intl.DateTimeFormat(locale, { month: 'short' });
 
   function element(tag, className, value) {
     const node = document.createElement(tag);
@@ -77,7 +31,8 @@
     return shifts.sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
   }
 
-  function renderEvent(item) {
+  function renderEvent(item, formats) {
+    const { fullDate, time, shortMonth, english } = formats;
     const startsAt = new Date(item.startsAt);
     const endsAt = new Date(item.endsAt);
     const article = element('article', 'public-planning-event');
@@ -90,69 +45,85 @@
 
     const content = element('div', 'public-planning-event-content');
     const heading = element('div', 'public-planning-event-heading');
-    heading.append(element('h2', '', item.title));
-    if (item.status === 'cancelled') heading.append(element('span', 'public-planning-state', text.cancelled));
+    const name = element('h2', '', item.title);
+    name.dataset.i18nIgnore = '';
+    heading.append(name);
+    if (item.status === 'cancelled') heading.append(element('span', 'public-planning-state', 'Annulé'));
     content.append(heading);
 
     const schedule = element('p', 'public-planning-schedule');
-    schedule.append(`${fullDate.format(startsAt)} · ${text.from} `);
+    schedule.append(`${fullDate.format(startsAt)} · ${english ? 'from' : 'de'} `);
     schedule.append(element('time', '', time.format(startsAt)));
-    schedule.append(` ${text.to} `);
+    schedule.append(` ${english ? 'to' : 'à'} `);
     schedule.append(element('time', '', time.format(endsAt)));
     content.append(schedule);
-    if (item.description) content.append(element('p', 'public-planning-description', item.description));
+    if (item.description) {
+      const description = element('p', 'public-planning-description', item.description);
+      description.dataset.i18nIgnore = '';
+      content.append(description);
+    }
 
     const meta = element('div', 'public-planning-meta');
     if (item.capacity > 0) {
-      const capacity = `${item.counts.available}/${item.capacity} ${text.places}`;
-      meta.append(element('span', item.counts.available >= item.capacity ? 'is-full' : '', item.counts.available >= item.capacity ? `${capacity} · ${text.full}` : capacity));
+      const capacity = `${item.counts.available}/${item.capacity} ${english ? (item.capacity === 1 ? 'spot' : 'spots') : (item.capacity === 1 ? 'place' : 'places')}`;
+      meta.append(element('span', item.counts.available >= item.capacity ? 'is-full' : '', item.counts.available >= item.capacity ? `${capacity} · ${english ? 'Full' : 'Complet'}` : capacity));
     }
-    meta.append(element('span', '', `${item.counts.available} ${text.present}`));
-    meta.append(element('span', '', `${item.counts.unavailable} ${text.absent}`));
-    if (item.counts.maybe > 0) meta.append(element('span', '', `${item.counts.maybe} ${text.maybe}`));
+    meta.append(element('span', '', `${item.counts.available} ${english ? 'attending' : (item.counts.available > 1 ? 'présents' : 'présent')}`));
+    meta.append(element('span', '', `${item.counts.unavailable} ${english ? 'not attending' : (item.counts.unavailable > 1 ? 'absents' : 'absent')}`));
+    if (item.counts.maybe > 0) meta.append(element('span', '', `${item.counts.maybe} ${english ? 'maybe' : 'peut-être'}`));
     content.append(meta);
     article.append(date, content);
     return article;
   }
 
   function render() {
+    if (!calendar) return;
+    const english = document.documentElement.lang === 'en';
+    const locale = english ? 'en-GB' : 'fr-FR';
+    const formats = {
+      english,
+      fullDate: new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
+      shortMonth: new Intl.DateTimeFormat(locale, { month: 'short' })
+    };
+    const count = calendar.shifts.length;
+    title.textContent = calendar.server;
+    title.dataset.i18nIgnore = '';
+    document.title = `${calendar.server} | Noctigarde`;
+    summary.textContent = english
+      ? `${count} ${count === 1 ? 'event' : 'events'}`
+      : `${count} ${count > 1 ? 'événements' : 'événement'}`;
+    const updated = formats.time.format(new Date(calendar.generatedAt));
+    status.textContent = english ? 'Updated at ' + updated : 'Mis à jour à ' + updated;
     const shifts = visibleShifts();
     eventsHost.replaceChildren();
     if (!shifts.length) {
-      eventsHost.append(element('div', 'public-planning-empty', text.empty));
+      eventsHost.append(element('div', 'public-planning-empty', 'Aucun événement dans cette vue.'));
       return;
     }
-    shifts.forEach(item => eventsHost.append(renderEvent(item)));
+    shifts.forEach(item => eventsHost.append(renderEvent(item, formats)));
   }
 
   let loading = false;
   async function load() {
     if (loading) return;
-    if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) {
-      title.textContent = text.unavailable;
-      summary.textContent = text.retry;
-      status.textContent = '';
-      eventsHost.replaceChildren();
-      return;
-    }
     loading = true;
     refreshButton.disabled = true;
-    status.textContent = text.loading;
+    status.textContent = 'Connexion au planning…';
     try {
+      if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) throw new Error('Invalid link');
       const response = await fetch(`/api/calendar/${encodeURIComponent(token)}`, { cache: 'no-store' });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.calendar) throw new Error(payload.error || text.unavailable);
+      if (!response.ok || !payload.calendar) throw new Error('Unavailable');
       calendar = payload.calendar;
-      title.textContent = calendar.server;
-      summary.textContent = `${calendar.shifts.length} ${text.eventCount}`;
-      document.title = `${calendar.server} | Noctigarde`;
-      status.textContent = `${text.updated} ${time.format(new Date(calendar.generatedAt))}`;
       render();
     } catch {
-      title.textContent = text.unavailable;
-      summary.textContent = text.retry;
+      calendar = null;
+      delete title.dataset.i18nIgnore;
+      title.textContent = 'Ce planning est indisponible ou son lien n’est plus valide.';
+      summary.textContent = 'Réessaie dans quelques instants.';
       status.textContent = '';
-      eventsHost.replaceChildren(element('div', 'public-planning-empty is-error', text.unavailable));
+      eventsHost.replaceChildren();
     } finally {
       loading = false;
       refreshButton.disabled = false;
@@ -166,6 +137,7 @@
       render();
     });
   });
+  window.addEventListener('sentinel:site-language-change', render);
   refreshButton.addEventListener('click', load);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) load();

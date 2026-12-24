@@ -166,9 +166,8 @@ window.NoctigardeComposers = (() => {
       planning.addEventListener('input', checkDates);
       planning.addEventListener('change', checkDates);
       NoctigardeI18n.bind(endsAt, checkDates);
-      planning.elements.capacity.closest('label').querySelector('span').insertAdjacentHTML('beforeend', helpTip(t(
-        'Une réponse « Présent » réserve une place. Une réponse « Absent » la libère.',
-        'Attending reserves a place. Not attending releases it.')));
+      planning.elements.capacity.closest('label').querySelector('span').insertAdjacentHTML('beforeend', helpTip(
+        'Une réponse « Présent » réserve une place. Une réponse « Absent » la libère.'));
     }
     for (const form of root.querySelectorAll('[data-action-form="community-review-application"]')) {
       const update = () => { form.elements.interviewAt.required = form.elements.status.value === 'interview'; };

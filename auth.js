@@ -288,9 +288,10 @@
       }
 
       button.dataset.copyReady = 'true';
+      const original = 'Copier ' + button.dataset.copyCommand;
+      let reset;
       button.addEventListener('click', async () => {
-        const value = button.dataset.copyCommand || '';
-        const original = button.textContent;
+        const value = window.NoctigardeI18n.translate(button.dataset.copyCommand);
 
         try {
           await navigator.clipboard.writeText(value);
@@ -299,7 +300,8 @@
           button.textContent = value;
         }
 
-        setTimeout(() => {
+        clearTimeout(reset);
+        reset = setTimeout(() => {
           button.textContent = original;
         }, 1800);
       });

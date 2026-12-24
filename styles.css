@@ -6115,6 +6115,16 @@ code {
   border-bottom: 1px solid rgba(205, 232, 255, 0.12);
 }
 
+.public-planning-header .language-switch {
+  order: 2;
+}
+
+@media (max-width: 520px) {
+  .public-planning-header .public-planning-live {
+    display: none;
+  }
+}
+
 .public-planning-header .brand {
   display: inline-flex;
   align-items: center;

@@ -10,7 +10,10 @@ function bindGuildActionForm(form) {
     const button = $('button[type="submit"]', form);
     const key = /^custom-embed-(create|edit)$/.test(action) ? selectedGuildId + ':' + action : null;
     if (form.dataset.pending || (key && pendingEmbedForms.has(key))) return;
-    if (form.dataset.confirmMessage && !window.confirm(window.NoctigardeI18n?.translate?.(form.dataset.confirmMessage) || form.dataset.confirmMessage)) return;
+    if (form.dataset.confirmMessage) {
+      const message = window.NoctigardeI18n.translate(form.dataset.confirmMessage);
+      if (!window.confirm(message.replace('{title}', () => form.dataset.confirmTitle || ''))) return;
+    }
     if (form.dataset.payrollArchiveWeek) expandedPayrollArchiveWeek = form.dataset.payrollArchiveWeek;
     const version = guildSelectionVersion;
     form.dataset.pending = 'true';
