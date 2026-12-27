@@ -40,13 +40,23 @@
   }
 
   function translateValue(value, language) {
-    if (language === 'fr') return value;
+    if (language === 'fr') {
+      const match = /^(\d+(?: \/ \d+)?) ((?:membre|information|question|ticket|session|période|idée|détection|agent|salaire|appareil|avertissement|dossier|créneau)(?:\(s\)|\(x\)))( archivée\(s\)| actif\(s\)| connecté\(s\)| en cours| aujourd’hui| prêt\(s\) à synchroniser dans une feuille unique\.| · (?:Ouvert|Fermé))?$/.exec(value);
+      if (!match) return value;
+      const plural = parseInt(match[1], 10) > 1;
+      return value.replace(/\(([sx])\)/g, plural ? '$1' : '');
+    }
     const exact = en[value] || placeholderEn[value];
     if (exact) return exact;
     const counted = /^(\d+) (.+)$/.exec(value);
     if (counted) {
       const plurals = {
         'membre(s)': ['member', 'members'],
+        'agent(s)': ['agent', 'agents'],
+        'salaire(s)': ['salary', 'salaries'],
+        'créneau(x)': ['event', 'events'],
+        'avertissement(s) actif(s)': ['active warning', 'active warnings'],
+        'dossier(s) en cours': ['open ticket', 'open tickets'],
         'question(s)': ['question', 'questions'],
         'ticket(s)': ['ticket', 'tickets'],
         'session(s)': ['session', 'sessions'],
@@ -178,7 +188,24 @@
     if (match) return `A verification remains valid for five minutes in this session. Recovery codes remaining: ${match[1]}.`;
 
     match = /^(.+) information\(s\)$/.exec(normalizedValue);
-    if (match) return `${match[1]} item(s)`;
+    if (match) return `${match[1]} item${match[1] === '1' ? '' : 's'}`;
+
+    match = /^(Avertissement ajoute|Timeout applique|Timeout retire|Membre expulse|Ban temporaire programme|Utilisateur banni|Utilisateur debanni)\. Cas #(\d+)\.(.*)$/.exec(normalizedValue);
+    if (match) {
+      const action = {
+        'Avertissement ajoute': 'Warning issued', 'Timeout applique': 'Timeout applied',
+        'Timeout retire': 'Timeout removed', 'Membre expulse': 'Member kicked',
+        'Ban temporaire programme': 'Temporary ban scheduled', 'Utilisateur banni': 'User banned',
+        'Utilisateur debanni': 'User unbanned'
+      }[match[1]];
+      const details = match[3].replace('Sanction automatique appliquee : ', 'Automatic action applied: ')
+        .replace('La sanction automatique a echoue et a ete journalisee.', 'The automatic action failed and was logged.');
+      return action + '. Case #' + match[2] + '.' + details;
+    }
+    match = /^Place mon rôle au-dessus de “(.+)”, puis réessaie\.$/.exec(value);
+    if (match) return 'Move my role above “' + match[1] + '”, then try again.';
+    match = /^Ajoute la permission “(.+)” au rôle Noctigarde \((.+)\), puis réessaie\.$/.exec(value);
+    if (match) return 'Give the Noctigarde role (' + match[2] + ') the “' + translateValue(match[1], language) + '” permission and try again.';
 
     match = /^Cas #(.+)$/.exec(normalizedValue);
     if (match) return `Case #${match[1]}`;
@@ -271,7 +298,7 @@
     if (!node.nodeValue.trim() || shouldSkip(node)) return;
     if (!textOriginals.has(node)) textOriginals.set(node, node.nodeValue);
     const original = textOriginals.get(node);
-    const next = language === 'fr' ? original : preserveWhitespace(original, translateValue(original.trim(), language));
+    const next = preserveWhitespace(original, translateValue(original.trim(), language));
     if (node.nodeValue !== next) node.nodeValue = next;
   }
 
@@ -394,6 +421,24 @@
     },
     apply: () => applyLanguage(currentLanguage()),
     setLanguage,
+    error(message) {
+      const messages = {
+        'Failed to fetch': ['Connexion interrompue. Vérifie ta connexion et réessaie.', 'Connection interrupted. Check your connection and try again.'],
+        'Internal server error.': ['Noctigarde a rencontré un problème. Réessaie dans un instant.', 'Something went wrong. Try again in a moment.'],
+        'Missing Permissions': ['Vérifie les permissions de Noctigarde dans ce salon.', 'Check Noctigarde’s permissions in this channel.'],
+        'Missing Access': ['Noctigarde n’a plus accès à cette ressource. Vérifie ses accès.', 'Noctigarde cannot access this resource. Check its permissions.'],
+        'Unknown interaction': ['Cette action a expiré. Relance-la sur Discord.', 'This action expired. Try again on Discord.'],
+        'Unknown Message': ['Ce message Discord a déjà été supprimé ou déplacé.', 'This Discord message was already removed or moved.'],
+        'Unknown Role': ['Ce rôle n’existe plus. Choisis un autre rôle.', 'This role no longer exists. Choose another role.'],
+        'Unknown Member': ['Ce membre ne fait plus partie du serveur.', 'This member is no longer on the server.'],
+        'Login required.': ['Connecte-toi avec Discord pour continuer.', 'Sign in with Discord to continue.'],
+        'Invalid security token.': ['Actualise la page puis reconnecte-toi si nécessaire.', 'Refresh the page and sign in again if needed.']
+      };
+      const pair = /^(?:Erreur|Error|HTTP) 50[0234]$/.test(message)
+        ? ['Service momentanément indisponible. Réessaie dans un instant.', 'Service temporarily unavailable. Try again in a moment.']
+        : messages[message];
+      return Array.isArray(pair) ? pair[currentLanguage() === 'en' ? 1 : 0] : null;
+    },
     translate: (value) => translateValue(value, currentLanguage())
   };
 

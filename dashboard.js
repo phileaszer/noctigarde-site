@@ -1670,7 +1670,7 @@ function formatSessionDate(value) {
     return value;
   }
 
-  return new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en-US' : 'fr-FR', {
+  return new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR', {
     dateStyle: 'short',
     timeStyle: 'short'
   }).format(date);
@@ -3114,7 +3114,7 @@ function formatAuditDate(value) {
     return '';
   }
 
-  return new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en-US' : 'fr-FR', {
+  return new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR', {
     dateStyle: 'short',
     timeStyle: 'short'
   }).format(new Date(value));
@@ -5708,6 +5708,7 @@ async function downloadReportFile(kind, format, button = null) {
   setLoading(button, true);
   const url = new URL(`/api/guilds/${encodeURIComponent(selectedGuildId)}/reports/${encodeURIComponent(kind)}`, window.location.origin);
   url.searchParams.set('format', format);
+  url.searchParams.set('lang', document.documentElement.lang);
 
   try {
     const response = await fetch(url, {
@@ -5768,7 +5769,14 @@ function copyTextForSpreadsheet(text) {
 
 function planningSpreadsheetLayout(sourceColumns, sourceRows) {
   const columnIndexes = new Map(sourceColumns.map((column, index) => [column, index]));
-  const cell = (row, column) => String(row[columnIndexes.get(column)] ?? '');
+  const alternate = {
+    'Début': 'Start', Fin: 'End', 'Créneau': 'Event', 'État': 'Status', Places: 'Capacity',
+    Disponibles: 'Attending', Incertains: 'Maybe', Indisponibles: 'Not attending',
+    'Membres disponibles': 'Attendees', 'Membres incertains': 'Undecided members',
+    'Membres indisponibles': 'Absent members', 'Rôle prévenu': 'Notified role',
+    'Salon du rappel': 'Reminder channel', Consignes: 'Instructions'
+  };
+  const cell = (row, column) => String(row[columnIndexes.get(column) ?? columnIndexes.get(alternate[column])] ?? '');
   const splitDateTime = (value) => {
     const match = /^(.+?)\s+(\d{1,2}:\d{2})$/.exec(String(value || '').trim());
     return match ? { date: match[1], time: match[2] } : { date: value, time: '' };
@@ -5809,7 +5817,8 @@ function spreadsheetClipboardHtml(kind, text) {
     .split(/\r?\n/)
     .filter((row, index, list) => row.length || index < list.length - 1)
     .map((row) => row.split('\t'));
-  let columns = parsedRows[0] || ['Données'];
+  const english = document.documentElement.lang === 'en';
+  let columns = parsedRows[0] || [english ? 'Data' : 'Données'];
   let dataRows = parsedRows.slice(1);
   const isPlanning = kind === 'planning';
   if (isPlanning) {
@@ -5818,15 +5827,20 @@ function spreadsheetClipboardHtml(kind, text) {
     dataRows = layout.rows;
   }
   const columnCount = Math.max(columns.length, 1);
-  const reportTitle = {
+  const titles = english ? {
+    service: 'Duty register', payroll: 'Salary register', dossiers: 'Ticket tracking',
+    moderation: 'Moderation register', planning: 'Team schedule'
+  } : {
     service: 'Registre des services',
     payroll: 'Registre des salaires',
     dossiers: 'Suivi des tickets',
     moderation: 'Registre de modération',
     planning: 'Planning des équipes'
-  }[kind] || 'Rapport Noctigarde';
-  const guildName = currentState?.guild?.name || selectedGuildPreview?.name || 'Serveur Discord';
-  const generatedAt = new Intl.DateTimeFormat('fr-FR', {
+  };
+  const reportTitle = titles[kind] || (english ? 'Noctigarde report' : 'Rapport Noctigarde');
+  const guildName = currentState?.guild?.name || selectedGuildPreview?.name || (english ? 'Discord server' : 'Serveur Discord');
+  const generatedAt = new Intl.DateTimeFormat(english ? 'en-GB' : 'fr-FR', {
+    timeZone: 'Europe/Paris',
     dateStyle: 'long',
     timeStyle: 'short'
   }).format(new Date());
@@ -5834,9 +5848,13 @@ function spreadsheetClipboardHtml(kind, text) {
     `<td style="height:${isPlanning ? '38' : '28'}px;padding:${isPlanning ? '16px 14px' : '12px 10px'};background:#102d3a;color:#ffffff;font-family:Arial,sans-serif;font-size:${index === 0 ? (isPlanning ? '20' : '16') : '11'}px;font-weight:700;border:1px solid #102d3a;">${index === 0 ? escapeHtml(reportTitle) : ''}</td>`
   )).join('');
   const subtitleCells = Array.from({ length: columnCount }, (_, index) => (
-    `<td style="height:${isPlanning ? '26' : '20'}px;padding:${isPlanning ? '10px 14px' : '7px 10px'};background:#dff4f3;color:#31505d;font-family:Arial,sans-serif;font-size:${isPlanning ? '12' : '10'}px;border:1px solid #c8d9df;">${index === 0 ? `${escapeHtml(guildName)} · Généré le ${escapeHtml(generatedAt)}` : ''}</td>`
+    `<td style="height:${isPlanning ? '26' : '20'}px;padding:${isPlanning ? '10px 14px' : '7px 10px'};background:#dff4f3;color:#31505d;font-family:Arial,sans-serif;font-size:${isPlanning ? '12' : '10'}px;border:1px solid #c8d9df;">${index === 0 ? `${escapeHtml(guildName)} · ${english ? 'Generated on' : 'Généré le'} ${escapeHtml(generatedAt)}` : ''}</td>`
   )).join('');
   const planningWidths = [110, 135, 220, 105, 90, 90, 95, 90, 220, 220, 220, 180, 170, 300];
+  const headings = isPlanning && english ? [
+    'Date', 'Time', 'Event', 'Status', 'Capacity', 'Attending', 'Maybe', 'Not attending',
+    'Attendees', 'Undecided members', 'Absent members', 'Role', 'Channel', 'Instructions'
+  ] : columns;
   const headerCells = columns.map((column, columnIndex) => {
     const availabilityHeader = column === 'Présents' || column === 'Équipe présente'
       ? '#27765a'
@@ -5845,7 +5863,7 @@ function spreadsheetClipboardHtml(kind, text) {
         : (column === 'Absents' || column === 'Équipe absente' ? '#9b3f49' : '#176174'));
     const width = isPlanning ? planningWidths[columnIndex] : null;
     const align = isPlanning && ['État', 'Places', 'Présents', 'Peut-être', 'Absents'].includes(column) ? 'center' : 'left';
-    return `<th style="${width ? `width:${width}px;min-width:${width}px;` : ''}height:${isPlanning ? '34' : '24'}px;padding:${isPlanning ? '12px 14px' : '9px 10px'};background:${availabilityHeader};color:#ffffff;font-family:Arial,sans-serif;font-size:${isPlanning ? '13' : '11'}px;font-weight:700;text-align:${align};border:1px solid #0f4b5a;white-space:nowrap;">${escapeHtml(column)}</th>`;
+    return `<th style="${width ? `width:${width}px;min-width:${width}px;` : ''}height:${isPlanning ? '34' : '24'}px;padding:${isPlanning ? '12px 14px' : '9px 10px'};background:${availabilityHeader};color:#ffffff;font-family:Arial,sans-serif;font-size:${isPlanning ? '13' : '11'}px;font-weight:700;text-align:${align};border:1px solid #0f4b5a;white-space:nowrap;">${escapeHtml(headings[columnIndex])}</th>`;
   }).join('');
   const bodyRows = dataRows.map((row, rowIndex) => {
     const background = rowIndex % 2 ? '#edf5f6' : '#ffffff';
@@ -5856,9 +5874,9 @@ function spreadsheetClipboardHtml(kind, text) {
       const isPresent = isPlanning && (column === 'Présents' || column === 'Équipe présente');
       const isMaybe = isPlanning && (column === 'Peut-être' || column === 'Équipe incertaine');
       const isAbsent = isPlanning && (column === 'Absents' || column === 'Équipe absente');
-      const isCompleted = isPlanning && column === 'État' && value === 'Terminé';
-      const isCancelled = isPlanning && column === 'État' && value === 'Annulé';
-      const isUpcoming = isPlanning && column === 'État' && value === 'À venir';
+      const isCompleted = isPlanning && column === 'État' && ['Terminé', 'Completed'].includes(value);
+      const isCancelled = isPlanning && column === 'État' && ['Annulé', 'Cancelled'].includes(value);
+      const isUpcoming = isPlanning && column === 'État' && ['À venir', 'Upcoming'].includes(value);
       const cellBackground = isPresent || isUpcoming ? '#e2f4eb' : (isMaybe ? '#fff2d8' : (isAbsent || isCancelled ? '#fde8ea' : (isCompleted ? '#e9eef1' : background)));
       const width = isPlanning ? planningWidths[columnIndex] : null;
       const align = isPlanning && ['État', 'Places', 'Présents', 'Peut-être', 'Absents'].includes(column) ? 'center' : 'left';
@@ -5970,6 +5988,7 @@ async function prepareReportForGoogleSheets(kind, button = null) {
     }
     const url = new URL(`/api/guilds/${encodeURIComponent(selectedGuildId)}/reports/${encodeURIComponent(kind)}`, window.location.origin);
     url.searchParams.set('format', 'tsv');
+    url.searchParams.set('lang', document.documentElement.lang);
     const response = await fetch(url, {
       credentials: 'include',
       headers: { Accept: 'text/tab-separated-values, application/json' }

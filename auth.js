@@ -218,10 +218,14 @@
   }
 
   let restoringLanguage = false;
-  function applyStoredLanguage(settings) {
+  function applyStoredLanguage(settings, userId) {
     const language = settings?.siteLanguage;
+    const ownerKey = LANGUAGE_STORAGE_KEY + '-owner';
+    const lastUser = localStorage.getItem(ownerKey);
+    const switchingAccounts = lastUser && lastUser !== userId;
+    localStorage.setItem(ownerKey, userId);
 
-    if (!language || localStorage.getItem(LANGUAGE_STORAGE_KEY) || !window.NoctigardeI18n) {
+    if (!language || (!switchingAccounts && localStorage.getItem(LANGUAGE_STORAGE_KEY)) || !window.NoctigardeI18n) {
       return;
     }
 
@@ -267,8 +271,8 @@
       if (payload.user) {
         storeProfile(payload.user);
         renderProfile(payload.user);
+        applyStoredLanguage(payload.settings, payload.user.id);
         confirmLogin(payload.user);
-        applyStoredLanguage(payload.settings);
         saveSettings({
           siteLanguage: localStorage.getItem(LANGUAGE_STORAGE_KEY) || payload.settings?.siteLanguage || 'fr',
           lastReturnUrl: window.location.href
@@ -454,6 +458,18 @@
     loadSession(initialSession).finally(() => refreshHeaderMenu?.());
     initialSession = null;
   }
+
+  // Resolve the language at download time, including links rendered before a language change.
+  function setDownloadLanguage(event) {
+    const link = event.target.closest?.('a[href*="/privacy/export?"], a[href*="/slip?"]');
+    if (!link) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || !url.pathname.startsWith('/api/') || url.searchParams.get('format') === 'json') return;
+    url.searchParams.set('lang', document.documentElement.lang);
+    link.href = url.href;
+  }
+  document.addEventListener('click', setDownloadLanguage, true);
+  document.addEventListener('auxclick', setDownloadLanguage, true);
 
   window.NoctigardeAuth = {
     refresh: () => loadSession(),

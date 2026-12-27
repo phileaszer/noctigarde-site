@@ -51,7 +51,7 @@
   function toast(message, tone = '') {
     const item = document.createElement('div');
     item.className = `toast ${tone ? `is-${tone}` : ''}`;
-    item.textContent = message;
+    item.textContent = tone === 'error' ? (window.NoctigardeI18n?.error?.(message) || message) : message;
     toasts.appendChild(item);
     window.setTimeout(() => item.remove(), 3500);
   }
@@ -660,7 +660,7 @@
         window.location.replace(loginUrl.toString());
         return;
       }
-      content.innerHTML = `<div class="empty-state"><img src="assets/noctigarde-icon.png" alt=""><h2>Espace momentanément indisponible</h2><p>${escapeHtml(error.message || 'Le registre personnel n’a pas pu être chargé.')}</p><button class="button" type="button" data-retry-member>Réessayer</button></div>`;
+      content.innerHTML = `<div class="empty-state"><img src="assets/noctigarde-icon.png" alt=""><h2>Espace momentanément indisponible</h2><p>${escapeHtml(window.NoctigardeI18n?.error?.(error.message) || error.message || 'Le registre personnel n’a pas pu être chargé.')}</p><button class="button" type="button" data-retry-member>Réessayer</button></div>`;
       document.querySelector('[data-retry-member]')?.addEventListener('click', () => window.location.reload());
     }
   }

@@ -16,6 +16,9 @@ function dashboardErrorMessage(input, currentState) {
     ? payload.fix.trim()
     : null;
 
+  const i18n = window.NoctigardeI18n;
+  const friendly = i18n?.error?.(message);
+  if (friendly && !payloadFix) return friendly;
   if (language === 'en') {
     const firstFix = currentState?.diagnostics?.fixes?.[0] || null;
 
@@ -112,8 +115,9 @@ function dashboardErrorMessage(input, currentState) {
       'Discord session verification failed.': 'Reconnect with Discord to verify your identity.',
       'A Noctigarde Discord staff role is required for site staff access.': 'Ask the founder to assign you a staff role on the Noctigarde Discord server.'
     };
-    const base = translated[message] || message || 'Action failed.';
-    const resolution = payloadFix || resolutionByMessage[message];
+    const base = friendly || translated[message] || (message && i18n?.translate?.(message)) || message || 'Action failed.';
+    const fix = payloadFix || resolutionByMessage[message];
+    const resolution = fix && (i18n?.translate?.(fix) || fix);
 
     return resolution ? `${base}\nFix: ${resolution}` : base;
   }
@@ -174,7 +178,7 @@ function dashboardErrorMessage(input, currentState) {
     'This channel is not a Noctigarde dossier.': 'Ce salon n’est pas un ticket Noctigarde.'
   };
 
-  const base = translated[message] || message || 'Action impossible pour le moment.';
+  const base = friendly || translated[message] || message || 'Action impossible pour le moment.';
   const diagnostics = currentState?.diagnostics;
   const firstFix = diagnostics?.fixes?.[0] || null;
   const resolutionByMessage = {
