@@ -199,7 +199,10 @@ window.NoctigardePlanning = (() => {
       await send(shift ? 'community-edit-shift' : 'community-create-shift', data, submit);
     };
     end.oninput = start.oninput = () => end.setCustomValidity(start.value && end.value && end.value <= start.value
-      ? t('La fin doit suivre le début.', 'End must be after start.') : '');
+      ? t('La fin doit suivre le début.', 'End must be after start.')
+      : Date.parse(end.value) <= Date.now()
+        ? t('La fin de l’événement doit être à venir.', 'The event must end in the future.') : '');
+    NoctigardeI18n.bind(end, end.oninput);
     if (shift) host.append(form);
     else trigger.after(form);
     title.focus();

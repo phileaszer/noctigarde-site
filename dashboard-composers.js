@@ -162,7 +162,9 @@ window.NoctigardeComposers = (() => {
     if (planning) {
       const { startsAt, endsAt } = planning.elements;
       const checkDates = () => endsAt.setCustomValidity(startsAt.value && endsAt.value && endsAt.value <= startsAt.value
-        ? t('Choisis une fin après le début du créneau.', 'Choose an end after the start of the event.') : '');
+        ? t('Choisis une fin après le début du créneau.', 'Choose an end after the start of the event.')
+        : Date.parse(endsAt.value) <= Date.now()
+          ? t('La fin de l’événement doit être à venir.', 'The event must end in the future.') : '');
       planning.addEventListener('input', checkDates);
       planning.addEventListener('change', checkDates);
       NoctigardeI18n.bind(endsAt, checkDates);
@@ -170,9 +172,17 @@ window.NoctigardeComposers = (() => {
         'Une réponse « Présent » réserve une place. Une réponse « Absent » la libère.'));
     }
     for (const form of root.querySelectorAll('[data-action-form="community-review-application"]')) {
-      const update = () => { form.elements.interviewAt.required = form.elements.status.value === 'interview'; };
+      const field = form.elements.interviewAt;
+      const update = () => {
+        const scheduled = form.elements.status.value === 'interview';
+        field.disabled = !scheduled;
+        field.required = scheduled;
+        field.setCustomValidity(scheduled && Date.parse(field.value) <= Date.now()
+          ? t('Choisis une date et une heure d’entretien à venir.', 'Choose a future interview date and time.') : '');
+      };
       form.elements.status.addEventListener('change', update);
-      update();
+      field.addEventListener('input', update);
+      NoctigardeI18n.bind(field, update);
     }
     const shifts = state.community?.planning?.shifts || [];
     root.querySelectorAll('[data-shift-row]').forEach((row, i) => {
