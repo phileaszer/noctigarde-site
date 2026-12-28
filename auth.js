@@ -218,16 +218,19 @@
   }
 
   let restoringLanguage = false;
-  function applyStoredLanguage(settings, userId) {
+  let activeUserId;
+  let languageRevision = 0;
+  let savingLanguage = Promise.resolve();
+  let lastCheck = 0;
+  function applyStoredLanguage(settings, userId, refreshed = false) {
     const language = settings?.siteLanguage;
     const ownerKey = LANGUAGE_STORAGE_KEY + '-owner';
     const lastUser = localStorage.getItem(ownerKey);
-    const switchingAccounts = lastUser && lastUser !== userId;
     localStorage.setItem(ownerKey, userId);
-
-    if (!language || (!switchingAccounts && localStorage.getItem(LANGUAGE_STORAGE_KEY)) || !window.NoctigardeI18n) {
-      return;
-    }
+    if (!language || !window.NoctigardeI18n || language === document.documentElement.lang) return;
+    // Older session responses have no revision. Preserve a local choice until a fresh read.
+    if (!refreshed && !settings.updatedAt && (!lastUser || lastUser === userId)
+      && localStorage.getItem(LANGUAGE_STORAGE_KEY)) return;
 
     restoringLanguage = true;
     try {
@@ -236,6 +239,23 @@
       restoringLanguage = false;
     }
   }
+
+  async function refreshLanguage() {
+    if (document.hidden || !activeUserId || Date.now() - lastCheck < 5000) return;
+    lastCheck = Date.now();
+    const revision = languageRevision;
+    try {
+      await savingLanguage;
+      const response = await fetch('/api/me/settings', { credentials: 'include', cache: 'no-store' });
+      if (!response.ok) return;
+      const payload = await response.json();
+      if (payload.userId === activeUserId && revision === languageRevision) {
+        applyStoredLanguage(payload.settings, activeUserId, true);
+      }
+    } catch { /* Keep the current preference while offline. */ }
+  }
+  document.addEventListener('visibilitychange', refreshLanguage);
+  window.addEventListener('pageshow', event => { if (event.persisted) refreshLanguage(); });
 
   // The dashboard and member page start their own request before DOMContentLoaded.
   // Share only that response with the header, never a later refresh or CSRF retry.
@@ -269,14 +289,12 @@
       csrfToken = payload.csrfToken || csrfToken;
 
       if (payload.user) {
+        activeUserId = payload.user.id;
         storeProfile(payload.user);
         renderProfile(payload.user);
         applyStoredLanguage(payload.settings, payload.user.id);
         confirmLogin(payload.user);
-        saveSettings({
-          siteLanguage: localStorage.getItem(LANGUAGE_STORAGE_KEY) || payload.settings?.siteLanguage || 'fr',
-          lastReturnUrl: window.location.href
-        });
+        saveSettings({ lastReturnUrl: window.location.href });
       }
 
       return payload;
@@ -471,7 +489,20 @@
   document.addEventListener('click', setDownloadLanguage, true);
   document.addEventListener('auxclick', setDownloadLanguage, true);
 
+  function toast(message, tone = 'success') {
+    const stack = document.querySelector('[data-toasts]');
+    if (!message || !stack) return;
+    const type = ['warning', 'error'].includes(tone) ? tone : 'success';
+    const item = document.createElement('div');
+    item.className = 'toast toast-' + type;
+    item.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    item.textContent = type === 'error' ? (window.NoctigardeI18n?.error?.(message) || message) : message;
+    stack.append(item);
+    window.setTimeout(() => item.remove(), type === 'success' ? 5000 : 9000);
+  }
+
   window.NoctigardeAuth = {
+    toast,
     refresh: () => loadSession(),
     fetchSession,
     saveSettings,
@@ -484,7 +515,15 @@
       link.textContent = window.NoctigardeI18n.translate(link.dataset.accountLabel);
     });
     document.querySelectorAll('a[href*="/auth/login"]').forEach(link => { link.href = loginUrl(); });
-    if (!restoringLanguage) saveSettings({ siteLanguage: event.detail?.language || 'fr' });
+    if (!restoringLanguage && activeUserId) {
+      const language = event.detail?.language || 'fr';
+      const revision = ++languageRevision;
+      savingLanguage = savingLanguage.then(async () => {
+        if (revision !== languageRevision) return;
+        const result = await saveSettings({ siteLanguage: language });
+        if (!result && revision === languageRevision) toast('Langue modifiée ici, mais non synchronisée.', 'warning');
+      });
+    }
   });
 
   if (document.readyState === 'loading') {

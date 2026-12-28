@@ -356,14 +356,8 @@ function dashboardErrorMessage(input) {
   if (input?.stale) return '';
   return window.NoctigardeDashboardErrorMessage(input, currentState);
 }
-function toast(message, type = 'success') {
-  if (!message) return;
-  const stack = $('[data-toasts]');
-  const item = document.createElement('div');
-  item.className = `toast toast-${type}`;
-  item.textContent = message;
-  stack.appendChild(item);
-  setTimeout(() => item.remove(), 5200);
+function toast(message, type) {
+  window.NoctigardeAuth.toast(message, type);
 }
 
 function escapeHtml(value) {
@@ -1245,6 +1239,7 @@ function refreshPlanningTimes(root, shifts) {
       row.querySelector('[data-shift-badge]').innerHTML = statusBadge(label, active);
       if (!active) row.querySelector('[data-action-form="community-cancel-shift"]')?.remove();
       if (!active) row.querySelector('[data-edit-shift]')?.remove();
+      if (!active || start <= now) row.querySelector('[data-action-form="retry-shift-reminders"]')?.remove();
     }
     if (!active) continue;
     if (start <= now) {
@@ -2988,6 +2983,11 @@ function dossierList(state) {
     ${rows.map(item => `<tr><td><button type="button" class="button button-small button-ghost" data-dossier-detail="${escapeHtml(item.id)}" aria-expanded="${String(expandedDossierId) === String(item.id)}">#${escapeHtml(item.id)} · ${escapeHtml(item.subject || dossierTypeLabel(item.type))}</button>
       ${ticketNeedsReply(item) ? '<small class="ticket-reply-label">Réponse du membre</small>' : ''}</td>
       <td><div class="ticket-row-actions">
+      ${(item.failedNotices || []).map(kind => `<form data-action-form="retry-ticket-notice">
+        <input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}">
+        <input type="hidden" name="kind" value="${escapeHtml(kind)}">
+        <button class="button button-small button-ghost" type="submit">${kind === 'claim' ? 'Renvoyer la prise en charge' : 'Renvoyer le statut'}</button>
+      </form>`).join('')}
       ${item.status !== 'closed' && !item.referentUserId ? `<form data-action-form="dossier-claim"><input type="hidden" name="channelId" value="${escapeHtml(item.channelId)}"><button class="button button-small" type="submit">Prendre en charge</button></form>` : ''}
       ${resolveChannel(state, item.channelId) || item.status !== 'closed' ? `<a class="button button-small button-ghost" href="https://discord.com/channels/${encodeURIComponent(state.guild.id)}/${encodeURIComponent(item.channelId)}" target="_blank" rel="noopener">Ouvrir sur Discord</a>` : ''}
       ${ticketCloseForm(item, state.dossiers?.retentionHours)}
@@ -4150,6 +4150,7 @@ function scheduledAnnouncementList(state) {
             ${item.lastError ? `<small class="operation-error">${escapeHtml(item.lastError)}</small>` : ''}
           </div>
           <div class="operation-row-actions">
+            ${item.status === 'failed' && item.lastError ? `<button class="button button-small" type="button" data-operation-action="retry-scheduled-announcement" data-announcement-id="${escapeHtml(item.id)}" data-revision="${escapeHtml(item.updatedAt)}">Relancer l’annonce</button>` : ''}
             ${item.status === 'pending_approval' ? `<button class="button button-small" type="button" data-operation-action="approve-scheduled-announcement" data-announcement-id="${escapeHtml(item.id)}">Valider</button>` : ''}
             ${['scheduled', 'pending_approval', 'draft', 'failed'].includes(item.status) ? `<button class="button button-small button-ghost" type="button" data-operation-action="cancel-scheduled-announcement" data-announcement-id="${escapeHtml(item.id)}">Annuler</button>` : ''}
           </div>
@@ -4171,10 +4172,13 @@ function reportScheduleList(state) {
           <div>
             <span>${escapeHtml(item.frequency === 'weekly' ? 'Chaque semaine' : 'Chaque mois')}</span>
             <strong>${escapeHtml(labels[item.reportKind] || item.reportKind)} · ${escapeHtml(item.format.toUpperCase())}</strong>
-            <small>Prochain envoi : ${escapeHtml(formatAuditDate(item.nextRunAt))}</small>
+            ${item.enabled === false ? '<small>Envoi suspendu</small>' : `<small>Prochain envoi : ${escapeHtml(formatAuditDate(item.nextRunAt))}</small>`}
             ${item.lastError ? `<small class="operation-error">${escapeHtml(item.lastError)}</small>` : ''}
           </div>
+          <div class="operation-row-actions">
+          ${item.enabled === false && item.lastError ? `<button class="button button-small" type="button" data-operation-action="retry-report-schedule" data-schedule-id="${escapeHtml(item.id)}" data-revision="${escapeHtml(item.updatedAt)}">Relancer le rapport</button>` : ''}
           <button class="button button-small button-ghost" type="button" data-operation-action="remove-report-schedule" data-schedule-id="${escapeHtml(item.id)}">Retirer</button>
+          </div>
         </article>
       `).join('')}
     </div>
@@ -5114,6 +5118,10 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
       <div class="community-response-strip"><span>${escapeHtml(shift.counts.available)} disponibles</span><span>${escapeHtml(shift.counts.maybe)} incertains</span><span>${escapeHtml(shift.counts.unavailable)} indisponibles</span></div>
       <div class="inline-action-row">
         ${shift.status === 'scheduled' ? `<form data-action-form="community-cancel-shift"><input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}"><button class="button button-small button-ghost" type="submit">Annuler ce créneau</button></form>` : ''}
+        ${shift.failedReminders && Date.parse(shift.startsAt) > Date.now() ? `<form data-action-form="retry-shift-reminders">
+          <input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}">
+          <button type="submit" class="button button-small button-ghost"><span>Relancer les rappels privés en échec</span> (${Number(shift.failedReminders)})</button>
+        </form>` : ''}
         <form data-action-form="community-sync-shift"><input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}"><button class="button button-small button-ghost" type="submit">Synchroniser le créneau</button></form>
         <form data-action-form="community-delete-shift" data-confirm-message="Supprimer ce créneau et ses messages Discord ?"><input type="hidden" name="shiftId" value="${escapeHtml(shift.id)}"><button class="button button-small button-ghost" type="submit">Supprimer du planning</button></form>
       </div>
@@ -5702,10 +5710,48 @@ async function downloadMaintenanceFile(kind, fileName, button = null) {
   }
 }
 
+function reportProgress() {
+  const box = document.createElement('div');
+  box.className = 'toast report-progress';
+  box.setAttribute('role', 'status');
+  box.innerHTML = '<label><span>Préparation du rapport…</span><progress max="100"></progress></label>';
+  const bar = box.querySelector('progress');
+  const label = box.querySelector('span');
+  const timer = setTimeout(() => $('[data-toasts]').append(box), 350);
+  return {
+    close() { clearTimeout(timer); box.remove(); },
+    async read(response) {
+      const total = response.headers.get('Content-Encoding') ? 0 : Number(response.headers.get('Content-Length'));
+      label.textContent = 'Téléchargement…';
+      if (!total || !response.body?.getReader) return response.blob();
+      const reader = response.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        bar.value = Math.min(100, Math.floor(100 * received / total));
+      }
+      return new Blob(chunks, { type: response.headers.get('Content-Type') || '' });
+    }
+  };
+}
+
+function partialReportWarning(response) {
+  const count = Number(response.headers.get('X-Noctigarde-Partial-Rows'));
+  if (!count) return '';
+  return document.documentElement.lang === 'en'
+    ? `Partial export: limited to ${count.toLocaleString('en-GB')} rows.`
+    : `Export partiel : limite de ${count.toLocaleString('fr-FR')} lignes.`;
+}
+
 async function downloadReportFile(kind, format, button = null) {
   const version = guildSelectionVersion;
   if (!selectedGuildId || !['service', 'payroll', 'dossiers', 'moderation', 'planning'].includes(kind) || !['pdf', 'xlsx'].includes(format)) return;
   setLoading(button, true);
+  const progress = reportProgress();
   const url = new URL(`/api/guilds/${encodeURIComponent(selectedGuildId)}/reports/${encodeURIComponent(kind)}`, window.location.origin);
   url.searchParams.set('format', format);
   url.searchParams.set('lang', document.documentElement.lang);
@@ -5727,7 +5773,7 @@ async function downloadReportFile(kind, format, button = null) {
     const fileName = encodedName
       ? decodeURIComponent(encodedName)
       : (quotedName || `noctigarde-${kind}-${new Date().toISOString().slice(0, 10)}.${format}`);
-    const blob = await response.blob();
+    const blob = await progress.read(response);
     if (version !== guildSelectionVersion) return;
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -5737,10 +5783,13 @@ async function downloadReportFile(kind, format, button = null) {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-    toast(format === 'xlsx' ? 'Classeur XLSX téléchargé.' : 'Rapport PDF téléchargé.');
+    const warning = partialReportWarning(response);
+    if (warning) toast(warning, 'warning');
+    else toast(format === 'xlsx' ? 'Classeur XLSX téléchargé.' : 'Rapport PDF téléchargé.');
   } catch (error) {
     toast(dashboardErrorMessage(error), 'error');
   } finally {
+    progress.close();
     setLoading(button, false);
   }
 }
@@ -5914,7 +5963,7 @@ async function copyReportForSpreadsheet(kind, text) {
   return false;
 }
 
-function showGoogleSheetsReadyDialog(richFormatting = false) {
+function showGoogleSheetsReadyDialog(richFormatting = false, warning = '') {
   let dialog = document.querySelector('[data-sheets-ready-dialog]');
   if (!dialog) {
     dialog = document.createElement('dialog');
@@ -5949,6 +5998,14 @@ function showGoogleSheetsReadyDialog(richFormatting = false) {
     });
   }
 
+  dialog.querySelector('[data-partial-report]')?.remove();
+  if (warning) {
+    const note = document.createElement('p');
+    note.dataset.partialReport = '';
+    note.setAttribute('role', 'alert');
+    note.textContent = warning;
+    dialog.querySelector('[data-sheets-ready-intro]').before(note);
+  }
   const status = dialog.querySelector('[data-sheets-copy-status]');
   const intro = dialog.querySelector('[data-sheets-ready-intro]');
   const pasteResult = dialog.querySelector('[data-sheets-paste-result]');
@@ -5971,6 +6028,7 @@ async function prepareReportForGoogleSheets(kind, button = null) {
   const version = guildSelectionVersion;
   if (!selectedGuildId || !['service', 'payroll', 'dossiers', 'moderation', 'planning'].includes(kind)) return;
   setLoading(button, true);
+  const progress = kind === 'planning' ? null : reportProgress();
 
   try {
     if (kind === 'planning') {
@@ -5997,14 +6055,16 @@ async function prepareReportForGoogleSheets(kind, button = null) {
       const payload = await response.json().catch(() => ({}));
       throw new Error(payload.error || `Erreur ${response.status}`);
     }
-    const text = await response.text();
+    const text = await (await progress.read(response)).text();
     if (version !== guildSelectionVersion) return;
     const richFormatting = await copyReportForSpreadsheet(kind, text);
-    if (version === guildSelectionVersion) showGoogleSheetsReadyDialog(richFormatting);
+    if (version !== guildSelectionVersion) return;
+    showGoogleSheetsReadyDialog(richFormatting, partialReportWarning(response));
     toast(richFormatting ? 'Tableau mis en forme et prêt pour Google Sheets.' : 'Tableau copié et prêt pour Google Sheets.');
   } catch (error) {
     toast(dashboardErrorMessage(error), 'error');
   } finally {
+    progress?.close();
     setLoading(button, false);
   }
 }
@@ -6080,7 +6140,7 @@ async function runAction(action, data, button = null) {
       }
     }
     renderGuilds();
-    toast(payload.message || 'Action terminée.');
+    toast(payload.message || 'Action terminée.', payload.warning ? 'warning' : 'success');
     if (payload.changeId) NoctigardeComfort.undo(payload.changeId, guildId);
   } catch (error) {
     toast(dashboardErrorMessage(error), 'error');
@@ -6428,6 +6488,7 @@ function attachDashboardHandlers() {
       const action = button.dataset.operationAction;
       runAction(action, {
         announcementId: button.dataset.announcementId,
+        revision: button.dataset.revision,
         scheduleId: button.dataset.scheduleId
       }, button);
     });

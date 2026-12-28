@@ -46,15 +46,8 @@
     }
   });
 
-  function toast(message, type = 'success') {
-    if (!message) return;
-    const stack = document.querySelector('[data-toasts]');
-    if (!stack) return;
-    const item = document.createElement('div');
-    item.className = `toast ${type === 'error' ? 'is-error' : ''}`;
-    item.textContent = message;
-    stack.append(item);
-    window.setTimeout(() => item.remove(), 4500);
+  function toast(message, type) {
+    window.NoctigardeAuth.toast(message, type);
   }
 
   function formatDate(value) {

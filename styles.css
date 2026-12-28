@@ -9048,6 +9048,24 @@ code {
   border-color: rgba(21, 245, 209, 0.4);
 }
 
+.toast-stack .toast {
+  overflow-wrap: anywhere;
+  border-inline-start-width: 3px;
+  background: var(--panel, #171c24);
+}
+
+.report-progress progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 8px;
+  accent-color: var(--accent, #38d9ce);
+}
+
+.toast-warning {
+  border-color: #e0a542;
+}
+
 .toast-error {
   border-color: rgba(255, 35, 90, 0.6);
 }

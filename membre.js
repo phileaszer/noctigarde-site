@@ -4,7 +4,7 @@
   const choices = picker.querySelector('[data-member-choices]');
   const search = picker.querySelector('[data-member-search]');
   const noResults = picker.querySelector('[data-member-no-results]');
-  const toasts = document.querySelector('[data-toasts]');
+  const toast = window.NoctigardeAuth.toast;
   const pageParams = new URLSearchParams(window.location.search);
   const requestedGuildId = /^\d{17,20}$/.test(pageParams.get('guild') || '') ? pageParams.get('guild') : null;
   const requestedRecruitmentId = /^\d+$/.test(pageParams.get('recruitment') || '') ? pageParams.get('recruitment') : null;
@@ -46,14 +46,6 @@
       const url = new URL(value);
       return url.protocol === 'https:' && url.hostname === 'cdn.discordapp.com' ? url.toString() : null;
     } catch (error) { return null; }
-  }
-
-  function toast(message, tone = '') {
-    const item = document.createElement('div');
-    item.className = `toast ${tone ? `is-${tone}` : ''}`;
-    item.textContent = tone === 'error' ? (window.NoctigardeI18n?.error?.(message) || message) : message;
-    toasts.appendChild(item);
-    window.setTimeout(() => item.remove(), 3500);
   }
 
   async function api(path, options = {}) {
