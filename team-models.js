@@ -184,8 +184,8 @@
       ].map(([id, label]) => `<option value="${escape(id)}" ${id === row.selected ? 'selected' : ''}>${escape(label)}</option>`).join('');
       find('[data-plan]').innerHTML = `<h3>${t('Salons et accès', 'Channels and access')}</h3>
         <p>${result.prefs.teams.length
-          ? t('Les rôles donnent accès aux registres de leur équipe. Vérifie qui verra chaque nouveau salon dans l’aperçu. Les salons réutilisés gardent leurs permissions.',
-            'Roles grant access to their team register. Check who can see each new channel in the preview. Reused channels keep their permissions.')
+          ? t('Les rôles donnent accès aux registres de leur équipe. Vérifie les accès dans l’aperçu avant de confirmer.',
+            'Roles grant access to their team register. Review channel access in the preview before confirming.')
           : t('Aucun modèle. Toutes les rubriques seront visibles. Les données et salons sont conservés.',
             'No model. All tabs will be visible. Data and channels will be retained.')}</p>
         ${result.rows.map(row => `<div class="model-row"><div><span data-room-label>${kinds[row.kind]} · ${escape(row.name)}</span>
@@ -240,6 +240,8 @@
       }).join('');
       find('[data-stage="3"]').innerHTML = `<h3>${escape(state.guild.name)}</h3>
         <div class="model-tree">${tree || t('Aucune création sur Discord.', 'Nothing to create in Discord.')}</div>
+        ${plan.revocations?.length ? `<h4>${t('Accès de rôle à retirer', 'Role access to remove')}</h4>
+          <ul>${plan.revocations.map(row => `<li>${escape(row.audience)} · ${escape(row.name)}</li>`).join('')}</ul>` : ''}
         ${plan.prefs.teams.map(id => `<p>${escape(id === 'custom' && plan.prefs.customName || teams.find(x => x.id === id).name)} · ${plan.prefs.rates[id]} / h</p>`).join('')}
         ${plan.extras.filter(e => checked('extras').includes(e.key)).map(e => `<p>${escape(publicationName(plan, e))}</p>`).join('')}
         ${checked('extras').some(key => key.startsWith('publish:')) ? '' :
@@ -384,12 +386,14 @@
     function showChecks(checks, message = '', publications) {
       const statuses = { ok: 'OK', managers: t('Responsables uniquement', 'Managers only'), missing: t('Introuvable', 'Missing'),
         moved: t('Autre salon', 'Different channel'), permissions: t('Permissions à vérifier', 'Check permissions'),
-        changed: t('À actualiser', 'Out of date'), restricted: t('Accès incomplet', 'Missing access') };
+        changed: t('À actualiser', 'Out of date'), restricted: t('Accès incomplet', 'Missing access'),
+        obsolete: t('Ancien accès', 'Previous access') };
       const types = { channel: t('Salon', 'Channel'), role: t('Rôle', 'Role'), panel: t('Panneau', 'Panel'), access: t('Accès', 'Access') };
       const issues = checks.filter(c => !['ok','managers'].includes(c.status));
       const row = c => `<div class="model-row"><span>${types[c.type]} · ${escape(c.name)}${c.audience ? ' · ' + escape(c.audience) : ''}</span>
         <span data-check="${checks.indexOf(c)}">${statuses[c.status]} ${c.type === 'access' ?
-          (c.target ? button('repair-access', t('Corriger l’accès', 'Fix access')) : t('· Vérifie les permissions dans Discord', '· Check permissions in Discord')) :
+          (c.revoke ? button('revoke-access', t('Retirer l’accès', 'Remove access')) :
+            c.target ? button('repair-access', t('Corriger l’accès', 'Fix access')) : t('· Vérifie les permissions dans Discord', '· Check permissions in Discord')) :
           c.repair ? button('repair', t('Republier', 'Republish')) :
           c.key && c.status === 'missing' ? button('resolve', t('Corriger', 'Fix')) : ''}</span></div>`;
       utility(`<h3>${t('Vérification', 'Checks')} · ${checks.length - issues.length}/${checks.length}</h3>
@@ -475,10 +479,19 @@
           await preview(true);
           const field = all('[data-choice]').find(node => node.dataset.choice === item.key);
           if (field) {
+            field.closest('.model-row')?.classList.add('model-target');
             field.scrollIntoView({ block: 'center' });
-            field.closest('label').classList.add('model-target');
+            requestAnimationFrame(() => field.focus({ preventScroll: true }));
           }
           return;
+        }
+        if (key === 'revoke-access') {
+          const item = host.checks[control.closest('[data-check]').dataset.check];
+          if (!confirm(t('Retirer l’autorisation de ce rôle dans ce salon ?', 'Remove this role’s permission in this channel?') +
+              '\n' + item.name + ' · ' + item.audience)) return;
+          const result = await send(guildId, { operation: key, key: item.key, name: item.name, audience: item.audience,
+            target: item.revoke, channel: item.channel, confirmation: 'REVOKE' });
+          return showChecks(result.checks);
         }
         if (key === 'repair-access') {
           const item = host.checks[control.closest('[data-check]').dataset.check];
@@ -578,11 +591,17 @@
       try {
         const result = await send(guildId, { operation, team: team.id, ...fields });
         if (!dialog.open || guildId !== bridge().guildId) return;
+        if (result.finished && !result.rows) {
+          body.innerHTML = `<p>${escape(result.finished)}</p>`;
+          return;
+        }
         if (result.pdf) return download(new Blob([Uint8Array.from(atob(result.pdf), c => c.charCodeAt(0))],
           { type: 'application/pdf' }), 'noctigarde-' + team.id + '.pdf');
         const working = result.rows.some(row => row.self && row.active);
-        body.innerHTML = `<div class="model-actions">
-          ${working ? button('end', t('Terminer mon service', 'End shift'), true) : button('start', team.start, true)}
+        body.dataset.shiftId = result.otherShift?.id || '';
+        body.innerHTML = `${result.finished ? `<p>${escape(result.finished)}</p>` : ''}<div class="model-actions">
+          ${result.otherShift ? button('finish-own', t('Terminer mon service · ', 'End shift · ') + result.otherShift.name, true)
+            : working ? button('end', t('Terminer mon service', 'End shift'), true) : button('start', team.start, true)}
           ${button('pdf', t('Exporter en PDF', 'Download PDF'))}
           <span>${t('Salaire horaire', 'Hourly salary')} : ${escape(result.rate)}</span></div>
           <details><summary>${t('Services et salaires', 'Shifts and salaries')} · ${result.rows.length}</summary>
@@ -618,6 +637,7 @@
     dialog.onclick = e => {
       const key = e.target.closest('[data-model-action]')?.dataset.modelAction;
       if (key === 'close') close();
+      else if (key === 'finish-own') update(key, { shiftId: body.dataset.shiftId });
       else if (key === 'done' || key === 'reopen') update('record-status', {
         recordId: e.target.closest('[data-record-id]').dataset.recordId, done: key === 'done'
       });
