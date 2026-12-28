@@ -184,8 +184,8 @@
       ].map(([id, label]) => `<option value="${escape(id)}" ${id === row.selected ? 'selected' : ''}>${escape(label)}</option>`).join('');
       find('[data-plan]').innerHTML = `<h3>${t('Salons et accès', 'Channels and access')}</h3>
         <p>${result.prefs.teams.length
-          ? t('Les rôles choisis donnent accès aux registres de leur équipe. Les nouveaux salons sont privés. Aucun droit existant ne change.',
-            'Selected roles grant access to their team register. New channels are private. Existing permissions stay unchanged.')
+          ? t('Les rôles donnent accès aux registres de leur équipe. Vérifie qui verra chaque nouveau salon dans l’aperçu. Les salons réutilisés gardent leurs permissions.',
+            'Roles grant access to their team register. Check who can see each new channel in the preview. Reused channels keep their permissions.')
           : t('Aucun modèle. Toutes les rubriques seront visibles. Les données et salons sont conservés.',
             'No model. All tabs will be visible. Data and channels will be retained.')}</p>
         ${result.rows.map(row => `<div class="model-row"><div><span data-room-label>${kinds[row.kind]} · ${escape(row.name)}</span>
@@ -232,7 +232,11 @@
         const status = row => row.selected === 'skip' ? '' : rename(row) ? `<strong>${t('Renommé', 'Renamed')}</strong>` : row.selected === 'create' ?
           `<strong>${t('Nouveau', 'New')}</strong>` : `<small>${t('Réutilisé', 'Reused')}</small>`;
         return `<section><h4>${escape(group)} ${folder ? status(folder) : ''}</h4>
-          ${list.filter(r => r !== folder).map(row => `<div><span>${row.kind === 'role' ? '@' : '#'}${escape(text(row))}</span>${status(row)}</div>`).join('')}</section>`;
+          ${list.filter(r => r !== folder).map(row => {
+            const audience = row.audience && (row.audience.join(', ') || t('Privé', 'Private'));
+            return `<div><span>${row.kind === 'role' ? '@' : '#'}${escape(text(row))}
+              ${audience ? `<br><small>${escape(audience)}</small>` : ''}</span>${status(row)}</div>`;
+          }).join('')}</section>`;
       }).join('');
       find('[data-stage="3"]').innerHTML = `<h3>${escape(state.guild.name)}</h3>
         <div class="model-tree">${tree || t('Aucune création sur Discord.', 'Nothing to create in Discord.')}</div>
@@ -380,11 +384,13 @@
     function showChecks(checks, message = '', publications) {
       const statuses = { ok: 'OK', managers: t('Responsables uniquement', 'Managers only'), missing: t('Introuvable', 'Missing'),
         moved: t('Autre salon', 'Different channel'), permissions: t('Permissions à vérifier', 'Check permissions'),
-        changed: t('À actualiser', 'Out of date') };
-      const types = { channel: t('Salon', 'Channel'), role: t('Rôle', 'Role'), panel: t('Panneau', 'Panel') };
+        changed: t('À actualiser', 'Out of date'), restricted: t('Accès incomplet', 'Missing access') };
+      const types = { channel: t('Salon', 'Channel'), role: t('Rôle', 'Role'), panel: t('Panneau', 'Panel'), access: t('Accès', 'Access') };
       const issues = checks.filter(c => !['ok','managers'].includes(c.status));
-      const row = c => `<div class="model-row"><span>${types[c.type]} · ${escape(c.name)}</span>
-        <span data-check="${checks.indexOf(c)}">${statuses[c.status]} ${c.repair ? button('repair', t('Republier', 'Republish')) :
+      const row = c => `<div class="model-row"><span>${types[c.type]} · ${escape(c.name)}${c.audience ? ' · ' + escape(c.audience) : ''}</span>
+        <span data-check="${checks.indexOf(c)}">${statuses[c.status]} ${c.type === 'access' ?
+          (c.target ? button('repair-access', t('Corriger l’accès', 'Fix access')) : t('· Vérifie les permissions dans Discord', '· Check permissions in Discord')) :
+          c.repair ? button('repair', t('Republier', 'Republish')) :
           c.key && c.status === 'missing' ? button('resolve', t('Corriger', 'Fix')) : ''}</span></div>`;
       utility(`<h3>${t('Vérification', 'Checks')} · ${checks.length - issues.length}/${checks.length}</h3>
         ${message ? `<p>${escape(message)}</p>` : ''}
@@ -473,6 +479,17 @@
             field.closest('label').classList.add('model-target');
           }
           return;
+        }
+        if (key === 'repair-access') {
+          const item = host.checks[control.closest('[data-check]').dataset.check];
+          const write = !['tickets', 'welcome', 'service'].includes(item.key);
+          const rights = write ? t('lecture de l’historique et envoi de messages', 'read history and send messages')
+            : t('lecture de l’historique', 'read history');
+          if (!confirm(t('Autoriser cet accès ?', 'Grant this access?') + '\n' +
+              item.name + ' · ' + item.audience + '\n' + rights)) return;
+          const result = await send(guildId, { operation: key, key: item.key, name: item.name, audience: item.audience,
+            target: item.target, channel: item.channel, confirmation: 'ACCESS' });
+          return showChecks(result.checks);
         }
         if (key === 'repair') {
           const item = host.checks[control.closest('[data-check]').dataset.check];
