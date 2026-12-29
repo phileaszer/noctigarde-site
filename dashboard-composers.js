@@ -171,6 +171,11 @@ window.NoctigardeComposers = (() => {
       planning.elements.capacity.closest('label').querySelector('span').insertAdjacentHTML('beforeend', helpTip(
         'Une réponse « Présent » réserve une place. Une réponse « Absent » la libère.'));
     }
+    bindReviews(root);
+    bindShiftStatus(root, state);
+  }
+
+  function bindReviews(root) {
     for (const form of root.querySelectorAll('[data-action-form="community-review-application"]')) {
       const field = form.elements.interviewAt;
       const update = () => {
@@ -184,6 +189,9 @@ window.NoctigardeComposers = (() => {
       field.addEventListener('input', update);
       NoctigardeI18n.bind(field, update);
     }
+  }
+
+  function bindShiftStatus(root, state) {
     const shifts = state.community?.planning?.shifts || [];
     root.querySelectorAll('[data-shift-row]').forEach((row, i) => {
       const shift = shifts[i];
@@ -208,5 +216,5 @@ window.NoctigardeComposers = (() => {
       for (const name of Object.keys(sessionStorage)) if (name.startsWith(prefix)) sessionStorage.removeItem(name);
     } catch {}
   });
-  return { bind, clear: form => handlers.get(form)?.clear(), save: form => handlers.get(form)?.save() };
+  return { bind, bindReviews, clear: form => handlers.get(form)?.clear(), save: form => handlers.get(form)?.save() };
 })();

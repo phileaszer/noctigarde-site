@@ -474,7 +474,9 @@ async function actionFormData(form, action) {
 
   if (action === 'community-review-application' && data.interviewAt) {
     const interviewAt = new Date(data.interviewAt);
-    if (!Number.isNaN(interviewAt.getTime())) data.interviewAt = interviewAt.toISOString();
+    const original = form.elements.interviewAt.dataset.original;
+    if (original && data.interviewAt === NoctigardePlanning.local(original)) data.interviewAt = original;
+    else if (!Number.isNaN(interviewAt.getTime())) data.interviewAt = interviewAt.toISOString();
   }
 
   if (action === 'custom-embed-create' || action === 'custom-embed-edit') {
@@ -5045,6 +5047,53 @@ function emptyPanel(message) {
   return `<p class="community-empty">${escapeHtml(message)}</p>`;
 }
 
+function renderApplicationRows(applications) {
+  return applications.map((item) => `
+    <article class="community-record" data-application-id="${escapeHtml(item.id)}">
+      <header><div><span>Candidature #${escapeHtml(item.id)}</span><strong>${escapeHtml(item.formTitle || 'Recrutement')}</strong></div>${statusBadge(communityStatusLabel(item.status), item.status === 'accepted')}</header>
+      <p>Membre <code>${escapeHtml(item.userId)}</code> · ${escapeHtml(formatAuditDate(item.submittedAt))}</p>
+      <details><summary>Lire les réponses</summary><div class="community-answer-list">${item.answers.map(answer => `<p><strong>${escapeHtml(answer.question)}</strong><span>${escapeHtml(answer.answer || 'Sans réponse')}</span></p>`).join('')}</div></details>
+      ${['accepted', 'rejected', 'withdrawn'].includes(item.status) ? '' : `<form data-action-form="community-review-application" class="operation-form-grid">
+        <input type="hidden" name="applicationId" value="${escapeHtml(item.id)}">
+        <input type="hidden" name="updatedAt" value="${escapeHtml(item.updatedAt || '')}">
+        <select name="status" required><option value="reviewing">Passer en lecture</option><option value="interview"${item.status === 'interview' ? ' selected' : ''}>Prévoir un entretien</option><option value="accepted">Accepter</option><option value="rejected">Refuser</option></select>
+        <input type="datetime-local" name="interviewAt" value="${NoctigardePlanning.local(item.interviewAt)}" data-original="${escapeHtml(item.interviewAt || '')}" aria-label="Date de l’entretien">
+        <textarea name="staffNote" maxlength="2000" placeholder="Réponse visible par la personne">${escapeHtml(item.staffNote || '')}</textarea>
+        <button class="button button-small" type="submit">Mettre à jour</button>
+      </form>`}
+    </article>`).join('');
+}
+
+async function loadMoreApplications(button) {
+  const recruitment = currentState.community.recruitment;
+  const offset = recruitment.nextOffset;
+  const guildId = selectedGuildId;
+  if (offset == null || button.disabled) return;
+  setLoading(button, true);
+  try {
+    const page = await api(`/api/guilds/${guildId}/applications?offset=${offset}`);
+    if (selectedGuildId !== guildId || !button.isConnected || currentState.community.recruitment !== recruitment) return;
+    const known = new Set(recruitment.applications.map(item => item.id));
+    const rows = page.applications.filter(item => !known.has(item.id));
+    const panel = button.closest('.community-recruitment');
+    const list = panel.querySelector('.community-applications-list');
+    const start = list.children.length;
+    list.insertAdjacentHTML('beforeend', renderApplicationRows(rows));
+    for (const article of Array.from(list.children).slice(start)) {
+      article.querySelectorAll('[data-action-form]').forEach(bindGuildActionForm);
+      NoctigardeComposers.bindReviews(article);
+    }
+    recruitment.applications.push(...rows);
+    recruitment.pending = page.pending;
+    recruitment.nextOffset = page.nextOffset;
+    panel.querySelector('[data-pending-applications]').textContent = page.pending;
+    if (page.nextOffset == null) button.remove();
+    list.children[start]?.querySelector('summary')?.focus();
+  } catch (error) {
+    if (button.isConnected) toast(dashboardErrorMessage(error), 'error');
+  } finally { setLoading(button, false); }
+}
+
 function renderCommunityPanel(state, roleOptions, channelOptions) {
   const community = state.community || {};
   const recruitmentSource = community.recruitment || {};
@@ -5062,19 +5111,8 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
   const suggestions = Array.isArray(community.suggestions) ? community.suggestions : [];
   const analytics = community.analytics || {};
   const themes = community.panelThemes || {};
-  const applicationRows = recruitment.applications.map((item) => `
-    <article class="community-record">
-      <header><div><span>Candidature #${escapeHtml(item.id)}</span><strong>${escapeHtml(item.formTitle || 'Recrutement')}</strong></div>${statusBadge(communityStatusLabel(item.status), item.status === 'accepted')}</header>
-      <p>Membre <code>${escapeHtml(item.userId)}</code> · ${escapeHtml(formatAuditDate(item.submittedAt))}</p>
-      <details><summary>Lire les réponses</summary><div class="community-answer-list">${item.answers.map(answer => `<p><strong>${escapeHtml(answer.question)}</strong><span>${escapeHtml(answer.answer || 'Sans réponse')}</span></p>`).join('')}</div></details>
-      ${['accepted', 'rejected', 'withdrawn'].includes(item.status) ? '' : `<form data-action-form="community-review-application" class="operation-form-grid">
-        <input type="hidden" name="applicationId" value="${escapeHtml(item.id)}">
-        <select name="status" required><option value="reviewing">Passer en lecture</option><option value="interview">Prévoir un entretien</option><option value="accepted">Accepter</option><option value="rejected">Refuser</option></select>
-        <input type="datetime-local" name="interviewAt" aria-label="Date de l’entretien">
-        <textarea name="staffNote" maxlength="2000" placeholder="Réponse visible par la personne"></textarea>
-        <button class="button button-small" type="submit">Mettre à jour</button>
-      </form>`}
-    </article>`).join('');
+  const applicationRows = renderApplicationRows(recruitment.applications);
+  const pending = recruitment.pending ?? recruitment.applications.filter(item => ['submitted', 'reviewing', 'interview'].includes(item.status)).length;
   const recruitmentFormRows = recruitment.forms.map((form) => {
     const reviewChannel = resolveChannel(state, form.reviewChannelId);
     const reviewChannelOptions = optionList(state.channels || [], form.reviewChannelId, 'Choisir un salon');
@@ -5169,7 +5207,7 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
   return `<section class="dashboard-panel community-suite-panel">
     <div class="panel-heading row-heading"><div><p class="eyebrow">Vie du serveur</p><h2>Équipe et communauté</h2><p class="muted">Recrutements, disponibilités, idées et suivi depuis un même bureau.</p></div><span class="status-badge is-ready">Actif</span></div>
     <section class="community-section community-recruitment">
-      <div class="community-section-heading"><div><span>Recrutements</span><h3>Campagnes et candidatures</h3></div><strong>${escapeHtml(recruitment.applications.filter(item => ['submitted', 'reviewing', 'interview'].includes(item.status)).length)} à traiter</strong></div>
+      <div class="community-section-heading"><div><span>Recrutements</span><h3>Campagnes et candidatures</h3></div><strong><span data-pending-applications>${escapeHtml(pending)}</span> <span data-pending-label>à traiter</span></strong></div>
       <div class="community-two-column${recruitment.forms.length === 0 ? ' is-empty' : ''}"><form data-action-form="community-create-recruitment-form" class="community-create-form">
         <label><span>Nom du recrutement</span><input name="title" maxlength="100" required placeholder="Ex. Recrutement modération"></label>
         <label><span>Présentation</span><textarea name="description" maxlength="1000" placeholder="Explique le rôle recherché"></textarea></label>
@@ -5182,6 +5220,7 @@ function renderCommunityPanel(state, roleOptions, channelOptions) {
         <button class="button" type="submit">Ouvrir le recrutement</button>
       </form><div class="community-record-list">${recruitmentFormRows || emptyPanel('Aucun recrutement créé.')}</div></div>
       <div class="community-record-list community-applications-list">${applicationRows || emptyPanel('Aucune candidature reçue.')}</div>
+      ${recruitment.nextOffset == null ? '' : '<button type="button" class="button button-ghost button-small" data-more-applications></button>'}
     </section>
     <section class="community-section community-planning">
       <div class="community-section-heading"><div><span>Planning</span><h3>Créneaux et disponibilités</h3></div><strong data-shift-totals></strong></div>
@@ -6546,6 +6585,17 @@ function attachDashboardHandlers() {
   });
 
   $$('[data-action-form]').forEach(bindGuildActionForm);
+  const moreApplications = $('[data-more-applications]');
+  if (moreApplications) {
+    NoctigardeI18n.bind(moreApplications, () => {
+      moreApplications.textContent = document.documentElement.lang === 'en' ? 'Show more applications' : 'Voir plus de candidatures';
+    });
+    moreApplications.onclick = () => loadMoreApplications(moreApplications);
+  }
+  const pendingLabel = $('[data-pending-label]');
+  if (pendingLabel) NoctigardeI18n.bind(pendingLabel, () => {
+    pendingLabel.textContent = document.documentElement.lang === 'en' ? 'pending' : 'à traiter';
+  });
 
   $$('[data-payroll-history-filter]').forEach((form) => {
     form.addEventListener('submit', (event) => {

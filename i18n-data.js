@@ -131,6 +131,7 @@
     'Console staff': 'Staff console',
     'Serveur ouvert': 'Current server',
     'à traiter': 'pending',
+    'Voir plus de candidatures': 'Show more applications',
     'créés en 30 jours': 'created in the last 30 days',
     'Synthèse Accueil': 'Overview: Home',
     'Sécurité Modération': 'Security: Moderation',

@@ -52,9 +52,12 @@
     content.append(heading);
 
     const schedule = element('p', 'public-planning-schedule');
-    schedule.append(`${fullDate.format(startsAt)} · ${english ? 'from' : 'de'} `);
+    const sameDay = startsAt.toDateString() === endsAt.toDateString();
+    schedule.append(fullDate.format(startsAt) + ' · ');
+    if (sameDay) schedule.append(english ? 'from ' : 'de ');
     schedule.append(element('time', '', time.format(startsAt)));
-    schedule.append(` ${english ? 'to' : 'à'} `);
+    if (sameDay) schedule.append(english ? ' to ' : ' à ');
+    else schedule.append(' → ' + fullDate.format(endsAt) + ' · ');
     schedule.append(element('time', '', time.format(endsAt)));
     content.append(schedule);
     if (item.description) {

@@ -136,7 +136,11 @@ window.NoctigardePlanning = (() => {
       const title = element('strong');
       title.textContent = person.name === person.id ? person.id : person.name + ' · ' + person.id;
       const rights = element('small');
-      NoctigardeI18n.bind(rights, () => { rights.textContent = person.permissions.map(key => t(...labels[key])).join(' · '); });
+      NoctigardeI18n.bind(rights, () => {
+        rights.textContent = person.expired ? t('Accès expiré après le départ du serveur', 'Access expired after leaving the server')
+          : person.unverified ? t('Présence sur le serveur non vérifiée', 'Server membership unverified')
+          : person.permissions.map(key => t(...labels[key])).join(' · ');
+      });
       identity.append(title, rights);
       const edit = button(labels.edit);
       edit.onclick = () => select(person);
@@ -262,5 +266,5 @@ window.NoctigardePlanning = (() => {
     }
   }
 
-  return { bindMember };
+  return { bindMember, local };
 })();
