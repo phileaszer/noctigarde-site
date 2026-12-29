@@ -1199,6 +1199,7 @@ Object.assign(en, {
     "30 derniers jours": "Last 30 days",
     "30 minutes avant": "30 minutes before",
     "Absence déclarée": "Declared absence",
+    "Absence annulée": "Cancelled absence",
     "Absences déclarées": "Declared absences",
     "Actions liées à …": "Actions for …",
     "Activer les notifications": "Enable notifications",

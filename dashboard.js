@@ -5071,7 +5071,9 @@ async function loadMoreApplications(button) {
   if (offset == null || button.disabled) return;
   setLoading(button, true);
   try {
-    const page = await api(`/api/guilds/${guildId}/applications?offset=${offset}`);
+    const ids = recruitment.remainingIds?.slice(0, 50);
+    const query = ids?.length ? 'ids=' + ids.join(',') : 'offset=' + offset;
+    const page = await api(`/api/guilds/${guildId}/applications?${query}`);
     if (selectedGuildId !== guildId || !button.isConnected || currentState.community.recruitment !== recruitment) return;
     const known = new Set(recruitment.applications.map(item => item.id));
     const rows = page.applications.filter(item => !known.has(item.id));
@@ -5085,9 +5087,12 @@ async function loadMoreApplications(button) {
     }
     recruitment.applications.push(...rows);
     recruitment.pending = page.pending;
-    recruitment.nextOffset = page.nextOffset;
+    if (ids?.length) {
+      recruitment.remainingIds.splice(0, ids.length);
+      recruitment.nextOffset = recruitment.remainingIds.length ? offset + ids.length : null;
+    } else recruitment.nextOffset = page.nextOffset;
     panel.querySelector('[data-pending-applications]').textContent = page.pending;
-    if (page.nextOffset == null) button.remove();
+    if (recruitment.nextOffset == null) button.remove();
     list.children[start]?.querySelector('summary')?.focus();
   } catch (error) {
     if (button.isConnected) toast(dashboardErrorMessage(error), 'error');
