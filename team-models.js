@@ -375,10 +375,11 @@
     async function showUndo(id) {
       undo = { id, ...await send(guildId, { operation: 'undo-preview', id }) };
       const types = { channel: '#', category: t('Catégorie', 'Category'), role: '@', draft: t('Brouillon', 'Draft'),
-        panel: t('Panneau', 'Panel'), restore: t('Panneau', 'Panel'), rename: t('Nom du salon', 'Channel name') };
+        panel: t('Panneau', 'Panel'), restore: t('Panneau', 'Panel'), rename: t('Nom du salon', 'Channel name'),
+        access: t('Accès', 'Access') };
       utility(`<h3>${t('Retour à : ', 'Restore: ')}${escape(undo.restore.join(' + ') || t('Sans modèle', 'No model'))}</h3>
         ${undo.items.map(item => `<div class="model-row"><span>${types[item.type]} ${escape(item.name)}</span><strong>
-          ${item.blocked ? t('Conservé', 'Kept') : ['restore', 'rename'].includes(item.type) ? t('Restauré', 'Restored') : t('Supprimé', 'Removed')}</strong></div>`).join('')}
+          ${item.blocked ? t('Conservé', 'Kept') : ['restore', 'rename', 'access'].includes(item.type) ? t('Restauré', 'Restored') : t('Supprimé', 'Removed')}</strong></div>`).join('')}
         <p>${t('Les messages des salons supprimés seront perdus. Les registres et les heures restent enregistrés.',
           'Messages in deleted channels will be lost. Records and shifts are retained.')}</p>
         <div class="model-actions">${button('history', t('Retour', 'Back'))}${button('undo', t('Confirmer l’annulation', 'Confirm rollback'))}</div>`);
