@@ -12733,6 +12733,27 @@ h3,
 .preview-message > div { display: flex; gap: 6px; flex-wrap: wrap; }
 .preview-message span { color: var(--text); background: var(--steel); border-radius: 4px; padding: 6px 9px; }
 .preview-message img { max-width: 100%; max-height: 140px; object-fit: contain; }
+.dashboard-body .automod-control-grid[hidden], .dashboard-body [data-scheduled-editor] [hidden], .member-matches:empty { display: none; }
+.member-matches {
+  display: grid;
+  min-width: 0;
+  max-height: 13rem;
+  overflow: auto;
+  color: var(--muted);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.member-matches button {
+  padding: .65rem;
+  text-align: left;
+  color: var(--text);
+  border: 0;
+  background: var(--steel);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.member-matches button:is(:hover, :focus-visible) { box-shadow: inset 3px 0 var(--cyan); }
+.toast-error .button { display: block; margin-top: .55rem; }
 .dashboard-body .draft-status button {
   width: auto; min-height: 32px; border: 0; background: none;
   color: var(--muted); text-decoration: underline; font: inherit; cursor: pointer;

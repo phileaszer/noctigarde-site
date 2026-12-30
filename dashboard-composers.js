@@ -153,7 +153,56 @@ window.NoctigardeComposers = (() => {
     handlers.set(form, { clear, save });
   }
 
+  function panelPreview(form, state) {
+    const details = node('details', '');
+    details.className = 'composer-preview';
+    details.dataset.i18nIgnore = 'true';
+    const summary = node('summary', '');
+    const output = node('div', '');
+    output.setAttribute('aria-live', 'polite');
+    details.append(summary, output);
+    form.querySelector('button[type=submit]').before(details);
+    let version = 0;
+    async function update() {
+      const request = ++version;
+      if (!details.open) return;
+      const channel = form.elements.channelId;
+      const params = new URLSearchParams(new FormData(form));
+      params.set('kind', form.elements.panelMode ? 'tickets' : 'service');
+      params.set('mode', form.elements.panelMode?.value || '');
+      output.textContent = t('Chargement…', 'Loading…');
+      try {
+        const { embed, buttons } = await api('/api/guilds/' + state.guild.id + '/panel-preview?' + params);
+        if (!form.isConnected || version !== request) return;
+        const card = node('div', '');
+        card.className = 'preview-message';
+        if (Number.isInteger(embed.color)) card.style.borderInlineStartColor = '#' + embed.color.toString(16).padStart(6, '0');
+        card.append(node('strong', embed.title), node('p', embed.description));
+        for (const field of embed.fields || []) card.append(node('small', field.name), node('p', field.value));
+        if (embed.image?.url?.startsWith('https://')) {
+          const image = new Image();
+          image.alt = '';
+          image.referrerPolicy = 'no-referrer';
+          image.src = embed.image.url;
+          card.append(image);
+        }
+        const row = node('div', '');
+        for (const button of buttons) row.append(node('span', button));
+        card.append(row);
+        output.replaceChildren(node('small', channel.value ? '#' + channel.selectedOptions[0].textContent : t('Salon à choisir', 'Choose a channel')), card);
+      } catch (error) {
+        if (version === request) output.textContent = dashboardErrorMessage(error);
+      }
+    }
+    details.ontoggle = update;
+    form.addEventListener('change', update);
+    NoctigardeI18n.bind(summary, () => { summary.textContent = t('Aperçu Discord', 'Discord preview'); });
+  }
+
   function bind(root, state) {
+    for (const form of root.querySelectorAll('[data-action-form="publish-service-panel"],[data-action-form="publish-dossier-panel"]')) {
+      panelPreview(form, state);
+    }
     for (const [action, fields] of Object.entries(allowed)) {
       const form = root.querySelector('[data-action-form="' + action + '"]');
       if (form && !handlers.has(form)) attach(form, state, fields);

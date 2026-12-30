@@ -106,7 +106,7 @@ window.NoctigardeComfort = (() => {
   const dirty = new Set();
   function track(root) {
     dirty.clear();
-    for (const form of root.querySelectorAll('form[data-action-form^="set-"],form[data-action-form^="edit-"],form[data-action-form="community-save-panel-theme"]')) {
+    for (const form of root.querySelectorAll('form[data-action-form^="set-"],form[data-action-form^="edit-"],form[data-action-form="community-save-panel-theme"],form[data-scheduled-editor],form[data-action-form="custom-embed-edit"],form[data-action-form="create-dossier-type"],form[data-action-form="community-recruitment-review-channel"]')) {
       const serialized = () => JSON.stringify([...new FormData(form).entries()]);
       const initial = serialized();
       const change = () => serialized() === initial ? dirty.delete(form) : dirty.add(form);
@@ -123,7 +123,7 @@ window.NoctigardeComfort = (() => {
     event.returnValue = true;
   });
   function guard(event) {
-    if (event.type === 'click' && !event.target.closest('[data-dashboard-tab],[data-select-guild],[data-workspace-search-type],[data-ticket-inbox],[data-restore-config]')) return;
+    if (event.type === 'click' && !event.target.closest('[data-dashboard-tab],[data-select-guild],[data-workspace-search-type],[data-ticket-inbox],[data-restore-config],[data-audit-reset],[data-moderation-reset],[data-dossier-reset],[data-home-customize],.draft-status button')) return;
     if (event.type === 'submit' && !event.target.closest('[data-dashboard-main]')) return;
     if (!unsaved(event.target)) return;
     if (!confirm(t('Des réglages ne sont pas enregistrés. Continuer sans les enregistrer ?', 'There are unsaved settings. Discard changes?'))) {

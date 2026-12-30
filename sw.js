@@ -56,7 +56,7 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (!/\.(?:js|css|webmanifest|png|webp|svg|woff2?)$/.test(url.pathname)) return;
-  const dashboardScript = /\/dashboard(?:-tools|-interactions)?\.js$/.test(url.pathname);
+  const dashboardScript = /\/dashboard(?:-tools|-interactions|-workflows)?\.js$/.test(url.pathname);
   const immutable = url.search === version && build !== 'dev';
   event.respondWith(serve(request, immutable || (!dashboardScript && url.pathname.includes('/assets/')), false));
 });

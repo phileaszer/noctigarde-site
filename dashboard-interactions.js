@@ -41,7 +41,9 @@ async function openDashboardSearchResult(type, id) {
     planning: ['community', 'planning'], reports: ['operations', 'reports'], 'audit-log': ['audit', 'journal'],
     payroll: ['service', 'payroll'], drafts: ['operations', 'announcements'], alerts: ['operations', 'alerts'],
     recruitment: ['community', 'recruitment'], suggestions: ['community', 'suggestions'], analytics: ['community', 'analytics'],
-    diagnostics: ['moderation', 'automod']
+    diagnostics: ['moderation', 'automod'], 'ticket-panel': ['dossiers', 'settings'],
+    'service-panel': ['configuration', 'general'], 'salary-rate': ['service', 'payroll'],
+    'new-post': ['embeds', 'create'], 'log-channel': ['configuration', 'base']
   };
   if (type === 'setting' && id === 'security') {
     $('[data-open-workspace-tools]')?.click();
@@ -58,6 +60,18 @@ async function openDashboardSearchResult(type, id) {
   if (type === 'member') selectedUserProfile = null;
   renderDashboard();
   if (type === 'setting') {
+    const forms = { 'ticket-panel': 'publish-dossier-panel', 'service-panel': 'publish-service-panel',
+      'salary-rate': 'set-payroll-settings', 'new-post': 'custom-embed-create', 'log-channel': 'set-log-channel',
+      recruitment: 'community-create-recruitment-form', planning: 'community-create-shift' };
+    const field = Object.hasOwn(forms, id) && document.querySelector('[data-action-form="' + forms[id] + '"] :is(select,input:not([type=hidden]),textarea)');
+    if (field) {
+      for (let parent = field.parentElement; parent; parent = parent.parentElement) {
+        if (parent.matches('details')) parent.open = true;
+      }
+      field.focus();
+      field.scrollIntoView({ block: 'center' });
+      return;
+    }
     const heading = id === 'diagnostics' && $('[data-permissions-heading]');
     (heading || $('.dashboard-subtab.is-active'))?.focus();
     return;

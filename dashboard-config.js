@@ -297,7 +297,7 @@ const DASHBOARD_TABS = [
 ];
 
 const COMMUNITY_HELP_ITEMS = [
-  ['Installation', 'Configurer Noctigarde', 'Choisis la langue, le rôle de service, le salon des registres et les rôles staff.'],
+  ['Installation', 'Configurer Noctigarde', 'Choisis la langue et le salon de logs.'],
   ['Service', 'Publier le panneau', 'Dans Configuration, ouvre Panneaux Discord puis choisis le salon du bureau de service.'],
   ['Tickets', 'Recevoir les demandes', 'Configure les responsables par type, puis publie le bureau d’accueil dans un salon public.'],
   ['Modération', 'Protéger le serveur', 'Vérifie d’abord le diagnostic des permissions, puis active seulement les règles utiles.'],
@@ -310,16 +310,16 @@ const COMMUNITY_HELP_ITEMS = [
 const DASHBOARD_SUBTABS = {
   overview: [],
   configuration: [
-    { id: 'base', label: 'Premiers pas', description: 'Langue, rôle de service, logs et staff', selectors: ['.setup-assistant', '.setup-heading'] },
+    { id: 'base', label: 'Premiers pas', description: 'Langue et salon de logs', selectors: ['.setup-assistant', '.setup-heading'] },
     { id: 'general', label: 'Panneaux Discord', description: 'Service et statut', selectors: ['.config-hub-grid'] },
     { id: 'updates', label: 'Nouveautés', description: 'Livraison des annonces officielles', selectors: ['.config-updates-card', '.official-update-history'] },
     { id: 'access', label: 'Réparation', description: 'Références Discord', selectors: ['.repair-center-panel'] },
     { id: 'privacy', label: 'Données', description: 'Conservation, export et suppression', selectors: ['.privacy-center-panel'] }
   ],
   service: [
-    { id: 'attendance', label: 'Présences', description: 'Agents actifs et registres', selectors: ['.service-overview-panel'] },
-    { id: 'payroll', label: 'Salaires', description: 'Semaine, versements et archives', selectors: ['.payroll-panel'] },
-    { id: 'actions', label: 'Actions', description: 'Ouverture, clôture et synchronisation', selectors: ['.service-actions-panel'] }
+    { id: 'attendance', label: 'Présences', selectors: ['.service-overview-panel', '.service-actions-panel'] },
+    { id: 'payroll', label: 'Salaires', selectors: ['.payroll-panel:not(.premium-view-panel)'] },
+    { id: 'settings', label: 'Réglages', selectors: ['.payroll-panel.premium-view-panel'] }
   ],
   dossiers: [
     { id: 'registry', label: 'Boîte de réception', description: 'Tickets de l’équipe', selectors: ['.dossier-list-card'] },
@@ -327,23 +327,22 @@ const DASHBOARD_SUBTABS = {
   ],
   moderation: [
     { id: 'automod', label: 'Protection', description: 'Permissions, arrivée et auto-modération', selectors: ['.diagnostics-panel', '.moderation-note', '.automod-card'] },
-    { id: 'sanctions', label: 'Sanctions', description: 'Mesures et registre disciplinaire', selectors: ['[data-action-form="warn"]', '[data-action-form="timeout"]', '[data-action-form="untimeout"]', '[data-action-form="kick"]', '[data-action-form="ban"]', '[data-action-form="tempban"]', '[data-action-form="unban"]', '[data-action-form="edit-case"]', '[data-action-form="delete-case"]', '[data-action-form="unwarn"]', '.moderation-cases-note'] },
+    { id: 'sanctions', label: 'Sanctions', selectors: ['.member-actions', '.moderation-cases-note'] },
     { id: 'channels', label: 'Salons', description: 'Nettoyage, verrouillage et archives', selectors: ['[data-action-form="purge"]', '[data-action-form="lock"]', '[data-action-form="unlock"]', '[data-action-form="slowmode"]', '.purge-archive-history'] },
     { id: 'critical', label: 'Actions critiques', description: 'Remise à zéro et validations', selectors: ['[data-action-form="reset-guild"]', '#moderation-tools > .maintenance-file-list'] }
   ],
   embeds: [
-    { id: 'create', label: 'Créer', description: 'Nouvelle annonce Noctigarde', selectors: ['[data-action-form="custom-embed-create"]'] },
-    { id: 'edit', label: 'Modifier', description: 'Texte, couleur et médias', selectors: ['[data-action-form="custom-embed-edit"]'] },
-    { id: 'manage', label: 'Gérer', description: 'Liste et suppression', selectors: ['[data-action-form="custom-embed-delete"]', '.announcements-panel .inline-form'] }
+    { id: 'create', label: 'Éditeur', selectors: ['.studio-editor'] },
+    { id: 'manage', label: 'Mes annonces', selectors: ['.studio-history'] }
   ],
   audit: [
     { id: 'journal', label: 'Journal', description: 'Filtres et actions enregistrées', selectors: ['.audit-overview', '[data-audit-filter]', '.audit-scope-note', '.audit-table-shell'] },
-    { id: 'member', label: 'Recherche membre', description: 'Historique consolidé par ID', selectors: ['.global-lookup-panel'] }
+    { id: 'member', label: 'Recherche membre', description: 'Pseudo ou ID Discord', selectors: ['.global-lookup-panel'] }
   ],
   operations: [
     { id: 'alerts', label: 'Notifications', description: 'Points qui demandent une action', selectors: ['.operations-panel > .notification-center'] },
     { id: 'reports', label: 'Rapports', description: 'Exports et envois automatiques', selectors: ['[data-operation-section="reports"]'] },
-    { id: 'announcements', label: 'Programmation', description: 'Brouillons et annonces planifiées', selectors: ['[data-operation-section="announcements"]'] },
+    { id: 'announcements', label: 'Annonces', description: 'Programmation et validation', selectors: ['[data-operation-section="announcements"]'] },
     { id: 'testing', label: 'Essais', description: 'Simulations et validation Noctigarde', selectors: ['[data-operation-section="testing"]'] }
   ],
   community: [

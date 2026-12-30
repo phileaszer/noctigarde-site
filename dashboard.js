@@ -988,7 +988,7 @@ function dashboardResolutionItems(state) {
   }
 
   (state.diagnostics?.checks || [])
-    .filter((check) => !check.ok && !coveredChecks.has(check.id))
+    .filter((check) => !check.ok && !check.optional && !coveredChecks.has(check.id))
     .forEach((check) => addResolutionItem(items, {
       area: DIAGNOSTIC_AREAS[check.id] || 'Permissions',
       title: diagnosticLabelText(check),
@@ -1150,7 +1150,7 @@ function globalLookupPanel(state) {
         <div>
           <p class="eyebrow">Recherche par ID</p>
           <h2>Retrouver une personne dans l’historique</h2>
-          <p class="muted">Entre un ID Discord pour ouvrir la fiche liée à cette personne : heures, sanctions, tickets, salaire et dernières actions.</p>
+          <p class="muted">Recherche un membre par pseudo ou ID Discord.</p>
         </div>
         <span class="status-badge is-site">Historique serveur</span>
       </div>
@@ -1596,7 +1596,7 @@ function leaderboardChart(items = [], emptyText = 'Aucune donnée à afficher.')
 }
 
 function activeServicesPanel(state) {
-  const services = (state.activeServices || []).slice(0, 8);
+  const services = state.activeServices || [];
 
   if (services.length === 0) {
     return `
@@ -1611,9 +1611,12 @@ function activeServicesPanel(state) {
     <div class="active-service-grid">
       ${services.map((service) => `
         <article>
-          <span>Agent</span>
-          <strong>${escapeHtml(service.userId)}</strong>
+          ${memberChip(state, service.userId)}
           <small>${escapeHtml(service.durationLabel)}</small>
+          ${state.viewerAccess?.canManageGuild ? `<form data-action-form="end-service" data-confirm-message="Terminer le service de cet agent ?">
+            <input type="hidden" name="userId" value="${escapeHtml(service.userId)}">
+            <button type="submit" class="button button-ghost button-small">Terminer le service</button>
+          </form>` : ''}
         </article>
       `).join('')}
     </div>
@@ -2257,11 +2260,10 @@ function renderFreeServicePanel(state) {
           <input name="userId" placeholder="ID du membre" required>
           <button class="button" type="submit">Prendre poste</button>
         </form>
-        <form data-action-form="end-service">
-          ${labelHelp('Fermer le service d’un agent', 'Arrête le service en cours d’un membre, calcule la durée et ajoute ce temps à son registre.')}
+        ${state.activeServices?.length >= 20 ? `<form data-action-form="end-service" data-confirm-message="Terminer le service de cet agent ?">
           <input name="userId" placeholder="ID du membre" required>
-          <button class="button" type="submit">Fin de poste</button>
-        </form>
+          <button type="submit" class="button">Fin de poste</button>
+        </form>` : ''}
         <form data-action-form="reset-user">
           ${labelHelp('Remise à zéro individuelle', 'Remet à zéro les heures d’une seule personne avec son ID, même si elle a quitté le serveur.')}
           <input name="userId" placeholder="ID, même si la personne est partie" required>
@@ -3194,7 +3196,7 @@ function permissionDiagnosticsPanel(state) {
         ${diagnostics.checks.map((check) => `
           <div class="diagnostic-check ${check.ok ? 'is-ready' : 'is-warning'}" tabindex="-1" data-check-id="${escapeHtml(check.id)}">
             <span>${escapeHtml(diagnosticLabelText(check))}</span>
-            <strong>${escapeHtml(check.value)}</strong>
+            <strong>${check.optional && !check.ok ? 'Facultatif' : escapeHtml(check.value)}</strong>
             ${check.ok ? '' : `<small>${escapeHtml(diagnosticFixText(check))}</small>`}
           </div>
         `).join('')}
@@ -3712,7 +3714,7 @@ function renderFreeModerationPanel(state, channelOptions, autoRoleOptions) {
           <button class="button" type="submit">Expulser</button>
         </form>
         <form data-action-form="ban">
-          ${labelHelp('Bannir par ID', 'Bannit un utilisateur avec son ID, même s’il n’est plus présent.')}
+          ${labelHelp('Bannir', 'Utilise son ID si le membre a quitté le serveur.')}
           <input name="userId" placeholder="ID, même hors serveur" required>
           <input name="reason" placeholder="Raison">
           <input name="deleteDays" type="number" min="0" max="7" placeholder="Jours messages">
@@ -3935,7 +3937,7 @@ function profilePayrollSummary(payroll) {
 
 function userProfilePanel(profile) {
   if (!profile) {
-    return '<p class="muted">Entre un ID Discord pour voir les heures, sanctions, tickets, salaire et actions liées à cette personne.</p>';
+    return '';
   }
 
   const sessions = profile.service?.sessions || [];
@@ -5326,7 +5328,6 @@ function renderDashboardNavItem(tab) {
       <span class="dashboard-nav-kicker">${escapeHtml(tab.eyebrow)}</span>
       <span class="dashboard-nav-copy">
         <strong>${escapeHtml(tab.label)}</strong>
-        <small>${escapeHtml(tab.description)}</small>
       </span>
     </button>`;
 }
@@ -5464,6 +5465,7 @@ function renderDashboard() {
     </div>
   `;
 
+  bindDashboardWorkflows(main, state);
   applyDashboardSubtabs(main);
   attachDashboardHandlers();
   NoctigardePersonal.bind(main, state, defaultHomeTasks(state));
@@ -5499,6 +5501,8 @@ async function refreshGuildState() {
   currentSiteAccess = currentState.siteAccess || currentSiteAccess;
   canViewCreatorOverview = Boolean(canViewCreatorOverview || currentState.creator?.canViewCreatorOverview || currentState.creator?.canViewPremiumOverview);
   const view = dashboardHydrating && (NoctigardeComfort.linkedView(id) || savedDashboardView());
+  if (view?.tab === 'service' && view.subtab === 'actions') view.subtab = 'attendance';
+  if (view?.tab === 'embeds' && view.subtab === 'edit') view.subtab = 'manage';
   if (view?.tab === 'setup' || (view?.tab === 'configuration' && ['channels', 'profile'].includes(view.subtab))) {
     view.tab = 'configuration';
     view.subtab = 'base';
@@ -6154,7 +6158,9 @@ async function runAction(action, data, button = null) {
     toast(payload.message || 'Action terminée.', payload.warning ? 'warning' : 'success');
     if (payload.changeId) NoctigardeComfort.undo(payload.changeId, guildId);
   } catch (error) {
+    if (selectedGuildId !== guildId) return;
     toast(dashboardErrorMessage(error), 'error');
+    suggestActionFix(error, guildId);
   } finally {
     setLoading(button, false);
   }

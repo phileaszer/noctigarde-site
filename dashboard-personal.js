@@ -12,6 +12,8 @@ window.NoctigardePersonal = (() => {
       if (!saved.configuration && saved.setup && saved.setup !== 'hidden') saved.configuration = 'base';
       if (['channels', 'profile'].includes(saved.configuration)) saved.configuration = 'base';
       delete saved.setup;
+      if (saved.service === 'actions') saved.service = 'attendance';
+      if (saved.embeds === 'edit') saved.embeds = 'manage';
       return saved;
     }
     catch { return {}; }
@@ -48,7 +50,13 @@ window.NoctigardePersonal = (() => {
       }
     }
     const order = tasks.map(([id]) => id);
-    items.sort(([a], [b]) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    // Keep an explicit home layout stable. Otherwise put current work before idle tools.
+    const priority = Object.keys(settings).length ? {} : {
+      dossiers: Number(state.dossiers?.openCount) > 0 ? 2 : 0,
+      community: state.community?.planning?.shifts?.some(s => s.status === 'scheduled' && Date.parse(s.endsAt) > Date.now()) ? 1 : 0,
+      service: Number(state.summary?.activeCount) > 0 || Number(state.payroll?.totals?.unpaidCount) > 0 ? 1 : 0
+    };
+    items.sort(([a], [b]) => (priority[b] || 0) - (priority[a] || 0) || (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     return items;
   }
 
