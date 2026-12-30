@@ -1405,6 +1405,7 @@ Object.assign(en, {
     "Chargement du planning…": "Loading schedule…",
     "Connexion au planning…": "Connecting to schedule…",
     "Filtres du planning": "Schedule filters",
+    "Serveur inaccessible. Vérifie ton compte Discord et tes permissions.": "Server unavailable. Check your Discord account and permissions.",
     "Les événements vont apparaître ici.": "Events will appear here.",
     "Passés": "Past",
     "Planning en ligne": "Online schedule",
