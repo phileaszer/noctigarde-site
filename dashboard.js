@@ -56,8 +56,7 @@ const {
 } = window.NoctigardeDashboardConfig || {};
 
 
-const publicDashboardHost = window.location.pathname.endsWith('/dashboard.html')
-  || window.location.hostname.endsWith('github.io');
+const publicDashboardHost = window.location.hostname.endsWith('github.io');
 
 function lastGuildStorageKey() {
   return `${LAST_GUILD_STORAGE_KEY}:${currentUser.id}`;
@@ -170,6 +169,7 @@ function removeCachedGuildPreview(userId, guildId) {
 }
 
 function showCachedDashboardPreview() {
+  if (new URLSearchParams(location.search).has('guild')) return false;
   const guildId = savedDashboardView()?.guildId || readStoredLastGuildId();
 
   if (!currentUser?.id || !guildId) {
@@ -226,8 +226,7 @@ function forgetLastGuildId(guildId = null) {
 
 function getRestorableGuildIds() {
   const queryGuildId = new URLSearchParams(window.location.search).get('guild');
-  const candidates = [
-    /^\d{17,20}$/.test(String(queryGuildId || '')) ? queryGuildId : null,
+  const candidates = queryGuildId !== null ? [queryGuildId] : [
     savedDashboardView()?.guildId,
     readStoredLastGuildId(),
     currentSettings?.lastGuildId
@@ -756,6 +755,7 @@ function renderGuilds() {
       ${guild.installed
         ? `<span class="guild-card-ready">${guild.id === selectedGuildId ? 'Ouvert' : 'Gérer'}</span>`
         : `<a class="button button-small guild-authorize-button" href="${escapeHtml(safeExternalUrl(guild.inviteUrl, ['discord.com']) || '#')}" target="_blank" rel="noopener">Autoriser</a>`}
+      ${NoctigardeServers.form(guild)}
     </article>
   `).join('');
 }
@@ -815,9 +815,7 @@ function dashboardConfigStatus(state) {
     alerts.push('Choisis la langue du serveur pour que Noctigarde réponde correctement.');
   }
 
-  if (!state.config.serviceRoleId) {
-    alerts.push('Configure le rôle de service avant de publier le panneau.');
-  } else if (!serviceRole) {
+  if (state.config.serviceRoleId && !serviceRole) {
     alerts.push('Le rôle de service configuré n’existe plus sur Discord.');
   }
 
@@ -825,10 +823,6 @@ function dashboardConfigStatus(state) {
     alerts.push('Configure un salon de logs pour suivre les prises de service et les actions importantes.');
   } else if (!logChannel) {
     alerts.push('Le salon de logs configuré n’existe plus ou n’est plus textuel.');
-  }
-
-  if (allowedRoles.length === 0) {
-    alerts.push('Ajoute au moins un rôle autorisé pour déléguer la gestion de Noctigarde au staff.');
   }
 
   return {
@@ -840,12 +834,7 @@ function dashboardConfigStatus(state) {
     allowedRoles,
     alerts,
     ready: alerts.length === 0,
-    completedSteps: [
-      Boolean(state.config.language),
-      Boolean(serviceRole),
-      Boolean(logChannel),
-      allowedRoles.length > 0
-    ].filter(Boolean).length
+    completedSteps: Number(Boolean(state.config.language)) + Number(Boolean(logChannel))
   };
 }
 
@@ -934,13 +923,6 @@ function dashboardResolutionItems(state) {
 
   if (!state.config.serviceRoleId) {
     coveredChecks.add('serviceRole');
-    addResolutionItem(items, {
-      area: 'Service',
-      title: 'Configurer le rôle de service',
-      field: 'set-service-role',
-      detail: 'Choisis le rôle ajouté quand un membre prend son service.',
-      tab: 'configuration'
-    });
   } else if (!status.serviceRole) {
     coveredChecks.add('serviceRole');
     addResolutionItem(items, {
@@ -1001,16 +983,6 @@ function dashboardResolutionItems(state) {
       title: 'Remplacer le salon des nouveautés',
       field: 'set-updates-channel',
       detail: 'Le salon enregistré n’est plus accessible. Choisis un salon textuel valide.',
-      tab: 'configuration'
-    });
-  }
-
-  if (status.allowedRoles.length === 0) {
-    addResolutionItem(items, {
-      area: 'Configuration',
-      title: 'Ajouter les rôles autorisés',
-      field: 'add-command-role',
-      detail: 'Ajoute les rôles staff qui peuvent gérer Noctigarde sans passer par toi.',
       tab: 'configuration'
     });
   }
@@ -1111,7 +1083,7 @@ function todayOverviewCards(state) {
   const cards = [
     {
       eyebrow: 'Configuration',
-      value: status.ready ? 'Prête' : `${status.completedSteps}/4`,
+      value: status.ready ? 'Prête' : `${status.completedSteps}/2`,
       detail: status.ready ? 'Les bases sont en place.' : 'L’assistant indique ce qui manque.',
       ready: status.ready
     },
@@ -1303,32 +1275,25 @@ function renderServerHome(state) {
   </section>`;
 }
 
-function setupStep({ index, title, description, done, current, content }) {
+function setupStep({ index, title, description, done, current, content, optional = false }) {
+  const collapsible = done || optional;
   return `
-    <article class="setup-step ${done ? 'is-done' : 'is-pending'}">
+    <article class="setup-step ${done ? 'is-done' : optional ? 'is-optional' : 'is-pending'}">
       <div class="setup-step-heading">
-        <span class="setup-index">${index}</span>
+        ${optional ? '' : `<span class="setup-index">${index}</span>`}
         <div>
           <h3>${escapeHtml(title)}</h3>
-          <p>${escapeHtml(description)}</p>
-          ${done ? `<small>${escapeHtml(current)}</small>` : ''}
+          ${done ? `<small>${escapeHtml(current)}</small>` : `<p>${escapeHtml(description)}</p>`}
         </div>
-        <strong>${done ? 'Prêt' : 'À configurer'}</strong>
+        <strong>${done ? 'Prêt' : optional ? 'Facultatif' : 'À configurer'}</strong>
       </div>
-      ${done ? `<details class="workflow-details"><summary>Modifier</summary>${content}</details>` : content}
+      ${collapsible ? `<details class="workflow-details"><summary>${done ? 'Modifier' : 'Configurer'}</summary>${content}</details>` : content}
     </article>
   `;
 }
 
 function renderSetupAssistant(state, roleOptions, commandRoleOptions, channelOptions) {
   const status = dashboardConfigStatus(state);
-  const languageLabel = state.config.language === 'en' ? 'English' : 'Français';
-  const serviceRoleLabel = status.serviceRole ? `@${status.serviceRole.name}` : 'Aucun rôle choisi';
-  const logChannelLabel = status.logChannel ? `#${status.logChannel.name}` : 'Aucun salon choisi';
-  const commandRolesLabel = status.allowedRoles.length > 0
-    ? status.allowedRoles.map((role) => `@${role.name}`).join(', ')
-    : 'Aucun rôle staff autorisé';
-
   return `
     <section class="setup-assistant">
       <div class="setup-steps">
@@ -1337,56 +1302,55 @@ function renderSetupAssistant(state, roleOptions, commandRoleOptions, channelOpt
           title: 'Choisir la langue',
           description: 'Définit la langue utilisée par Noctigarde sur ce serveur.',
           done: Boolean(state.config.language),
-          current: `Actuel : ${languageLabel}`,
+          current: state.config.language === 'en' ? 'English' : 'Français',
           content: `
             <form data-action-form="set-language">
-              <select name="language">
+              <select name="language" aria-label="Choisir la langue">
                 <option value="fr"${state.config.language === 'fr' ? ' selected' : ''}>Français</option>
                 <option value="en"${state.config.language === 'en' ? ' selected' : ''}>English</option>
               </select>
               <button class="button" type="submit">Valider la langue</button>
-            </form>
-          `
+            </form>`
         })}
         ${setupStep({
           index: '02',
+          title: 'Choisir le salon de logs',
+          description: 'Choisis un salon privé réservé au staff pour suivre les actions du serveur.',
+          done: Boolean(status.logChannel),
+          current: '#' + status.logChannel?.name,
+          content: `
+            <form data-action-form="set-log-channel">
+              <select required name="channelId" aria-label="Choisir le salon de logs">${channelOptions}</select>
+              <button class="button" type="submit">Configurer les logs</button>
+            </form>`
+        })}
+      </div>
+      <h3 class="setup-options-title">Selon tes besoins</h3>
+      <div class="setup-steps setup-options">
+        ${setupStep({
+          optional: true,
           title: 'Choisir le rôle de service',
           description: 'Ce rôle sera ajouté quand un membre prend son service, puis retiré à la fin.',
           done: Boolean(status.serviceRole),
-          current: `Actuel : ${serviceRoleLabel}`,
+          current: '@' + status.serviceRole?.name,
           content: `
             <form data-action-form="set-service-role">
-              <select name="roleId">${roleOptions}</select>
+              <select required name="roleId" aria-label="Choisir le rôle de service">${roleOptions}</select>
               <button class="button" type="submit">Configurer le rôle</button>
-            </form>
-          `
+            </form>`
         })}
         ${setupStep({
-          index: '03',
-          title: 'Choisir le salon de logs',
-          description: 'Noctigarde y publiera les prises de service, fins de service et actions importantes.',
-          done: Boolean(status.logChannel),
-          current: `Actuel : ${logChannelLabel}`,
-          content: `
-            <form data-action-form="set-log-channel">
-              <select name="channelId">${channelOptions}</select>
-              <button class="button" type="submit">Configurer les logs</button>
-            </form>
-          `
-        })}
-        ${setupStep({
-          index: '04',
+          optional: true,
           title: 'Ajouter les rôles autorisés',
           description: 'Ces rôles pourront gérer Noctigarde depuis Discord et depuis le dashboard.',
           done: status.allowedRoles.length > 0,
-          current: `Actuel : ${commandRolesLabel}`,
+          current: status.allowedRoles.map(role => '@' + role.name).join(', '),
           content: `
             ${status.allowedRoles.length ? `<div class="role-chip-row">${commandRoleList(state)}</div>` : ''}
             <form data-action-form="add-command-role">
-              <select name="roleId">${commandRoleOptions}</select>
+              <select required name="roleId" aria-label="Ajouter les rôles autorisés">${commandRoleOptions}</select>
               <button class="button" type="submit">Autoriser ce rôle</button>
-            </form>
-          `
+            </form>`
         })}
       </div>
     </section>
@@ -1483,8 +1447,8 @@ function renderConfigurationHub(state, channelOptions, statusChannelOptions, upd
     <section class="dashboard-panel config-hub" id="configuration">
       <div class="panel-heading row-heading">
         <div class="setup-heading split-actions">
-          <h2>Configurer Noctigarde en 4 étapes</h2>
-          <span class="setup-progress">${status.completedSteps}/4</span>
+          <h2>Premiers pas</h2>
+          <span class="setup-progress">${status.completedSteps}/2</span>
         </div>
         <button class="button button-small button-ghost" type="button" data-dashboard-tab="operations" data-open-subtab="testing" data-open-validation>Ouvrir le contrôle</button>
       </div>
@@ -4928,7 +4892,9 @@ function creatorStaffManagePanel(overview) {
 }
 
 function founderGuildInventoryPanel() {
-  const installedGuilds = guilds
+  const manageable = new Set(guilds.filter(g => g.installed).map(g => g.id));
+  const inventory = creatorOverview?.access?.isFounder ? creatorOverview.guilds : null;
+  const installedGuilds = (inventory || guilds)
     .filter((guild) => guild.installed)
     .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
 
@@ -4966,7 +4932,7 @@ function founderGuildInventoryPanel() {
                       </span>
                     </td>
                     <td>${statusBadge('Noctigarde actif', true)}</td>
-                    <td><button class="button button-small button-ghost" type="button" data-select-guild="${escapeHtml(guild.id)}" ${selected ? 'disabled' : ''}>${selected ? 'Serveur ouvert' : 'Ouvrir'}</button></td>
+                    <td>${manageable.has(guild.id) ? `<button class="button button-small button-ghost" type="button" data-select-guild="${escapeHtml(guild.id)}" ${selected ? 'disabled' : ''}>${selected ? 'Serveur ouvert' : 'Ouvrir'}</button>` : 'Lecture seule'}</td>
                   </tr>`;
               }).join('')}
             </tbody>
@@ -5010,6 +4976,7 @@ function renderFounderPanel() {
         </article>
       </div>
       ${founderGuildInventoryPanel()}
+      ${NoctigardeServers.history(overview)}
       ${founderSecurityPanel(overview)}
       ${criticalActionsPanel(overview)}
       ${founderOfficialUpdatePanel(overview)}
@@ -6823,6 +6790,13 @@ function showLoadRetry(retry) {
 }
 
 async function bootstrap() {
+  if (['noctigarde.fr', 'www.noctigarde.fr'].includes(location.hostname)) {
+    location.replace('https://dashboard.noctigarde.fr/dashboard' + location.search + location.hash);
+    return;
+  }
+  if (location.pathname === '/dashboard.html') {
+    history.replaceState(history.state, '', '/dashboard' + location.search + location.hash);
+  }
   if (publicDashboardHost) {
     showPublicDashboardGuide();
     return;
@@ -6861,6 +6835,12 @@ async function bootstrap() {
       currentState = null;
       dashboardHydrating = false;
       renderDashboard();
+      if (new URLSearchParams(location.search).has('guild')) {
+        setGuildDrawerOpen(true);
+        toast(document.documentElement.lang === 'en'
+          ? 'Server unavailable. Check your Discord account and permissions.'
+          : 'Serveur inaccessible. Vérifie ton compte Discord et tes permissions.', 'error');
+      }
     }
 
   } catch (error) {

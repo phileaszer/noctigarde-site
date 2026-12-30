@@ -13129,3 +13129,53 @@ h3,
   .planner-person > div { flex-basis: 100%; }
   .planner-person .button { flex: 1 1 100px; }
 }
+
+.server-review { grid-column: 1 / -1; min-width: 0; }
+.server-review summary { font-size: 0.875rem; cursor: pointer; color: inherit; }
+.server-review form, .server-review label, .server-events article > div {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.server-review form {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+.server-review form > :nth-child(n+3) { grid-column: 1 / -1; }
+.server-review :is(select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid var(--workspace-border, #52606c);
+  border-radius: 5px;
+  background: var(--workspace-surface, #20252c);
+  color: inherit;
+  font: inherit;
+}
+.server-review textarea { resize: vertical; }
+.server-review button { justify-self: start; }
+.server-events { max-height: 440px; overflow: auto; }
+.server-events article {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 15px 4px;
+  border-top: 1px solid var(--workspace-border, #52606c);
+  overflow-wrap: anywhere;
+}
+.server-events small, .server-review small { line-height: 1.5; opacity: .84; }
+.server-events p { margin: 0; white-space: pre-wrap; }
+.server-events [data-event="leave"] > div:first-child strong { color: #ffaf88; }
+.server-events [data-event="join"] > div:first-child strong { color: #67e9be; }
+.setup-assistant .setup-options-title { margin: 20px 0 10px; font-size: 1rem; }
+.setup-options .setup-step-heading { grid-template-columns: minmax(0, 1fr) auto; }
+.setup-assistant .setup-step-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.setup-assistant .setup-step :is(select, form, details) { min-width: 0; max-width: 100%; }
+@media (max-width: 650px) {
+  .server-events article, .server-review form, .setup-assistant .setup-options .setup-step-heading { grid-template-columns: minmax(0, 1fr); }
+  .setup-assistant .setup-options .setup-step-heading strong { grid-column: 1; }
+}

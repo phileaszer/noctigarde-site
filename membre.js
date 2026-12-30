@@ -1,4 +1,8 @@
 (() => {
+  if (['noctigarde.fr', 'www.noctigarde.fr'].includes(location.hostname)) {
+    location.replace('https://dashboard.noctigarde.fr/membre.html' + location.search + location.hash);
+    return;
+  }
   const content = document.querySelector('[data-member-content]');
   const picker = document.querySelector('[data-member-picker]');
   const choices = picker.querySelector('[data-member-choices]');

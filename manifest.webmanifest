@@ -3,7 +3,8 @@
   "short_name": "Noctigarde",
   "description": "Services, tickets, modération et vie d'équipe depuis un tableau de bord Discord sécurisé.",
   "lang": "fr",
-  "start_url": "./dashboard.html?source=pwa",
+  "id": "./dashboard.html?source=pwa",
+  "start_url": "./dashboard?source=pwa",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b1118",
@@ -21,7 +22,7 @@
     {
       "name": "Gérer un serveur",
       "short_name": "Dashboard",
-      "url": "dashboard.html"
+      "url": "dashboard"
     },
     {
       "name": "Mon espace",

@@ -1,5 +1,14 @@
 (() => {
   const AUTH_ORIGIN = 'https://dashboard.noctigarde.fr';
+  if (['noctigarde.fr', 'www.noctigarde.fr'].includes(location.hostname) && location.pathname === '/auth/login') {
+    const target = new URL('/auth/login', AUTH_ORIGIN);
+    const params = new URLSearchParams(location.search);
+    for (const key of ['lang', 'return_to']) {
+      if (params.has(key)) target.searchParams.set(key, params.get(key));
+    }
+    location.replace(target.href);
+    return;
+  }
   const PROFILE_STORAGE_KEY = 'sentinel-discord-profile';
   const LANGUAGE_STORAGE_KEY = 'sentinel-site-language';
   const PUBLIC_SITE_BASE_PATH = '/bot-service-discord';
